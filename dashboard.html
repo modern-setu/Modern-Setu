@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard | Modern Setu</title>
+    <link rel="icon" type="image/png" href="logo.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-violet-100 via-white to-indigo-100 text-gray-800">
+
+<header class="max-w-3xl mx-auto flex items-center justify-between p-4">
+    <a href="index.html" class="flex items-center gap-2 font-bold text-violet-700 text-xl">
+        <img src="logo.png" alt="" class="w-9 h-9"> Modern Setu
+    </a>
+    <button id="logoutBtn" class="text-sm text-gray-600 hover:text-violet-700">Log out</button>
+</header>
+
+<main class="max-w-3xl mx-auto p-4 space-y-6">
+    <section class="bg-white rounded-3xl shadow-xl p-6">
+        <p class="text-gray-500 text-sm" id="roleLabel"></p>
+        <h1 class="text-2xl font-bold" id="welcome">Welcome</h1>
+        <div class="mt-4">
+            <div class="flex justify-between text-sm mb-1">
+                <span id="progressText">0 of 0 goals done</span><strong id="progressPct">0%</strong>
+            </div>
+            <div class="h-3 bg-violet-100 rounded-full overflow-hidden">
+                <div id="progressBar" class="h-full bg-violet-600 transition-all" style="width:0%"></div>
+            </div>
+        </div>
+    </section>
+
+    <section class="bg-white rounded-3xl shadow-xl p-6">
+        <div id="tabs" class="flex flex-wrap gap-2 mb-4"></div>
+        <div class="flex gap-2 mb-4">
+            <input id="goalTitle" maxlength="120" class="flex-1 p-3 border rounded-xl outline-none focus:ring-2 focus:ring-violet-500" placeholder="Add a goal, e.g. Solve 10 maths questions">
+            <button id="addBtn" class="bg-violet-600 hover:bg-violet-700 text-white px-5 rounded-xl font-semibold">Add goal</button>
+        </div>
+        <ul id="goalList" class="space-y-2"></ul>
+        <p id="msg" class="text-sm text-red-600 mt-3" aria-live="polite"></p>
+    </section>
+</main>
+
+<script src="auth.js"></script>
+<script>
+const KINDS = ["daily", "weekly", "monthly", "yearly", "lifetime"];
+let current = "daily", goals = [], uid = null;
+const $ = id => document.getElementById(id);
+const esc = t => t.replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+function render() {
+    $("tabs").innerHTML = KINDS.map(k => `<button data-k="${k}" class="px-4 py-2 rounded-full text-sm font-medium capitalize ${k === current ? "bg-violet-600 text-white" : "bg-violet-50 text-violet-700"}">${k}</button>`).join("");
+    const list = goals.filter(g => g.kind === current);
+    $("goalList").innerHTML = list.length ? list.map(g => `
+        <li class="flex items-center gap-3 p-3 border rounded-xl">
+            <input type="checkbox" data-id="${g.id}" ${g.done ? "checked" : ""} class="w-5 h-5 accent-violet-600" aria-label="Mark done">
+            <span class="flex-1 ${g.done ? "line-through text-gray-400" : ""}">${esc(g.title)}</span>
+            <button data-del="${g.id}" class="text-sm text-gray-400 hover:text-red-600" aria-label="Delete goal">Delete</button>
+        </li>`).join("") : `<li class="text-gray-500 text-sm">No ${current} goals yet. Add your first one above.</li>`;
+    const done = goals.filter(g => g.done).length, pct = goals.length ? Math.round(done / goals.length * 100) : 0;
+    $("progressText").textContent = `${done} of ${goals.length} goals done`;
+    $("progressPct").textContent = pct + "%";
+    $("progressBar").style.width = pct + "%";
+}
+
+async function load() {
+    const { data, error } = await db.from("goals").select("*").order("created_at", { ascending: false });
+    if (error) { $("msg").textContent = "Could not load goals. Run setup.sql in Supabase first. (" + error.message + ")"; return; }
+    goals = data; render();
+}
+
+async function init() {
+    const { data } = await db.auth.getSession();
+    if (!data.session) { location.href = "login.html"; return; }
+    uid = data.session.user.id;
+    const { data: p } = await db.from("profiles").select("full_name, role").eq("id", uid).maybeSingle();
+    $("welcome").textContent = "Welcome, " + ((p && p.full_name) || "friend");
+    $("roleLabel").textContent = p && p.role === "teacher" ? "Teacher account" : "Learner account";
+    load();
+}
+
+$("tabs").addEventListener("click", e => { if (e.target.dataset.k) { current = e.target.dataset.k; render(); } });
+$("addBtn").addEventListener("click", async () => {
+    const title = $("goalTitle").value.trim();
+    if (!title) return;
+    $("msg").textContent = "";
+    const { error } = await db.from("goals").insert({ title, kind: current });
+    if (error) { $("msg").textContent = error.message; return; }
+    $("goalTitle").value = ""; load();
+});
+$("goalTitle").addEventListener("keydown", e => { if (e.key === "Enter") $("addBtn").click(); });
+$("goalList").addEventListener("click", async e => {
+    if (e.target.dataset.del) { await db.from("goals").delete().eq("id", e.target.dataset.del); load(); }
+});
+$("goalList").addEventListener("change", async e => {
+    if (e.target.dataset.id) { await db.from("goals").update({ done: e.target.checked }).eq("id", e.target.dataset.id); load(); }
+});
+$("logoutBtn").addEventListener("click", async () => { await db.auth.signOut(); location.href = "index.html"; });
+init();
+</script>
+</body>
+</html>
