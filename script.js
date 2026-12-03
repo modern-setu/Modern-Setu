@@ -29,7 +29,7 @@ navItems.forEach(function (link) {
 });
 
 // Logged-in users go straight to their app home
-if (typeof db !== "undefined") {
+if (document.body.dataset.home && typeof db !== "undefined") {
     db.auth.getSession().then(function (r) {
         if (r.data.session) location.replace("dashboard.html");
     });

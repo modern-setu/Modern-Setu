@@ -1,5 +1,5 @@
-const CACHE = "setu-v6";
-const FILES = ["./","index.html","login.html","signup.html","forgot.html","dashboard.html","profile.html","style.css","script.js","site.js","auth.js","logo.png","icon-192.png","icon-512.png","offline.html"];
+const CACHE = "setu-v11";
+const FILES = ["./","index.html","login.html","signup.html","forgot.html","dashboard.html","profile.html","style.css","script.js","site.js","layout.js","theme.css","faq.html","notes.html","tests.html","appnav.js","contact.html","auth.js","logo.png","icon-192.png","icon-512.png","offline.html"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n !== CACHE).map(n => caches.delete(n))))); self.clients.claim(); });
 self.addEventListener("fetch", e => {

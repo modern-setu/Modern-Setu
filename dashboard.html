@@ -23,6 +23,7 @@
     <section class="bg-white rounded-3xl shadow-xl p-6">
         <p class="text-gray-500 text-sm" id="roleLabel"></p>
         <h1 class="text-2xl font-bold" id="welcome">Welcome</h1>
+        <div class="grid grid-cols-3 gap-2 mt-4 text-center"><div class="rounded-2xl bg-violet-50 p-3"><b id="stNotes" class="text-xl text-violet-700">–</b><br><small class="text-gray-500">Notes</small></div><div class="rounded-2xl bg-violet-50 p-3"><b id="stTests" class="text-xl text-violet-700">–</b><br><small class="text-gray-500">Tests taken</small></div><div class="rounded-2xl bg-violet-50 p-3"><b id="stFol" class="text-xl text-violet-700">–</b><br><small class="text-gray-500">Followers</small></div></div>
         <div class="mt-4">
             <div class="flex justify-between text-sm mb-1">
                 <span id="progressText">0 of 0 goals done</span><strong id="progressPct">0%</strong>
@@ -32,6 +33,8 @@
             </div>
         </div>
     </section>
+
+    <section id="streamBox" class="bg-white rounded-3xl shadow-xl p-6"></section>
 
     <section id="goalsSec" class="bg-white rounded-3xl shadow-xl p-6">
         <div id="tabs" class="flex flex-wrap gap-2 mb-4"></div>
@@ -46,17 +49,7 @@
         <p id="msg" class="text-sm text-red-600 mt-3" aria-live="polite"></p>
     </section>
 
-    <section id="featuresSec" class="bg-white rounded-3xl shadow-xl p-6">
-        <h2 class="text-xl font-semibold mb-4">Features</h2>
-        <div class="grid sm:grid-cols-2 gap-3">
-            <a href="#goalsSec" class="p-4 border rounded-2xl hover:bg-violet-50"><b>🎯 Goals</b><span class="ml-2 text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded-full">Live</span><p class="text-sm text-gray-500 mt-1">Daily to lifetime goals with progress.</p></a>
-            <a href="profile.html" class="p-4 border rounded-2xl hover:bg-violet-50"><b>🪪 My Profile</b><span class="ml-2 text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded-full">Live</span><p class="text-sm text-gray-500 mt-1">Photo, bio, links, private or public.</p></a>
-            <a href="profile.html" class="p-4 border rounded-2xl hover:bg-violet-50"><b>🔗 Share &amp; Connect</b><span class="ml-2 text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded-full">Live</span><p class="text-sm text-gray-500 mt-1">Share your link and follow others.</p></a>
-            <div class="p-4 border rounded-2xl opacity-70"><b>📚 Study planner</b><span class="ml-2 text-xs bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full">Coming soon</span><p class="text-sm text-gray-500 mt-1">Subjects and study habits.</p></div>
-            <div class="p-4 border rounded-2xl opacity-70"><b>💬 Community</b><span class="ml-2 text-xs bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full">Coming soon</span><p class="text-sm text-gray-500 mt-1">Ask doubts and help others.</p></div>
-            <div class="p-4 border rounded-2xl opacity-70"><b>🚀 Skills</b><span class="ml-2 text-xs bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full">Coming soon</span><p class="text-sm text-gray-500 mt-1">Track and showcase skills.</p></div>
-        </div>
-    </section>
+    <section id="featuresSec" class="space-y-4"><div><h2 class="text-xl font-bold">Your space</h2><p class="text-sm text-gray-500">Choose what you want to do today.</p></div><div class="grid grid-cols-2 gap-3 sm:grid-cols-3"><a href="#goalsSec" class="rounded-3xl p-5 text-white bg-gradient-to-br from-violet-500 to-indigo-600 shadow-lg hover:-translate-y-1 transition block"><div class="text-4xl">🎯</div><h3 class="font-bold text-lg mt-3">Goals</h3><p class="text-sm opacity-90">Today to lifetime goals with history.</p><span class="inline-block mt-3 text-sm font-semibold">Open →</span></a><a href="notes.html" class="rounded-3xl p-5 text-white bg-gradient-to-br from-sky-500 to-blue-600 shadow-lg hover:-translate-y-1 transition block"><div class="text-4xl">📝</div><h3 class="font-bold text-lg mt-3">Notes</h3><p class="text-sm opacity-90">Write, pin and search your notes.</p><span class="inline-block mt-3 text-sm font-semibold">Open →</span></a><a href="tests.html" class="rounded-3xl p-5 text-white bg-gradient-to-br from-emerald-500 to-teal-600 shadow-lg hover:-translate-y-1 transition block"><div class="text-4xl">🧪</div><h3 class="font-bold text-lg mt-3">Online Tests</h3><p class="text-sm opacity-90">Practice tests with timer and score.</p><span class="inline-block mt-3 text-sm font-semibold">Open →</span></a><a href="tests.html" class="rounded-3xl p-5 text-white bg-gradient-to-br from-amber-500 to-orange-600 shadow-lg hover:-translate-y-1 transition block"><div class="text-4xl">📚</div><h3 class="font-bold text-lg mt-3">Practice</h3><p class="text-sm opacity-90">Maths, Physics, Chemistry, Biology, GK.</p><span class="inline-block mt-3 text-sm font-semibold">Open →</span></a><a href="profile.html" class="rounded-3xl p-5 text-white bg-gradient-to-br from-pink-500 to-rose-600 shadow-lg hover:-translate-y-1 transition block"><div class="text-4xl">👤</div><h3 class="font-bold text-lg mt-3">My Profile</h3><p class="text-sm opacity-90">Photo, bio, links and privacy.</p><span class="inline-block mt-3 text-sm font-semibold">Open →</span></a><a href="profile.html" class="rounded-3xl p-5 text-white bg-gradient-to-br from-fuchsia-500 to-purple-600 shadow-lg hover:-translate-y-1 transition block"><div class="text-4xl">🔗</div><h3 class="font-bold text-lg mt-3">Share & Connect</h3><p class="text-sm opacity-90">Share your link and follow others.</p><span class="inline-block mt-3 text-sm font-semibold">Open →</span></a></div><div class="grid grid-cols-3 gap-3"><div class="rounded-2xl border-2 border-dashed p-4 text-center text-gray-500"><div class="text-2xl">⏱️</div><b class="text-sm">Focus timer</b><br><span class="text-xs bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full">Coming soon</span></div><div class="rounded-2xl border-2 border-dashed p-4 text-center text-gray-500"><div class="text-2xl">🏠</div><b class="text-sm">Study rooms</b><br><span class="text-xs bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full">Coming soon</span></div><div class="rounded-2xl border-2 border-dashed p-4 text-center text-gray-500"><div class="text-2xl">💬</div><b class="text-sm">Community</b><br><span class="text-xs bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full">Coming soon</span></div></div></section>
 
     <section id="helpSec" class="bg-white rounded-3xl shadow-xl p-6">
         <h2 class="text-xl font-semibold mb-2">Help &amp; contact</h2>
@@ -204,14 +197,27 @@ async function load() {
     } catch (e) { $("msg").textContent = "Could not load. Run the latest setup.sql in Supabase first. (" + e.message + ")"; }
 }
 
+async function stats() {
+    const c = (t, f, v) => db.from(t).select("*", {count: "exact", head: true}).eq(f, v);
+    const [n, a, f] = await Promise.all([c("notes", "user_id", uid), c("test_attempts", "user_id", uid), c("follows", "following", uid)]);
+    $("stNotes").textContent = n.count ?? "–"; $("stTests").textContent = a.count ?? "–"; $("stFol").textContent = f.count ?? "–";
+}
+function streamBox(st) {
+    const q = encodeURIComponent(st || "");
+    $("streamBox").innerHTML = st ? `<p class="text-sm text-gray-500">📌 My stream</p><h2 class="text-xl font-bold mb-3">${esc(st)}</h2><div class="grid grid-cols-2 gap-3"><a href="notes.html?stream=${q}" class="rounded-2xl p-4 text-white bg-gradient-to-br from-sky-500 to-blue-600 text-center font-semibold">📝 ${esc(st)} Notes</a><a href="tests.html?stream=${q}" class="rounded-2xl p-4 text-white bg-gradient-to-br from-emerald-500 to-teal-600 text-center font-semibold">🧪 ${esc(st)} Tests</a></div><a href="profile.html" class="text-xs text-gray-500 underline mt-3 inline-block">Change stream</a>`
+        : `<h2 class="text-xl font-bold">What are you studying?</h2><p class="text-sm text-gray-500 mb-3">Pin NEET, JEE, B.Tech, BBA, LLB or your own stream to get your own Notes and Tests.</p><a href="profile.html" class="inline-block px-5 py-2 rounded-xl bg-violet-600 text-white font-semibold">📌 Pin my stream</a>`;
+}
 async function init() {
     const { data } = await db.auth.getSession();
     if (!data.session) { location.href = "login.html"; return; }
     uid = data.session.user.id;
-    const { data: p } = await db.from("profiles").select("full_name, role").eq("id", uid).maybeSingle();
-    $("welcome").textContent = "Welcome, " + ((p && p.full_name) || "friend");
+    const { data: p } = await db.from("profiles").select("full_name, role, stream").eq("id", uid).maybeSingle();
+    const hr = new Date().getHours();
+    $("welcome").textContent = (hr < 12 ? "Good morning" : hr < 17 ? "Good afternoon" : "Good evening") + ", " + ((p && p.full_name) || "friend");
+    streamBox(p && p.stream);
     $("roleLabel").textContent = p && p.role === "teacher" ? "Teacher account" : "Learner account";
     $("doneDate").value = todayK; $("doneDate").max = todayK;
+    stats();
     load();
 }
 const fail = e => { if (e) $("msg").textContent = e.message; return !!e; };
@@ -247,5 +253,6 @@ function checkDay() { const k = dkey(new Date()); if (k !== todayK) { todayK = k
 setInterval(checkDay, 60000); document.addEventListener("visibilitychange", () => { if (!document.hidden) checkDay(); });
 init();
 </script>
+<script src="appnav.js"></script>
 </body>
 </html>

@@ -1,257 +1,143 @@
-
--- ==========================================
--- MODERN SETU - SUPABASE DATABASE
--- Corrected SQL Version
--- ==========================================
-
--- 1. PROFILES TABLE
-CREATE TABLE IF NOT EXISTS public.profiles (
-  id uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
-  full_name text,
-  username text UNIQUE,
-  role text DEFAULT 'student',
-  created_at timestamptz DEFAULT now()
+-- Supabase > SQL Editor me ye poora ek baar paste karke Run karo.
+create table if not exists profiles (
+  id uuid primary key references auth.users on delete cascade,
+  full_name text, username text unique,
+  role text default 'student', created_at timestamptz default now()
 );
+alter table profiles add column if not exists role text default 'student';
+alter table profiles enable row level security;
+drop policy if exists "profiles read" on profiles;
+drop policy if exists "profiles insert own" on profiles;
+drop policy if exists "profiles update own" on profiles;
+create policy "profiles read" on profiles for select to anon, authenticated using (is_public or auth.uid() = id);
+create policy "profiles insert own" on profiles for insert to authenticated with check (auth.uid() = id);
+create policy "profiles update own" on profiles for update to authenticated using (auth.uid() = id);
 
--- Add missing profile columns
-ALTER TABLE public.profiles
-ADD COLUMN IF NOT EXISTS full_name text;
-
-ALTER TABLE public.profiles
-ADD COLUMN IF NOT EXISTS username text;
-
-ALTER TABLE public.profiles
-ADD COLUMN IF NOT EXISTS role text DEFAULT 'student';
-
-ALTER TABLE public.profiles
-ADD COLUMN IF NOT EXISTS bio text;
-
-ALTER TABLE public.profiles
-ADD COLUMN IF NOT EXISTS avatar_url text;
-
-ALTER TABLE public.profiles
-ADD COLUMN IF NOT EXISTS links text[] DEFAULT '{}';
-
-ALTER TABLE public.profiles
-ADD COLUMN IF NOT EXISTS is_public boolean DEFAULT false;
-
--- Profile RLS
-ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
-
-DROP POLICY IF EXISTS "profiles read" ON public.profiles;
-DROP POLICY IF EXISTS "profiles insert own" ON public.profiles;
-DROP POLICY IF EXISTS "profiles update own" ON public.profiles;
-
-CREATE POLICY "profiles read"
-ON public.profiles
-FOR SELECT
-TO anon, authenticated
-USING (is_public = true OR auth.uid() = id);
-
-CREATE POLICY "profiles insert own"
-ON public.profiles
-FOR INSERT
-TO authenticated
-WITH CHECK (auth.uid() = id);
-
-CREATE POLICY "profiles update own"
-ON public.profiles
-FOR UPDATE
-TO authenticated
-USING (auth.uid() = id)
-WITH CHECK (auth.uid() = id);
-
-
--- 2. GOALS TABLE
-CREATE TABLE IF NOT EXISTS public.goals (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  user_id uuid NOT NULL DEFAULT auth.uid()
-    REFERENCES auth.users(id) ON DELETE CASCADE,
-  title text NOT NULL,
-  kind text NOT NULL
-    CHECK (kind IN ('daily','weekly','monthly','yearly','lifetime')),
-  done boolean DEFAULT false,
-  created_at timestamptz DEFAULT now()
+create table if not exists goals (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users on delete cascade,
+  title text not null,
+  kind text not null check (kind in ('daily','weekly','monthly','yearly','lifetime')),
+  done boolean default false, created_at timestamptz default now()
 );
+alter table goals enable row level security;
+drop policy if exists "goals own" on goals;
+create policy "goals own" on goals for all to authenticated using (auth.uid() = user_id) with check (auth.uid() = user_id);
 
-ALTER TABLE public.goals ENABLE ROW LEVEL SECURITY;
+-- Security fix: username se email nikalne wala function hata diya (email leak hota tha).
+drop function if exists get_email_by_username(text);
 
-DROP POLICY IF EXISTS "goals own" ON public.goals;
+-- Username hamesha unique rahe (A/a same maane jayenge)
+create unique index if not exists profiles_username_lower_idx on profiles (lower(username));
 
-CREATE POLICY "goals own"
-ON public.goals
-FOR ALL
-TO authenticated
-USING (auth.uid() = user_id)
-WITH CHECK (auth.uid() = user_id);
+-- ===== PROFILE FEATURE =====
+alter table profiles add column if not exists bio text check (char_length(bio) <= 300);
+alter table profiles add column if not exists avatar_url text;
+alter table profiles add column if not exists links text[] default '{}';
+alter table profiles add column if not exists is_public boolean default false;
 
+-- Signup ke liye: username free hai ya nahi (private profiles ke liye bhi sahi chalta hai)
+create or replace function username_available(u text) returns boolean
+language sql security definer set search_path = public as $$
+  select not exists (select 1 from public.profiles where lower(username) = lower(u)); $$;
+grant execute on function username_available(text) to anon, authenticated;
 
--- 3. REMOVE OLD EMAIL FUNCTION
-DROP FUNCTION IF EXISTS public.get_email_by_username(text);
-
-
--- 4. UNIQUE USERNAME (CASE INSENSITIVE)
-CREATE UNIQUE INDEX IF NOT EXISTS profiles_username_lower_idx
-ON public.profiles (lower(username));
-
-
--- 5. USERNAME AVAILABILITY FUNCTION
-CREATE OR REPLACE FUNCTION public.username_available(u text)
-RETURNS boolean
-LANGUAGE sql
-SECURITY DEFINER
-SET search_path = public
-AS $$
-  SELECT NOT EXISTS (
-    SELECT 1
-    FROM public.profiles
-    WHERE lower(username) = lower(u)
-  );
-$$;
-
-GRANT EXECUTE ON FUNCTION public.username_available(text)
-TO anon, authenticated;
-
-
--- 6. FOLLOWS TABLE
-CREATE TABLE IF NOT EXISTS public.follows (
-  follower uuid NOT NULL DEFAULT auth.uid()
-    REFERENCES auth.users(id) ON DELETE CASCADE,
-  following uuid NOT NULL
-    REFERENCES auth.users(id) ON DELETE CASCADE,
-  created_at timestamptz DEFAULT now(),
-  PRIMARY KEY (follower, following),
-  CHECK (follower <> following)
+-- Connect / follow
+create table if not exists follows (
+  follower uuid not null default auth.uid() references auth.users on delete cascade,
+  following uuid not null references auth.users on delete cascade,
+  created_at timestamptz default now(),
+  primary key (follower, following), check (follower <> following)
 );
+alter table follows enable row level security;
+drop policy if exists "follows read" on follows;
+drop policy if exists "follows insert" on follows;
+drop policy if exists "follows delete" on follows;
+create policy "follows read" on follows for select to authenticated using (follower = auth.uid() or following = auth.uid());
+create policy "follows insert" on follows for insert to authenticated with check (follower = auth.uid());
+create policy "follows delete" on follows for delete to authenticated using (follower = auth.uid());
 
-ALTER TABLE public.follows ENABLE ROW LEVEL SECURITY;
+-- Profile photo storage
+insert into storage.buckets (id, name, public) values ('avatars', 'avatars', true) on conflict (id) do nothing;
+drop policy if exists "avatars read" on storage.objects;
+drop policy if exists "avatars write own" on storage.objects;
+drop policy if exists "avatars update own" on storage.objects;
+drop policy if exists "avatars delete own" on storage.objects;
+create policy "avatars read" on storage.objects for select using (bucket_id = 'avatars');
+create policy "avatars write own" on storage.objects for insert to authenticated with check (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
+create policy "avatars update own" on storage.objects for update to authenticated using (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
+create policy "avatars delete own" on storage.objects for delete to authenticated using (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
 
-DROP POLICY IF EXISTS "follows read" ON public.follows;
-DROP POLICY IF EXISTS "follows insert" ON public.follows;
-DROP POLICY IF EXISTS "follows delete" ON public.follows;
+-- ===== GOALS v2: Today + reset + history =====
+alter table goals drop constraint if exists goals_kind_check;
+alter table goals add constraint goals_kind_check check (kind in ('today','daily','weekly','monthly','yearly','lifetime'));
+alter table goals add column if not exists for_date date;
+alter table goals add column if not exists archived_at timestamptz;
 
-CREATE POLICY "follows read"
-ON public.follows
-FOR SELECT
-TO authenticated
-USING (
-  follower = auth.uid() OR following = auth.uid()
+create table if not exists goal_logs (
+  id uuid primary key default gen_random_uuid(),
+  goal_id uuid not null references goals on delete cascade,
+  user_id uuid not null default auth.uid() references auth.users on delete cascade,
+  period_key text not null,
+  done_on date not null default current_date,
+  unique (goal_id, period_key)
 );
+alter table goal_logs enable row level security;
+drop policy if exists "logs own" on goal_logs;
+create policy "logs own" on goal_logs for all to authenticated using (auth.uid() = user_id) with check (auth.uid() = user_id);
 
-CREATE POLICY "follows insert"
-ON public.follows
-FOR INSERT
-TO authenticated
-WITH CHECK (follower = auth.uid());
-
-CREATE POLICY "follows delete"
-ON public.follows
-FOR DELETE
-TO authenticated
-USING (follower = auth.uid());
-
-
--- 7. AVATAR STORAGE BUCKET
-INSERT INTO storage.buckets (id, name, public)
-VALUES ('avatars', 'avatars', true)
-ON CONFLICT (id) DO NOTHING;
-
-DROP POLICY IF EXISTS "avatars read" ON storage.objects;
-DROP POLICY IF EXISTS "avatars write own" ON storage.objects;
-DROP POLICY IF EXISTS "avatars update own" ON storage.objects;
-DROP POLICY IF EXISTS "avatars delete own" ON storage.objects;
-
-CREATE POLICY "avatars read"
-ON storage.objects
-FOR SELECT
-USING (bucket_id = 'avatars');
-
-CREATE POLICY "avatars write own"
-ON storage.objects
-FOR INSERT
-TO authenticated
-WITH CHECK (
-  bucket_id = 'avatars'
-  AND (storage.foldername(name))[1] = auth.uid()::text
+-- ===== Contact / feedback =====
+create table if not exists feedback (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid default auth.uid(),
+  name text, email text,
+  message text not null check (char_length(message) between 5 and 1000),
+  created_at timestamptz default now()
 );
+alter table feedback enable row level security;
+drop policy if exists "feedback insert" on feedback;
+create policy "feedback insert" on feedback for insert to anon, authenticated with check (true);
 
-CREATE POLICY "avatars update own"
-ON storage.objects
-FOR UPDATE
-TO authenticated
-USING (
-  bucket_id = 'avatars'
-  AND (storage.foldername(name))[1] = auth.uid()::text
-)
-WITH CHECK (
-  bucket_id = 'avatars'
-  AND (storage.foldername(name))[1] = auth.uid()::text
+-- ===== NOTES + ONLINE TESTS =====
+create table if not exists notes (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users on delete cascade,
+  title text not null default 'Untitled', subject text, body text default '',
+  updated_at timestamptz default now()
 );
+alter table notes enable row level security;
+drop policy if exists "notes own" on notes;
+create policy "notes own" on notes for all to authenticated using (auth.uid() = user_id) with check (auth.uid() = user_id);
 
-CREATE POLICY "avatars delete own"
-ON storage.objects
-FOR DELETE
-TO authenticated
-USING (
-  bucket_id = 'avatars'
-  AND (storage.foldername(name))[1] = auth.uid()::text
+create table if not exists tests (
+  id uuid primary key default gen_random_uuid(),
+  owner uuid not null default auth.uid() references auth.users on delete cascade,
+  owner_name text, title text not null, minutes int not null default 10 check (minutes between 1 and 300),
+  questions jsonb not null, is_public boolean default false, created_at timestamptz default now()
 );
+alter table tests enable row level security;
+drop policy if exists "tests read" on tests; drop policy if exists "tests insert" on tests;
+drop policy if exists "tests update" on tests; drop policy if exists "tests delete" on tests;
+create policy "tests read" on tests for select to authenticated using (is_public or owner = auth.uid());
+create policy "tests insert" on tests for insert to authenticated with check (owner = auth.uid() and (not is_public or exists (select 1 from profiles where id = auth.uid() and role = 'teacher')));
+create policy "tests update" on tests for update to authenticated using (owner = auth.uid());
+create policy "tests delete" on tests for delete to authenticated using (owner = auth.uid());
 
-
--- 8. GOALS V2 - TODAY + HISTORY
-ALTER TABLE public.goals
-DROP CONSTRAINT IF EXISTS goals_kind_check;
-
-ALTER TABLE public.goals
-ADD CONSTRAINT goals_kind_check
-CHECK (
-  kind IN ('today','daily','weekly','monthly','yearly','lifetime')
+create table if not exists test_attempts (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users on delete cascade,
+  test_id uuid references tests on delete set null, test_title text,
+  score int not null, total int not null, taken_at timestamptz default now()
 );
+alter table test_attempts enable row level security;
+drop policy if exists "attempts own" on test_attempts;
+create policy "attempts own" on test_attempts for all to authenticated using (auth.uid() = user_id) with check (auth.uid() = user_id);
 
-ALTER TABLE public.goals
-ADD COLUMN IF NOT EXISTS for_date date;
+-- ===== Notes v2 + Tests v2 =====
+alter table notes add column if not exists pinned boolean default false;
+alter table notes add column if not exists color text;
+alter table test_attempts alter column score type numeric;
 
-ALTER TABLE public.goals
-ADD COLUMN IF NOT EXISTS archived_at timestamptz;
-
-
--- 9. GOAL HISTORY TABLE
-CREATE TABLE IF NOT EXISTS public.goal_logs (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  goal_id uuid NOT NULL
-    REFERENCES public.goals(id) ON DELETE CASCADE,
-  user_id uuid NOT NULL DEFAULT auth.uid()
-    REFERENCES auth.users(id) ON DELETE CASCADE,
-  period_key text NOT NULL,
-  done_on date NOT NULL DEFAULT current_date,
-  UNIQUE (goal_id, period_key)
-);
-
-ALTER TABLE public.goal_logs ENABLE ROW LEVEL SECURITY;
-
-DROP POLICY IF EXISTS "logs own" ON public.goal_logs;
-
-CREATE POLICY "logs own"
-ON public.goal_logs
-FOR ALL
-TO authenticated
-USING (
-  auth.uid() = user_id
-  AND EXISTS (
-    SELECT 1 FROM public.goals g
-    WHERE g.id = goal_logs.goal_id
-    AND g.user_id = auth.uid()
-  )
-)
-WITH CHECK (
-  auth.uid() = user_id
-  AND EXISTS (
-    SELECT 1 FROM public.goals g
-    WHERE g.id = goal_logs.goal_id
-    AND g.user_id = auth.uid()
-  )
-);
-
--- ==========================================
--- MODERN SETU DATABASE SETUP COMPLETE
--- ==========================================
+-- ===== Study stream (NEET, JEE, B.Tech ...) =====
+alter table profiles add column if not exists stream text;
+alter table notes add column if not exists stream text;
