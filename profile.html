@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Profile | Modern Setu</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#29235c">
+    <link rel="icon" type="image/png" href="logo.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-violet-100 via-white to-indigo-100 text-gray-800">
+
+<header class="max-w-2xl mx-auto flex items-center justify-between p-4">
+    <a href="index.html" class="flex items-center gap-2 font-bold text-violet-700 text-xl"><img src="logo.png" alt="" class="w-9 h-9"> Modern Setu</a>
+    <a href="dashboard.html" id="backLink" class="text-sm font-medium text-violet-700">Dashboard</a>
+</header>
+
+<main class="max-w-2xl mx-auto p-4 space-y-6">
+    <p id="status" class="text-center text-gray-500">Loading...</p>
+
+    <section id="card" class="hidden bg-white rounded-3xl shadow-xl p-6">
+        <div class="flex items-center gap-4">
+            <div id="avatar" class="w-24 h-24 shrink-0 rounded-full bg-violet-100 text-violet-700 flex items-center justify-center text-3xl font-bold overflow-hidden"></div>
+            <div class="min-w-0">
+                <h1 id="pName" class="text-2xl font-bold break-words"></h1>
+                <p id="pUser" class="text-gray-500"></p>
+                <p id="pMeta" class="text-sm text-gray-500 mt-1"></p>
+            </div>
+        </div>
+        <p id="pBio" class="mt-4 whitespace-pre-line"></p>
+        <ul id="pLinks" class="mt-3 space-y-1 text-sm"></ul>
+        <div id="actions" class="flex flex-wrap gap-2 mt-5"></div>
+        <p id="note" class="text-sm text-green-600 mt-3" aria-live="polite"></p>
+    </section>
+
+    <section id="editCard" class="hidden bg-white rounded-3xl shadow-xl p-6">
+        <h2 class="text-xl font-semibold mb-4">Edit profile</h2>
+        <form id="editForm" class="space-y-4">
+            <div>
+                <label class="block mb-1 font-medium" for="photo">Profile photo</label>
+                <input id="photo" type="file" accept="image/*" class="text-sm">
+            </div>
+            <div>
+                <label class="block mb-1 font-medium" for="eName">Full name</label>
+                <input id="eName" required maxlength="60" class="w-full p-3 border rounded-xl outline-none focus:ring-2 focus:ring-violet-500">
+            </div>
+            <div>
+                <label class="block mb-1 font-medium" for="eBio">Bio <span class="text-gray-400 text-sm">(max 300 characters)</span></label>
+                <textarea id="eBio" rows="3" maxlength="300" class="w-full p-3 border rounded-xl outline-none focus:ring-2 focus:ring-violet-500" placeholder="Tell others about yourself"></textarea>
+            </div>
+            <div>
+                <label class="block mb-1 font-medium">Links <span class="text-gray-400 text-sm">(optional, https://...)</span></label>
+                <input id="l0" type="url" class="w-full p-3 border rounded-xl mb-2" placeholder="https://your-website.com">
+                <input id="l1" type="url" class="w-full p-3 border rounded-xl mb-2" placeholder="https://instagram.com/you">
+                <input id="l2" type="url" class="w-full p-3 border rounded-xl" placeholder="https://linkedin.com/in/you">
+            </div>
+            <label class="flex items-start gap-3 p-3 border rounded-xl cursor-pointer">
+                <input id="ePublic" type="checkbox" class="w-5 h-5 mt-1 accent-violet-600">
+                <span><b>Make my profile public</b><br><span class="text-sm text-gray-500">Anyone with your link can see your name, photo, bio and links. Off means only you can see it.</span></span>
+            </label>
+            <button id="saveBtn" class="w-full bg-violet-600 hover:bg-violet-700 text-white p-3 rounded-xl font-semibold">Save profile</button>
+            <p id="msg" class="text-center text-sm" aria-live="polite"></p>
+        </form>
+    </section>
+</main>
+
+<script src="auth.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const params = new URLSearchParams(location.search);
+let me = null, profile = null, isSelf = false, following = false;
+
+const shareUrl = () => location.origin + location.pathname + "?u=" + encodeURIComponent(profile.username);
+function safeUrl(u) { try { const x = new URL(u); return /^https?:$/.test(x.protocol) ? x.href : null; } catch { return null; } }
+function btn(text, cls, fn) { const b = document.createElement("button"); b.type = "button"; b.textContent = text; b.className = "px-5 py-2 rounded-xl font-semibold " + cls; b.addEventListener("click", fn); return b; }
+
+function render() {
+    $("status").classList.add("hidden"); $("card").classList.remove("hidden");
+    $("pName").textContent = profile.full_name || "Learner";
+    $("pUser").textContent = "@" + profile.username;
+    $("pMeta").textContent = (profile.role === "teacher" ? "Teacher" : "Learner") + " · " + (profile.is_public ? "Public profile" : "Private profile");
+    $("pBio").textContent = profile.bio || (isSelf ? "Add a short bio below." : "");
+    const av = $("avatar"); av.textContent = "";
+    if (profile.avatar_url) { const i = document.createElement("img"); i.src = profile.avatar_url; i.alt = ""; i.className = "w-full h-full object-cover"; av.appendChild(i); }
+    else av.textContent = (profile.full_name || "?").trim().charAt(0).toUpperCase();
+    $("pLinks").textContent = "";
+    (profile.links || []).forEach(l => { const h = safeUrl(l); if (!h) return; const li = document.createElement("li"), a = document.createElement("a"); a.href = h; a.textContent = h.replace(/^https?:\/\//, ""); a.target = "_blank"; a.rel = "noopener noreferrer"; a.className = "text-violet-700 underline break-all"; li.appendChild(a); $("pLinks").appendChild(li); });
+    const act = $("actions"); act.textContent = "";
+    if (isSelf) act.appendChild(btn("Edit profile", "bg-violet-600 text-white", () => { $("editCard").classList.remove("hidden"); $("editCard").scrollIntoView({ behavior: "smooth" }); }));
+    else if (me) act.appendChild(btn(following ? "Following ✓" : "Follow", following ? "bg-violet-100 text-violet-700" : "bg-violet-600 text-white", toggleFollow));
+    else { const a = document.createElement("a"); a.href = "login.html"; a.textContent = "Log in to connect"; a.className = "px-5 py-2 rounded-xl font-semibold bg-violet-600 text-white"; act.appendChild(a); }
+    if (profile.is_public || isSelf) act.appendChild(btn("Share profile", "border border-violet-300 text-violet-700", share));
+    document.title = (profile.full_name || "Profile") + " | Modern Setu";
+}
+
+async function counts() {
+    const [a, b] = await Promise.all([
+        db.from("follows").select("*", { count: "exact", head: true }).eq("following", profile.id),
+        db.from("follows").select("*", { count: "exact", head: true }).eq("follower", profile.id)]);
+    $("pMeta").textContent += ` · ${a.count || 0} followers · ${b.count || 0} following`;
+}
+
+async function toggleFollow() {
+    const q = following ? db.from("follows").delete().eq("follower", me.id).eq("following", profile.id) : db.from("follows").insert({ following: profile.id });
+    const { error } = await q;
+    if (error) { $("note").textContent = error.message; return; }
+    following = !following; render();
+}
+
+async function share() {
+    if (!profile.is_public) { $("note").textContent = "Your profile is private. Turn on 'Make my profile public' so others can open your link."; return; }
+    const url = shareUrl();
+    try {
+        if (navigator.share) await navigator.share({ title: profile.full_name + " on Modern Setu", text: "Connect with me on Modern Setu", url });
+        else { await navigator.clipboard.writeText(url); $("note").textContent = "Profile link copied: " + url; }
+    } catch (e) { /* share cancelled */ }
+}
+
+function fillForm() {
+    $("eName").value = profile.full_name || ""; $("eBio").value = profile.bio || ""; $("ePublic").checked = !!profile.is_public;
+    [0, 1, 2].forEach(i => $("l" + i).value = (profile.links || [])[i] || "");
+}
+
+async function resize(file) {
+    const bmp = await createImageBitmap(file), s = Math.min(bmp.width, bmp.height), c = document.createElement("canvas");
+    c.width = c.height = 256;
+    c.getContext("2d").drawImage(bmp, (bmp.width - s) / 2, (bmp.height - s) / 2, s, s, 0, 0, 256, 256);
+    return new Promise(r => c.toBlob(r, "image/jpeg", 0.85));
+}
+
+$("editForm").addEventListener("submit", async e => {
+    e.preventDefault(); const msg = $("msg"); msg.className = "text-center text-sm text-gray-600"; msg.textContent = "Saving...";
+    try {
+        const links = [0, 1, 2].map(i => $("l" + i).value.trim()).filter(Boolean);
+        if (links.some(l => !safeUrl(l))) throw new Error("Links must start with http:// or https://");
+        const upd = { full_name: $("eName").value.trim(), bio: $("eBio").value.trim(), links, is_public: $("ePublic").checked };
+        const f = $("photo").files[0];
+        if (f) {
+            if (!f.type.startsWith("image/")) throw new Error("Please choose an image file.");
+            const path = me.id + "/avatar.jpg";
+            const up = await db.storage.from("avatars").upload(path, await resize(f), { upsert: true, contentType: "image/jpeg" });
+            if (up.error) throw up.error;
+            upd.avatar_url = db.storage.from("avatars").getPublicUrl(path).data.publicUrl + "?v=" + Date.now();
+        }
+        const { error } = await db.from("profiles").update(upd).eq("id", me.id);
+        if (error) throw error;
+        Object.assign(profile, upd); render(); counts();
+        msg.className = "text-center text-sm text-green-600"; msg.textContent = "Profile saved!";
+    } catch (err) { msg.className = "text-center text-sm text-red-600"; msg.textContent = err.message; }
+});
+
+async function init() {
+    const { data } = await db.auth.getSession();
+    me = data.session ? data.session.user : null;
+    const u = (params.get("u") || "").trim().toLowerCase();
+    if (!u && !me) { location.href = "login.html"; return; }
+    if (!me) $("backLink").textContent = "Home", $("backLink").href = "index.html";
+    let q = db.from("profiles").select("*");
+    q = u ? q.ilike("username", u) : q.eq("id", me.id);
+    const { data: p, error } = await q.maybeSingle();
+    if (error || !p) { $("status").textContent = error ? error.message : "This profile is private or does not exist."; return; }
+    profile = p; isSelf = !!me && me.id === p.id;
+    if (me && !isSelf) { const f = await db.from("follows").select("follower").eq("follower", me.id).eq("following", p.id).maybeSingle(); following = !!f.data; }
+    render(); if (isSelf) { fillForm(); counts(); }
+}
+init();
+</script>
+</body>
+</html>

@@ -223,13 +223,10 @@ if (accountForm) {
             const user = sessionData.session.user;
 
             // Check username availability
-            const { data: existing, error: checkError } = await db
-                .from("profiles")
-                .select("username")
-                .eq("username", username)
-                .maybeSingle();
+            const { data: free, error: checkError } = await db.rpc("username_available", { u: username });
 
             if (checkError) throw checkError;
+            const existing = free === false;
 
             if (existing) {
                 message.textContent =

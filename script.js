@@ -28,16 +28,12 @@ navItems.forEach(function (link) {
 
 });
 
-// Show Dashboard instead of Login/Get Started when signed in
+// Logged-in users go straight to their app home
 if (typeof db !== "undefined") {
     db.auth.getSession().then(function (r) {
-        if (!r.data.session) return;
-        const l = document.getElementById("loginLink"), s = document.getElementById("signupLink");
-        if (l) { l.textContent = "Dashboard"; l.href = "dashboard.html"; }
-        if (s) s.style.display = "none";
+        if (r.data.session) location.replace("dashboard.html");
     });
 }
-
 
 // ---- Installable app (PWA) ----
 if ("serviceWorker" in navigator) {
