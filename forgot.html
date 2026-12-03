@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reset Password | Modern Setu</title>
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/png" href="logo.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-violet-100 via-white to-indigo-100 flex items-center justify-center p-4">
+<main class="bg-white w-full max-w-md p-8 rounded-3xl shadow-xl">
+    <div class="text-center mb-7">
+        <h1 class="text-3xl font-bold text-violet-700">Modern Setu</h1>
+        <h2 class="text-2xl font-semibold mt-4">Reset password</h2>
+        <p class="text-gray-500 mt-2" id="hint">Enter your email and we will send you a code.</p>
+    </div>
+
+    <form id="emailForm" class="space-y-4">
+        <input id="fpEmail" type="email" required class="w-full p-3 border rounded-xl outline-none focus:ring-2 focus:ring-violet-500" placeholder="Your account email">
+        <button class="w-full bg-violet-600 hover:bg-violet-700 text-white p-3 rounded-xl font-semibold">Send code</button>
+    </form>
+
+    <form id="codeForm" class="hidden space-y-4">
+        <input id="fpCode" type="text" inputmode="numeric" autocomplete="one-time-code" required class="w-full p-3 border rounded-xl text-center tracking-widest" placeholder="Enter code">
+        <button class="w-full bg-green-600 hover:bg-green-700 text-white p-3 rounded-xl font-semibold">Verify code</button>
+    </form>
+
+    <form id="newPassForm" class="hidden space-y-4">
+        <input id="fpPass" type="password" minlength="8" required class="w-full p-3 border rounded-xl outline-none focus:ring-2 focus:ring-violet-500" placeholder="New password (min 8 characters)">
+        <input id="fpPass2" type="password" minlength="8" required class="w-full p-3 border rounded-xl outline-none focus:ring-2 focus:ring-violet-500" placeholder="Enter new password again">
+        <button class="w-full bg-violet-600 hover:bg-violet-700 text-white p-3 rounded-xl font-semibold">Save new password</button>
+    </form>
+
+    <p id="fpMsg" class="text-center text-sm mt-4" aria-live="polite"></p>
+    <a href="login.html" class="block text-center mt-6 text-sm text-gray-500">← Back to Login</a>
+</main>
+
+<script src="auth.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+let email = "";
+function say(t, ok) { $("fpMsg").textContent = t; $("fpMsg").className = "text-center text-sm mt-4 " + (ok === false ? "text-red-600" : ok ? "text-green-600" : "text-gray-600"); }
+
+$("emailForm").addEventListener("submit", async e => {
+    e.preventDefault(); email = $("fpEmail").value.trim(); say("Sending code...");
+    const { error } = await db.auth.signInWithOtp({ email, options: { shouldCreateUser: false } });
+    if (error) return say(error.message, false);
+    $("emailForm").classList.add("hidden"); $("codeForm").classList.remove("hidden");
+    $("hint").textContent = "Enter the code sent to " + email; say("Code sent. Check your inbox and spam folder.", true);
+});
+$("codeForm").addEventListener("submit", async e => {
+    e.preventDefault(); say("Verifying...");
+    const { error } = await db.auth.verifyOtp({ email, token: $("fpCode").value.trim(), type: "email" });
+    if (error) return say(error.message, false);
+    $("codeForm").classList.add("hidden"); $("newPassForm").classList.remove("hidden");
+    $("hint").textContent = "Choose a new password."; say("");
+});
+$("newPassForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    if ($("fpPass").value !== $("fpPass2").value) return say("Passwords do not match.", false);
+    const { error } = await db.auth.updateUser({ password: $("fpPass").value });
+    if (error) return say(error.message, false);
+    await db.auth.signOut(); say("Password changed. Redirecting to login...", true);
+    setTimeout(() => location.href = "login.html", 1500);
+});
+</script>
+</body>
+</html>

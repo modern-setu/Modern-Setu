@@ -37,3 +37,31 @@ if (typeof db !== "undefined") {
         if (s) s.style.display = "none";
     });
 }
+
+
+// ---- Installable app (PWA) ----
+if ("serviceWorker" in navigator) {
+    window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js"); });
+}
+let installEvent = null;
+window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); installEvent = e; });
+window.addEventListener("appinstalled", function () { installEvent = null; });
+
+const downloadBtn = document.getElementById("downloadBtn");
+if (downloadBtn) {
+    // Already running as an installed app? Hide the button.
+    if (window.matchMedia("(display-mode: standalone)").matches || navigator.standalone) {
+        downloadBtn.style.display = "none";
+    }
+    downloadBtn.addEventListener("click", function () {
+        if (installEvent) {
+            installEvent.prompt();
+            installEvent.userChoice.then(function () { installEvent = null; });
+        } else {
+            document.getElementById("installHelp").showModal();
+        }
+    });
+    document.getElementById("closeHelp").addEventListener("click", function () {
+        document.getElementById("installHelp").close();
+    });
+}
