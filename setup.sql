@@ -24,9 +24,8 @@ alter table goals enable row level security;
 drop policy if exists "goals own" on goals;
 create policy "goals own" on goals for all to authenticated using (auth.uid() = user_id) with check (auth.uid() = user_id);
 
--- Username se login ke liye
-create or replace function get_email_by_username(u text) returns text
-language sql security definer set search_path = public, auth as $$
-  select au.email::text from auth.users au join public.profiles p on p.id = au.id
-  where lower(p.username) = lower(u) limit 1; $$;
-grant execute on function get_email_by_username(text) to anon, authenticated;
+-- Security fix: username se email nikalne wala function hata diya (email leak hota tha).
+drop function if exists get_email_by_username(text);
+
+-- Username hamesha unique rahe (A/a same maane jayenge)
+create unique index if not exists profiles_username_lower_idx on profiles (lower(username));

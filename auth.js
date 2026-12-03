@@ -226,7 +226,7 @@ if (accountForm) {
             const { data: existing, error: checkError } = await db
                 .from("profiles")
                 .select("username")
-                .ilike("username", username)
+                .eq("username", username)
                 .maybeSingle();
 
             if (checkError) throw checkError;
@@ -239,6 +239,22 @@ if (accountForm) {
                     "text-center text-sm mt-4 text-red-600";
 
                 return;
+            }
+
+            // Existing account? Do not overwrite its password/profile.
+            const { data: ownProfile, error: ownError } = await db
+                .from("profiles")
+                .select("username")
+                .eq("id", user.id)
+                .maybeSingle();
+
+            if (ownError) throw ownError;
+
+            if (ownProfile && ownProfile.username) {
+                await db.auth.signOut();
+                throw new Error(
+                    "This email already has an account. Please login, or use Forgot password."
+                );
             }
 
             // Set password after verification
@@ -295,7 +311,7 @@ if (loginForm) {
         e.preventDefault();
 
         const identifier = document
-            .getElementById("loginIdentifier").value.trim();
+            .getElementById("loginEmail").value.trim();
 
         const password = document
             .getElementById("loginPassword").value;
@@ -303,16 +319,7 @@ if (loginForm) {
         const message = document
             .getElementById("loginMessage");
 
-        let email = identifier;
-        if (!identifier.includes("@")) {
-            const { data: found, error: rpcError } = await db.rpc("get_email_by_username", { u: identifier });
-            if (rpcError || !found) {
-                message.textContent = "No account found with this username.";
-                message.className = "text-center text-sm mt-4 text-red-600";
-                return;
-            }
-            email = found;
-        }
+        const email = identifier.toLowerCase();
 
         message.textContent = "Logging in...";
         message.className =

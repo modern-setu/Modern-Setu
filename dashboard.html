@@ -93,10 +93,18 @@ $("addBtn").addEventListener("click", async () => {
 });
 $("goalTitle").addEventListener("keydown", e => { if (e.key === "Enter") $("addBtn").click(); });
 $("goalList").addEventListener("click", async e => {
-    if (e.target.dataset.del) { await db.from("goals").delete().eq("id", e.target.dataset.del); load(); }
+    if (e.target.dataset.del) {
+        const { error } = await db.from("goals").delete().eq("id", e.target.dataset.del);
+        if (error) { $("msg").textContent = error.message; return; }
+        load();
+    }
 });
 $("goalList").addEventListener("change", async e => {
-    if (e.target.dataset.id) { await db.from("goals").update({ done: e.target.checked }).eq("id", e.target.dataset.id); load(); }
+    if (e.target.dataset.id) {
+        const { error } = await db.from("goals").update({ done: e.target.checked }).eq("id", e.target.dataset.id);
+        if (error) { $("msg").textContent = error.message; }
+        load();
+    }
 });
 $("logoutBtn").addEventListener("click", async () => { await db.auth.signOut(); location.href = "index.html"; });
 init();
