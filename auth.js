@@ -1,35 +1,37 @@
 // ==================================
-// MODERN SETU - SUPABASE CONNECTION
+// MODERN SETU - SUPABASE CONNECTION + AUTH
+// The publishable key is meant to be public. Real protection comes from the
+// Row Level Security rules in setup.sql, so always run that file.
 // ==================================
-
 const supabaseUrl = 'https://awfgunaujjkmufawnoxo.supabase.co';
 const supabaseKey = 'sb_publishable_e6lJILscF3wLmFAyj8ij2Q_SoRfQhc1';
 
-// Check Supabase Library
 if (!window.supabase) {
     throw new Error('Supabase library is not loaded!');
 }
+const db = window.supabase.createClient(supabaseUrl, supabaseKey);
 
-// Create Supabase Client
-const db = window.supabase.createClient(
-    supabaseUrl,
-    supabaseKey
-);
+const MSG_BASE = "text-center text-sm mt-4 ";
+const MSG_CLS = { ok: "text-green-600", bad: "text-red-600", info: "text-gray-600" };
+function authSay(el, text, kind) {
+    if (!el) return;
+    el.textContent = text;
+    el.className = MSG_BASE + MSG_CLS[kind || "info"];
+}
+function friendly(err) {
+    const m = String((err && err.message) || err || "Something went wrong.");
+    if (/invalid login credentials/i.test(m)) return "Wrong email or password.";
+    if (/rate limit|too many|seconds/i.test(m)) return "Too many attempts. Please wait a few minutes and try again.";
+    if (/token has expired|invalid.*(token|otp)|otp.*(expired|invalid)/i.test(m)) return "That code is wrong or has expired. Please try again.";
+    return m;
+}
+function busy(btn, on) { if (btn) btn.disabled = !!on; }
+const ROLES = ["student", "teacher"];
 
 // ==================================
-// 1. TEST DATABASE CONNECTION
+// 1. SIGNUP - STEP 1: SEND OTP (name + email + role)
 // ==================================
-
-// (connection test removed)
-
-
-// ==================================
-// 2. SIGNUP - SEND OTP
-// NAME + EMAIL ONLY
-// ==================================
-
 const signupForm = document.getElementById("signupForm");
-
 let signupEmail = "";
 let signupFullName = "";
 let signupRole = "student";
@@ -39,317 +41,153 @@ if (roleSelect && new URLSearchParams(location.search).get("role") === "teacher"
 if (signupForm) {
     signupForm.addEventListener("submit", async function (e) {
         e.preventDefault();
-
-        signupFullName = document
-            .getElementById("fullName").value.trim();
-
-        signupRole = roleSelect ? roleSelect.value : "student";
-        signupEmail = document
-            .getElementById("signupEmail").value.trim();
-
         const message = document.getElementById("message");
-        const sendOtpBtn = document.getElementById("sendOtpBtn");
+        const btn = document.getElementById("sendOtpBtn");
 
-        message.textContent = "Sending OTP...";
-        message.className = "text-center text-sm mt-4 text-gray-600";
+        signupFullName = document.getElementById("fullName").value.trim();
+        signupRole = roleSelect && ROLES.includes(roleSelect.value) ? roleSelect.value : "student";
+        signupEmail = document.getElementById("signupEmail").value.trim().toLowerCase();
 
-        sendOtpBtn.disabled = true;
+        if (signupFullName.length < 2 || signupFullName.length > 60) return authSay(message, "Please enter your full name (2 to 60 characters).", "bad");
 
+        authSay(message, "Sending OTP...", "info");
+        busy(btn, true);
         try {
             const { error } = await db.auth.signInWithOtp({
                 email: signupEmail,
-                options: {
-                    shouldCreateUser: true,
-                    data: {
-                        full_name: signupFullName,
-                        role: signupRole
-                    }
-                }
+                options: { shouldCreateUser: true, data: { full_name: signupFullName, role: signupRole } }
             });
-
             if (error) throw error;
-
             signupForm.classList.add("hidden");
-
-            document
-                .getElementById("verifyForm")
-                .classList.remove("hidden");
-
-            message.textContent =
-                "OTP sent! Please check your email.";
-
-            message.className =
-                "text-center text-sm mt-4 text-green-600";
-
+            document.getElementById("verifyForm").classList.remove("hidden");
+            authSay(message, "OTP sent! Please check your email (and spam folder).", "ok");
         } catch (error) {
-            message.textContent = error.message;
-            message.className =
-                "text-center text-sm mt-4 text-red-600";
-
+            authSay(message, friendly(error), "bad");
         } finally {
-            sendOtpBtn.disabled = false;
+            busy(btn, false);
         }
     });
 }
 
-
 // ==================================
-// 3. VERIFY OTP
+// 2. SIGNUP - STEP 2: VERIFY OTP
 // ==================================
-
 const verifyForm = document.getElementById("verifyForm");
 
 if (verifyForm) {
     verifyForm.addEventListener("submit", async function (e) {
         e.preventDefault();
-
-        const token = document
-            .getElementById("otp").value.trim();
-
         const message = document.getElementById("message");
+        const btn = verifyForm.querySelector("button[type=submit]");
+        const token = document.getElementById("otp").value.trim();
 
-        message.textContent = "Verifying OTP...";
-        message.className =
-            "text-center text-sm mt-4 text-gray-600";
-
+        if (!signupEmail) return authSay(message, "Please reload the page and start again.", "bad");
+        authSay(message, "Verifying OTP...", "info");
+        busy(btn, true);
         try {
-            const { data, error } = await db.auth.verifyOtp({
-                email: signupEmail,
-                token: token,
-                type: "email"
-            });
-
+            const { data, error } = await db.auth.verifyOtp({ email: signupEmail, token: token, type: "email" });
             if (error) throw error;
-
-            if (!data.user || !data.session) {
-                throw new Error(
-                    "OTP verification did not create a session."
-                );
-            }
-
+            if (!data.user || !data.session) throw new Error("OTP verification did not create a session.");
             verifyForm.classList.add("hidden");
-
-            document
-                .getElementById("accountForm")
-                .classList.remove("hidden");
-
-            message.textContent =
-                "Email verified! Create your username and password.";
-
-            message.className =
-                "text-center text-sm mt-4 text-green-600";
-
+            document.getElementById("accountForm").classList.remove("hidden");
+            authSay(message, "Email verified! Create your username and password.", "ok");
         } catch (error) {
-            message.textContent = error.message;
-            message.className =
-                "text-center text-sm mt-4 text-red-600";
+            authSay(message, friendly(error), "bad");
+        } finally {
+            busy(btn, false);
         }
     });
 }
 
-
 // ==================================
-// 4. CREATE USERNAME + PASSWORD
-// ONLY AFTER OTP VERIFICATION
+// 3. SIGNUP - STEP 3: USERNAME + PASSWORD (only after OTP)
 // ==================================
-
 const accountForm = document.getElementById("accountForm");
 
 if (accountForm) {
     accountForm.addEventListener("submit", async function (e) {
         e.preventDefault();
-
-        const username = document
-            .getElementById("username").value.trim().toLowerCase();
-
-        const password = document
-            .getElementById("signupPassword").value;
-
-        const confirmPassword = document
-            .getElementById("confirmPassword").value;
-
         const message = document.getElementById("message");
+        const btn = accountForm.querySelector("button[type=submit]");
 
-        // Username validation
-        if (!/^[a-zA-Z0-9_]{3,20}$/.test(username)) {
-            message.textContent =
-                "Username must be 3-20 characters (letters, numbers, _).";
+        const username = document.getElementById("username").value.trim().toLowerCase();
+        const password = document.getElementById("signupPassword").value;
+        const confirmPassword = document.getElementById("confirmPassword").value;
 
-            message.className =
-                "text-center text-sm mt-4 text-red-600";
+        if (!/^[a-z0-9_]{3,20}$/.test(username)) return authSay(message, "Username must be 3-20 characters (letters, numbers, _).", "bad");
+        if (password.length < 8 || password.length > 72) return authSay(message, "Password must be 8 to 72 characters.", "bad");
+        if (password !== confirmPassword) return authSay(message, "Passwords do not match.", "bad");
 
-            return;
-        }
-
-        // Password validation
-        if (password.length < 8) {
-            message.textContent =
-                "Password must be at least 8 characters.";
-
-            message.className =
-                "text-center text-sm mt-4 text-red-600";
-
-            return;
-        }
-
-        // Confirm password
-        if (password !== confirmPassword) {
-            message.textContent = "Passwords do not match.";
-
-            message.className =
-                "text-center text-sm mt-4 text-red-600";
-
-            return;
-        }
-
-        message.textContent = "Creating account...";
-        message.className =
-            "text-center text-sm mt-4 text-gray-600";
-
+        authSay(message, "Creating account...", "info");
+        busy(btn, true);
         try {
-
-            // Check verified session
-            const { data: sessionData, error: sessionError } =
-                await db.auth.getSession();
-
+            const { data: sessionData, error: sessionError } = await db.auth.getSession();
             if (sessionError) throw sessionError;
-
-            if (!sessionData.session) {
-                throw new Error(
-                    "Verification session expired. Please signup again."
-                );
-            }
-
+            if (!sessionData.session) throw new Error("Verification session expired. Please sign up again.");
             const user = sessionData.session.user;
+            const meta = user.user_metadata || {};
+            const fullName = (signupFullName || meta.full_name || "").trim().slice(0, 60);
+            const role = ROLES.includes(signupRole) && roleSelect ? signupRole : (ROLES.includes(meta.role) ? meta.role : "student");
 
-            // Check username availability
             const { data: free, error: checkError } = await db.rpc("username_available", { u: username });
-
             if (checkError) throw checkError;
-            const existing = free === false;
+            if (free === false) return authSay(message, "This username is already taken.", "bad");
 
-            if (existing) {
-                message.textContent =
-                    "This username is already taken.";
-
-                message.className =
-                    "text-center text-sm mt-4 text-red-600";
-
-                return;
-            }
-
-            // Existing account? Do not overwrite its password/profile.
-            const { data: ownProfile, error: ownError } = await db
-                .from("profiles")
-                .select("username")
-                .eq("id", user.id)
-                .maybeSingle();
-
+            // Existing account? Never overwrite its password or profile.
+            const { data: ownProfile, error: ownError } = await db.from("profiles").select("username").eq("id", user.id).maybeSingle();
             if (ownError) throw ownError;
-
             if (ownProfile && ownProfile.username) {
                 await db.auth.signOut();
-                throw new Error(
-                    "This email already has an account. Please login, or use Forgot password."
-                );
+                throw new Error("This email already has an account. Please login, or use Forgot password.");
             }
 
-            // Set password after verification
-            const { data: authData, error: passwordError } =
-                await db.auth.updateUser({
-                    password: password
-                });
-
+            const { error: passwordError } = await db.auth.updateUser({ password: password });
             if (passwordError) throw passwordError;
 
-            // Create profile
-            const { error: profileError } = await db
-                .from("profiles")
-                .upsert({
-                    id: user.id,
-                    full_name: signupFullName,
-                    username: username,
-                    role: signupRole
-                });
+            const { error: profileError } = await db.from("profiles").insert({ id: user.id, full_name: fullName, username: username, role: role });
+            if (profileError) {
+                if (profileError.code === "23505") return authSay(message, "This username was just taken. Please choose another one.", "bad");
+                throw profileError;
+            }
 
-            if (profileError) throw profileError;
-
-            message.textContent =
-                "Account created successfully!";
-
-            message.className =
-                "text-center text-sm mt-4 text-green-600";
-
-            // Logout after signup
+            authSay(message, "Account created successfully!", "ok");
             await db.auth.signOut();
-
-            setTimeout(function () {
-                window.location.href = "login.html";
-            }, 1500);
-
+            setTimeout(function () { window.location.href = "login.html"; }, 1500);
         } catch (error) {
-            message.textContent = error.message;
-
-            message.className =
-                "text-center text-sm mt-4 text-red-600";
+            authSay(message, friendly(error), "bad");
+        } finally {
+            busy(btn, false);
         }
     });
 }
 
-
 // ==================================
-// 5. LOGIN
+// 4. LOGIN
 // ==================================
-
 const loginForm = document.getElementById("loginForm");
 
 if (loginForm) {
     loginForm.addEventListener("submit", async function (e) {
         e.preventDefault();
+        const message = document.getElementById("loginMessage");
+        const btn = loginForm.querySelector("button[type=submit]");
+        const email = document.getElementById("loginEmail").value.trim().toLowerCase();
+        const password = document.getElementById("loginPassword").value;
 
-        const identifier = document
-            .getElementById("loginEmail").value.trim();
-
-        const password = document
-            .getElementById("loginPassword").value;
-
-        const message = document
-            .getElementById("loginMessage");
-
-        const email = identifier.toLowerCase();
-
-        message.textContent = "Logging in...";
-        message.className =
-            "text-center text-sm mt-4 text-gray-600";
-
+        authSay(message, "Logging in...", "info");
+        busy(btn, true);
         try {
-            const { data, error } = await db.auth.signInWithPassword({
-                email: email,
-                password: password
-            });
-
+            const { error } = await db.auth.signInWithPassword({ email: email, password: password });
             if (error) throw error;
-
-            message.textContent = "Login successful!";
-
-            message.className =
-                "text-center text-sm mt-4 text-green-600";
-
-            setTimeout(function () {
-                window.location.href = "dashboard.html";
-            }, 1000);
-
+            authSay(message, "Login successful!", "ok");
+            setTimeout(function () { window.location.href = "dashboard.html"; }, 600);
         } catch (error) {
-            message.textContent = error.message;
-
-            message.className =
-                "text-center text-sm mt-4 text-red-600";
+            authSay(message, friendly(error), "bad");
+            busy(btn, false);
         }
     });
-}
 
-// Already logged in? Skip login page.
-if (loginForm) {
+    // Already logged in? Skip the login page.
     db.auth.getSession().then(function (r) {
         if (r.data.session) window.location.href = "dashboard.html";
     });

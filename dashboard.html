@@ -194,7 +194,7 @@ async function load() {
         const logs = await fetchAll("goal_logs", q => q.order("done_on", {ascending: false}));
         logMap = new Map(logs.map(l => [l.goal_id + "|" + l.period_key, l]));
         $("msg").textContent = ""; render();
-    } catch (e) { $("msg").textContent = "Could not load. Run the latest setup.sql in Supabase first. (" + e.message + ")"; }
+    } catch (e) { $("msg").textContent = "Could not load your goals. Please check your internet and try again."; }
 }
 
 async function stats() {
@@ -237,7 +237,7 @@ $("goalList").addEventListener("click", async e => {
     load(); // removed from the list; its past history stays saved
 });
 $("goalList").addEventListener("change", async e => {
-    const id = e.target.dataset.id; if (!id) return;
+    const id = e.target.dataset.id; if (!id) return; e.target.disabled = true;
     const g = goals.find(x => x.id === id), key = curKey(g);
     let res;
     if (e.target.checked) {

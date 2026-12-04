@@ -28,8 +28,8 @@
     </form>
 
     <form id="newPassForm" class="hidden space-y-4">
-        <input id="fpPass" type="password" minlength="8" required class="w-full p-3 border rounded-xl outline-none focus:ring-2 focus:ring-violet-500" placeholder="New password (min 8 characters)">
-        <input id="fpPass2" type="password" minlength="8" required class="w-full p-3 border rounded-xl outline-none focus:ring-2 focus:ring-violet-500" placeholder="Enter new password again">
+        <input id="fpPass" type="password" minlength="8" maxlength="72" autocomplete="new-password" required class="w-full p-3 border rounded-xl outline-none focus:ring-2 focus:ring-violet-500" placeholder="New password (min 8 characters)">
+        <input id="fpPass2" type="password" minlength="8" maxlength="72" autocomplete="new-password" required class="w-full p-3 border rounded-xl outline-none focus:ring-2 focus:ring-violet-500" placeholder="Enter new password again">
         <button class="w-full bg-violet-600 hover:bg-violet-700 text-white p-3 rounded-xl font-semibold">Save new password</button>
     </form>
 
@@ -44,16 +44,19 @@ let email = "";
 function say(t, ok) { $("fpMsg").textContent = t; $("fpMsg").className = "text-center text-sm mt-4 " + (ok === false ? "text-red-600" : ok ? "text-green-600" : "text-gray-600"); }
 
 $("emailForm").addEventListener("submit", async e => {
-    e.preventDefault(); email = $("fpEmail").value.trim(); say("Sending code...");
+    e.preventDefault(); email = $("fpEmail").value.trim().toLowerCase(); say("Sending code...");
+    const b = e.submitter; if (b) b.disabled = true;
     const { error } = await db.auth.signInWithOtp({ email, options: { shouldCreateUser: false } });
-    if (error) return say(error.message, false);
+    if (b) b.disabled = false;
+    // Never reveal whether an email has an account. Only show rate-limit problems.
+    if (error && (error.status === 429 || /rate limit|seconds|too many/i.test(error.message))) return say("Please wait a minute before asking for another code.", false);
     $("emailForm").classList.add("hidden"); $("codeForm").classList.remove("hidden");
-    $("hint").textContent = "Enter the code sent to " + email; say("Code sent. Check your inbox and spam folder.", true);
+    $("hint").textContent = "Enter the code sent to " + email; say("If this email has an account, a code has been sent. Check your inbox and spam folder.", true);
 });
 $("codeForm").addEventListener("submit", async e => {
     e.preventDefault(); say("Verifying...");
     const { error } = await db.auth.verifyOtp({ email, token: $("fpCode").value.trim(), type: "email" });
-    if (error) return say(error.message, false);
+    if (error) return say("That code is wrong or has expired. Please try again.", false);
     $("codeForm").classList.add("hidden"); $("newPassForm").classList.remove("hidden");
     $("hint").textContent = "Choose a new password."; say("");
 });

@@ -71,6 +71,8 @@
             <button id="saveBtn" class="w-full bg-violet-600 hover:bg-violet-700 text-white p-3 rounded-xl font-semibold">Save profile</button>
             <p id="msg" class="text-center text-sm" aria-live="polite"></p>
         </form>
+        <hr class="my-6">
+        <button id="delAcct" type="button" class="text-sm text-red-600 underline">Delete my account and all my data</button>
     </section>
 </main>
 
@@ -79,20 +81,24 @@
 <script>
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
-let me = null, profile = null, isSelf = false, following = false;
+let me = null, profile = null, isSelf = false, following = false, countTxt = "";
 
 const shareUrl = () => location.origin + location.pathname + "?u=" + encodeURIComponent(profile.username);
 function safeUrl(u) { try { const x = new URL(u); return /^https?:$/.test(x.protocol) ? x.href : null; } catch { return null; } }
 function btn(text, cls, fn) { const b = document.createElement("button"); b.type = "button"; b.textContent = text; b.className = "px-5 py-2 rounded-xl font-semibold " + cls; b.addEventListener("click", fn); return b; }
 
+const okStream = s => STREAMS.some(x => x[0] === s) ? s : "";
+function paintMeta() {
+    $("pMeta").textContent = (profile.role === "teacher" ? (profile.teacher_verified ? "Verified teacher" : "Teacher") : "Learner") + " · " + (profile.is_public ? "Public profile" : "Private profile") + (okStream(profile.stream) ? " · " + okStream(profile.stream) : "") + countTxt;
+}
 function render() {
     $("status").classList.add("hidden"); $("card").classList.remove("hidden");
     $("pName").textContent = profile.full_name || "Learner";
     $("pUser").textContent = "@" + profile.username;
-    $("pMeta").textContent = (profile.role === "teacher" ? "Teacher" : "Learner") + " · " + (profile.is_public ? "Public profile" : "Private profile") + (profile.stream ? " · " + profile.stream : "");
+    paintMeta();
     $("pBio").textContent = profile.bio || (isSelf ? "Add a short bio below." : "");
     const av = $("avatar"); av.textContent = "";
-    if (profile.avatar_url) { const i = document.createElement("img"); i.src = profile.avatar_url; i.alt = ""; i.className = "w-full h-full object-cover"; av.appendChild(i); }
+    if (profile.avatar_url && profile.avatar_url.startsWith(supabaseUrl + "/storage/v1/object/public/avatars/")) { const i = document.createElement("img"); i.src = profile.avatar_url; i.alt = ""; i.className = "w-full h-full object-cover"; av.appendChild(i); }
     else av.textContent = (profile.full_name || "?").trim().charAt(0).toUpperCase();
     $("pLinks").textContent = "";
     (profile.links || []).forEach(l => { const h = safeUrl(l); if (!h) return; const li = document.createElement("li"), a = document.createElement("a"); a.href = h; a.textContent = socialLabel(h); a.title = h; a.target = "_blank"; a.rel = "noopener noreferrer"; a.className = "text-violet-700 underline break-all"; li.appendChild(a); $("pLinks").appendChild(li); });
@@ -105,17 +111,16 @@ function render() {
 }
 
 async function counts() {
-    const [a, b] = await Promise.all([
-        db.from("follows").select("*", { count: "exact", head: true }).eq("following", profile.id),
-        db.from("follows").select("*", { count: "exact", head: true }).eq("follower", profile.id)]);
-    $("pMeta").textContent += ` · ${a.count || 0} followers · ${b.count || 0} following`;
+    const { data } = await db.rpc("follow_counts", { p_user: profile.id });
+    countTxt = data ? ` · ${data.followers} followers · ${data.following} following` : ""; paintMeta();
 }
 
 async function toggleFollow() {
+    if (toggleFollow.busy) return; toggleFollow.busy = true;
     const q = following ? db.from("follows").delete().eq("follower", me.id).eq("following", profile.id) : db.from("follows").insert({ following: profile.id });
-    const { error } = await q;
-    if (error) { $("note").textContent = error.message; return; }
-    following = !following; render();
+    const { error } = await q; toggleFollow.busy = false;
+    if (error) { $("note").textContent = error.code === "23505" ? "You already follow this person." : error.message; return; }
+    following = !following; render(); counts();
 }
 
 async function share() {
@@ -140,7 +145,7 @@ async function resize(file) {
 }
 
 $("editForm").addEventListener("submit", async e => {
-    e.preventDefault(); const msg = $("msg"); msg.className = "text-center text-sm text-gray-600"; msg.textContent = "Saving...";
+    e.preventDefault(); const msg = $("msg"); msg.className = "text-center text-sm text-gray-600"; msg.textContent = "Saving..."; $("saveBtn").disabled = true;
     try {
         const links = [0, 1, 2].map(i => $("l" + i).value.trim()).filter(Boolean).map(v => /^https?:\/\//i.test(v) ? v : "https://" + v);
         if (links.some(l => !safeUrl(l))) throw new Error("One of the links is not a valid web address.");
@@ -148,6 +153,7 @@ $("editForm").addEventListener("submit", async e => {
         const f = $("photo").files[0];
         if (f) {
             if (!f.type.startsWith("image/")) throw new Error("Please choose an image file.");
+            if (f.size > 15 * 1024 * 1024) throw new Error("Please choose a photo smaller than 15 MB.");
             const path = me.id + "/avatar.jpg";
             const up = await db.storage.from("avatars").upload(path, await resize(f), { upsert: true, contentType: "image/jpeg" });
             if (up.error) throw up.error;
@@ -155,25 +161,25 @@ $("editForm").addEventListener("submit", async e => {
         }
         const { error } = await db.from("profiles").update(upd).eq("id", me.id);
         if (error) throw error;
-        Object.assign(profile, upd); render(); counts();
+        Object.assign(profile, upd); $("photo").value = ""; render();
         msg.className = "text-center text-sm text-green-600"; msg.textContent = "Profile saved!";
-    } catch (err) { msg.className = "text-center text-sm text-red-600"; msg.textContent = err.message; }
+    } catch (err) { msg.className = "text-center text-sm text-red-600"; msg.textContent = err.message; } finally { $("saveBtn").disabled = false; }
 });
 
 const STREAMS = [["NEET","🩺"],["JEE","⚙️"],["B.Tech","💻"],["BBA","📊"],["LLB","⚖️"],["B.Com","💼"],["B.Sc","🔬"],["BA","📖"],["UPSC / SSC","🏛️"],["Class 9–12","🎒"],["Other","✨"]];
 let pick = null;
 function streamUI() {
     if (!isSelf) return;
-    $("streamCard").classList.remove("hidden"); if (pick === null) pick = profile.stream || "";
+    $("streamCard").classList.remove("hidden"); if (pick === null) pick = okStream(profile.stream);
     $("stChips").innerHTML = STREAMS.map(([n, e]) => `<button type="button" data-st="${n}" class="px-3 py-2 rounded-xl text-sm border-2 ${n === pick ? "border-violet-600 bg-violet-50 text-violet-700 font-semibold" : "border-gray-200"}">${e} ${n}</button>`).join("");
     $("stPin").textContent = profile.stream && profile.stream === pick ? "📌 Pinned" : "📌 Pin " + (pick || "your stream");
     $("stPin").disabled = !pick || profile.stream === pick;
-    const q = encodeURIComponent(profile.stream || "");
-    $("stLinks").innerHTML = profile.stream ? `<a href="notes.html?stream=${q}" class="px-4 py-2 rounded-xl bg-sky-600 text-white text-sm font-semibold">📝 ${profile.stream} Notes</a><a href="tests.html?stream=${q}" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-sm font-semibold">🧪 ${profile.stream} Tests</a><button type="button" id="stUnpin" class="text-sm text-gray-500 underline">Unpin</button>` : '<p class="text-sm text-gray-500">Pin a stream to unlock your own Notes and Tests.</p>';
+    const cs = okStream(profile.stream), q = encodeURIComponent(cs);
+    $("stLinks").innerHTML = cs ? `<a href="notes.html?stream=${q}" class="px-4 py-2 rounded-xl bg-sky-600 text-white text-sm font-semibold">📝 ${cs} Notes</a><a href="tests.html?stream=${q}" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-sm font-semibold">🧪 ${cs} Tests</a><button type="button" id="stUnpin" class="text-sm text-gray-500 underline">Unpin</button>` : '<p class="text-sm text-gray-500">Pin a stream to unlock your own Notes and Tests.</p>';
 }
 async function setStream(v) {
     const { error } = await db.from("profiles").update({ stream: v }).eq("id", me.id);
-    if (error) { $("stMsg").className = "text-sm text-red-600"; $("stMsg").textContent = "Run the latest setup.sql in Supabase. (" + error.message + ")"; return; }
+    if (error) { $("stMsg").className = "text-sm text-red-600"; $("stMsg").textContent = error.message; return; }
     profile.stream = v; pick = v || ""; $("stMsg").className = "text-sm text-green-600"; $("stMsg").textContent = v ? v + " pinned!" : "Unpinned."; render();
 }
 document.addEventListener("click", e => {
@@ -187,14 +193,24 @@ async function init() {
     const u = (params.get("u") || "").trim().toLowerCase();
     if (!u && !me) { location.href = "login.html"; return; }
     if (!me) $("backLink").textContent = "Home", $("backLink").href = "index.html";
+    if (u && !/^[a-z0-9_]{3,20}$/.test(u)) { $("status").textContent = "This profile is private or does not exist."; return; }
     let q = db.from("profiles").select("*");
-    q = u ? q.ilike("username", u) : q.eq("id", me.id);
+    q = u ? q.eq("username", u) : q.eq("id", me.id);
     const { data: p, error } = await q.maybeSingle();
     if (error || !p) { $("status").textContent = error ? error.message : "This profile is private or does not exist."; return; }
     profile = p; isSelf = !!me && me.id === p.id;
     if (me && !isSelf) { const f = await db.from("follows").select("follower").eq("follower", me.id).eq("following", p.id).maybeSingle(); following = !!f.data; }
-    render(); if (isSelf) { fillForm(); counts(); }
+    render(); if (isSelf) fillForm(); counts();
 }
+$("delAcct").addEventListener("click", async () => {
+    if (!confirm("Delete your account and ALL your data (goals, notes, tests, profile)? This cannot be undone.")) return;
+    if (!confirm("Are you really sure?")) return;
+    const msg = $("msg"); msg.className = "text-center text-sm text-gray-600"; msg.textContent = "Deleting...";
+    await db.storage.from("avatars").remove([me.id + "/avatar.jpg"]);
+    const { error } = await db.rpc("delete_my_account");
+    if (error) { msg.className = "text-center text-sm text-red-600"; msg.textContent = error.message; return; }
+    await db.auth.signOut(); location.href = "index.html";
+});
 init();
 </script>
 <script src="appnav.js"></script>

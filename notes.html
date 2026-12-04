@@ -16,7 +16,7 @@
     <input id="nSub" list="subjects" maxlength="40" class="w-full p-3 border rounded-xl" placeholder="Subject (pick or type, e.g. Physics)"><datalist id="subjects"></datalist>
     <div class="flex items-center gap-2 flex-wrap"><span class="text-sm text-gray-600">Colour:</span><div id="sw" class="flex gap-2"></div>
       <label class="ml-auto flex items-center gap-2 text-sm"><input id="nPin" type="checkbox" class="w-5 h-5 accent-violet-600"> 📌 Pin to top</label></div>
-    <textarea id="nBody" rows="12" class="w-full p-3 border rounded-xl" placeholder="Write your notes here..."></textarea>
+    <textarea id="nBody" rows="12" maxlength="100000" class="w-full p-3 border rounded-xl" placeholder="Write your notes here..."></textarea>
     <p id="count" class="text-xs text-gray-400"></p>
     <div class="flex gap-2"><button id="saveBtn" class="flex-1 bg-violet-600 text-white p-3 rounded-xl font-semibold">Save</button><button id="delBtn" class="px-5 border rounded-xl text-red-600">Delete</button><button id="closeBtn" class="px-5 border rounded-xl">Close</button></div>
   </section>
@@ -41,16 +41,18 @@ function render() {
     $("list").innerHTML = l.length ? l.map(n => `<li><button data-id="${n.id}" class="w-full text-left p-3 border rounded-xl hover:bg-violet-50" style="border-left:6px solid ${COL[n.color] || "#e5e7eb"}">${n.pinned ? "📌 " : ""}<b>${esc(n.title)}</b>${n.subject ? ` <span class="text-xs bg-violet-100 text-violet-700 px-2 py-0.5 rounded-full">${esc(n.subject)}</span>` : ""}<p class="text-sm text-gray-500 truncate">${esc((n.body || "").slice(0, 90))}</p></button></li>`).join("") : '<li class="text-sm text-gray-500">No notes found. Tap + New to write one.</li>';
 }
 function words() { const t = $("nBody").value.trim(); $("count").textContent = (t ? t.split(/\s+/).length : 0) + " words · " + $("nBody").value.length + " characters"; }
-function open(n) { curId = n ? n.id : null; color = n ? n.color : null; $("nTitle").value = n ? n.title : ""; $("nSub").value = n ? n.subject || (subj || "") : subj; $("nBody").value = n ? n.body || "" : ""; $("nPin").checked = !!(n && n.pinned); $("delBtn").classList.toggle("hidden", !n); swatches(); words(); $("edSec").classList.remove("hidden"); $("edSec").scrollIntoView({behavior: "smooth"}); $("nTitle").focus(); }
-async function load() { const { data, error } = await db.from("notes").select("*").order("updated_at", {ascending: false}); if (error) return say("Run the latest setup.sql in Supabase. (" + error.message + ")", 1); notes = data; render(); }
-$("q").oninput = render; $("sort").onchange = render; $("nBody").oninput = words; $("newBtn").onclick = () => open(null); $("closeBtn").onclick = () => $("edSec").classList.add("hidden");
+function openNote(n) { curId = n ? n.id : null; color = n ? n.color : null; $("nTitle").value = n ? n.title : ""; $("nSub").value = n ? n.subject || "" : subj; $("nBody").value = n ? n.body || "" : ""; $("nPin").checked = !!(n && n.pinned); $("delBtn").classList.toggle("hidden", !n); swatches(); words(); $("edSec").classList.remove("hidden"); $("edSec").scrollIntoView({behavior: "smooth"}); $("nTitle").focus(); }
+async function load() { const { data, error } = await db.from("notes").select("*").order("updated_at", {ascending: false}); if (error) return say("Could not load your notes. Please try again.", 1); notes = data; render(); }
+$("q").oninput = render; $("sort").onchange = render; $("nBody").oninput = words; $("newBtn").onclick = () => openNote(null); $("closeBtn").onclick = () => $("edSec").classList.add("hidden");
 $("chips").onclick = e => { if (e.target.dataset.s !== undefined) { subj = e.target.dataset.s; render(); } };
 $("sw").onclick = e => { if (e.target.dataset.c !== undefined) { color = e.target.dataset.c || null; swatches(); } };
-$("list").onclick = e => { const b = e.target.closest("button"); if (b) open(notes.find(n => n.id === b.dataset.id)); };
+$("list").onclick = e => { const b = e.target.closest("button"); if (b) openNote(notes.find(n => n.id === b.dataset.id)); };
 $("saveBtn").onclick = async () => {
-    const row = {title: $("nTitle").value.trim() || "Untitled", subject: $("nSub").value.trim() || null, body: $("nBody").value, pinned: $("nPin").checked, color, updated_at: new Date().toISOString()};
+    if ($("saveBtn").disabled) return; $("saveBtn").disabled = true;
+    const row = {title: $("nTitle").value.trim() || "Untitled", subject: $("nSub").value.trim() || null, body: $("nBody").value, pinned: $("nPin").checked, color};
     if (!curId && STREAM) row.stream = STREAM;
     const { error } = curId ? await db.from("notes").update(row).eq("id", curId) : await db.from("notes").insert(row);
+    $("saveBtn").disabled = false;
     if (error) return say(error.message, 1); say("Saved!"); $("edSec").classList.add("hidden"); load();
 };
 $("delBtn").onclick = async () => { if (!confirm("Delete this note?")) return; const { error } = await db.from("notes").delete().eq("id", curId); if (error) return say(error.message, 1); $("edSec").classList.add("hidden"); load(); };
