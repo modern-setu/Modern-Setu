@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://awfgunaujjkmufawnoxo.supabase.co; connect-src 'self' https://awfgunaujjkmufawnoxo.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Online Tests | Modern Setu</title><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#29235c"><link rel="icon" type="image/png" href="logo.png">
+<link rel="stylesheet" href="app.css"><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://awfgunaujjkmufawnoxo.supabase.co" crossorigin>
+<script src="darkmode.js"></script>
+<link rel="preload" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" as="script">
+</head>
+<body class="min-h-screen bg-gradient-to-br from-violet-100 via-white to-indigo-100 text-gray-800">
+<header class="max-w-3xl mx-auto flex items-center justify-between p-4"><a href="dashboard.html" class="flex items-center gap-2 font-bold text-violet-700 text-xl"><img src="logo.png" alt="" class="w-9 h-9"> Modern Setu</a><span class="font-semibold">Online Tests</span></header>
+<main class="max-w-3xl mx-auto p-4 space-y-4">
+  <div id="tabs" class="flex flex-wrap gap-2"></div>
+  <p id="msg" class="text-sm text-red-600" aria-live="polite"></p>
+  <section id="s-practice" class="bg-white rounded-3xl shadow-xl p-5"><p class="text-sm text-gray-500 mb-3">Ready-made practice tests. Pick one, choose your settings and start.</p><ul id="practiceList" class="space-y-2"></ul></section>
+  <section id="s-mine" class="hidden bg-white rounded-3xl shadow-xl p-5"><ul id="mineList" class="space-y-2"></ul></section>
+  <section id="s-public" class="hidden bg-white rounded-3xl shadow-xl p-5"><ul id="pubList" class="space-y-2"></ul></section>
+  <section id="s-hist" class="hidden bg-white rounded-3xl shadow-xl p-5"><ul id="histList" class="space-y-2"></ul></section>
+  <section id="s-create" class="hidden bg-white rounded-3xl shadow-xl p-5 space-y-3">
+    <input id="cTitle" maxlength="100" class="w-full p-3 border rounded-xl" placeholder="Test title, e.g. Physics Chapter 1">
+    <input id="cMin" type="number" min="1" max="300" value="10" class="w-full p-3 border rounded-xl" placeholder="Time in minutes">
+    <p class="text-sm text-gray-600">One question per line:<br><code class="text-xs bg-gray-100 p-1 rounded">Question | Option 1 | Option 2 | Option 3 | Option 4 | Correct option number</code></p>
+    <textarea id="cQs" rows="8" class="w-full p-3 border rounded-xl text-sm" placeholder="What is 2+2? | 3 | 4 | 5 | 6 | 2&#10;Capital of India? | Mumbai | Delhi | Pune | Goa | 2"></textarea>
+    <label id="pubRow" class="hidden flex items-center gap-2 text-sm"><input id="cPub" type="checkbox" class="w-5 h-5 accent-violet-600"> Make public (verified teachers only, everyone can take it)</label>
+    <button id="cSave" class="w-full bg-violet-600 text-white p-3 rounded-xl font-semibold">Save test</button>
+  </section>
+  <section id="s-setup" class="hidden bg-white rounded-3xl shadow-xl p-5 space-y-4">
+    <div><h2 id="sTitle" class="font-bold text-lg"></h2><p id="sInfo" class="text-sm text-gray-500"></p></div>
+    <label class="block text-sm font-medium">Number of questions<select id="oN" class="w-full mt-1 p-3 border rounded-xl font-normal"></select></label>
+    <label class="block text-sm font-medium">Time (minutes)<input id="oMin" type="number" min="1" max="300" class="w-full mt-1 p-3 border rounded-xl font-normal"></label>
+    <label class="block text-sm font-medium">Negative marking<select id="oNeg" class="w-full mt-1 p-3 border rounded-xl font-normal"><option value="0">None</option><option value="0.25">−¼ for each wrong answer</option><option value="0.33">−⅓ for each wrong answer</option><option value="1">−1 for each wrong answer</option></select></label>
+    <label class="flex items-center gap-2 text-sm"><input id="oShuf" type="checkbox" checked class="w-5 h-5 accent-violet-600"> Shuffle questions and options</label>
+    <div class="flex gap-2"><button id="oGo" class="flex-1 bg-violet-600 text-white p-3 rounded-xl font-semibold">Start test</button><button id="oCancel" class="px-5 border rounded-xl">Cancel</button></div>
+  </section>
+  <section id="s-take" class="hidden bg-white rounded-3xl shadow-xl p-5">
+    <div class="flex justify-between items-center mb-3"><h2 id="tTitle" class="font-bold text-lg"></h2><b id="tClock" class="text-violet-700"></b></div>
+    <p id="tProg" class="text-sm text-gray-500 mb-3"></p>
+    <div id="tQs" class="space-y-5"></div><button id="tSubmit" class="w-full mt-5 bg-green-600 text-white p-3 rounded-xl font-semibold">Submit test</button>
+  </section>
+  <section id="s-result" class="hidden bg-white rounded-3xl shadow-xl p-5">
+    <div id="rBody"></div>
+    <div class="flex flex-wrap gap-2 my-4"><button id="rWrong" class="px-4 py-2 border rounded-xl text-sm">Show only wrong / skipped</button><button id="rRetry" class="px-4 py-2 bg-violet-600 text-white rounded-xl text-sm">Retry wrong / skipped</button><button id="rBack" class="px-4 py-2 border rounded-xl text-sm">Back to tests</button></div>
+    <div id="rList" class="space-y-2"></div>
+  </section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="auth.js"></script>
+<script>
+const $ = id => document.getElementById(id), esc = t => String(t).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const TABS = [["practice", "Practice"], ["mine", "My tests"], ["public", "Public tests"], ["hist", "History"], ["create", "+ Create"]];
+let me, prof, tests = [], run = null, pending = null, timer = null, onlyWrong = false;
+
+const SAMPLE_DATA = [
+["Maths Basics", 8, `What is 15 × 12? | 150 | 180 | 170 | 160 | 2
+What is the square root of 144? | 10 | 14 | 12 | 16 | 3
+Derivative of x² with respect to x? | x | 2x | x² | 2 | 2
+Sum of the angles of a triangle? | 90° | 180° | 270° | 360° | 2
+Value of sin 30°? | 1/2 | √3/2 | 1 | 0 | 1
+Solve 2x + 6 = 14. What is x? | 3 | 4 | 5 | 6 | 2
+HCF of 12 and 18? | 2 | 3 | 6 | 9 | 3
+Area of a circle with radius 7 (π = 22/7)? | 44 | 154 | 49 | 22 | 2`],
+["Physics Basics", 8, `SI unit of force? | Joule | Newton | Watt | Pascal | 2
+Speed of light in vacuum is about? | 3 × 10⁸ m/s | 3 × 10⁶ m/s | 3 × 10⁵ m/s | 3 × 10¹⁰ m/s | 1
+Acceleration due to gravity on Earth (approx)? | 6.7 m/s² | 8.9 m/s² | 9.8 m/s² | 11.2 m/s² | 3
+Which law is expressed as F = ma? | Newton's first law | Newton's second law | Newton's third law | Ohm's law | 2
+SI unit of electric current? | Volt | Ohm | Ampere | Coulomb | 3
+Which mirror is used as a vehicle's rear-view mirror? | Concave | Convex | Plane | Cylindrical | 2
+Energy of a body due to its motion is called? | Potential energy | Kinetic energy | Heat energy | Chemical energy | 2
+SI unit of frequency? | Hertz | Metre | Kelvin | Tesla | 1`],
+["Chemistry Basics", 8, `Chemical symbol of gold? | Ag | Au | Gd | Go | 2
+Atomic number of carbon? | 4 | 6 | 8 | 12 | 2
+pH of pure water at 25°C? | 0 | 5 | 7 | 14 | 3
+Chemical formula of table salt? | KCl | NaCl | CaCl₂ | NaOH | 2
+Most abundant gas in Earth's atmosphere? | Oxygen | Carbon dioxide | Nitrogen | Hydrogen | 3
+Chemical formula of water? | H₂O₂ | CO₂ | H₂O | NaOH | 3
+Which of these is a noble gas? | Nitrogen | Oxygen | Argon | Chlorine | 3
+Rusting of iron needs oxygen and? | Water | Hydrogen | Nitrogen | Helium | 1`],
+["Biology Basics", 8, `Powerhouse of the cell? | Nucleus | Mitochondria | Ribosome | Golgi body | 2
+Which pigment makes leaves green? | Haemoglobin | Chlorophyll | Melanin | Carotene | 2
+How many chambers does the human heart have? | 2 | 3 | 4 | 5 | 3
+Which blood cells carry oxygen? | White blood cells | Red blood cells | Platelets | Plasma | 2
+DNA stands for? | Deoxyribonucleic acid | Dinucleic acid | Deoxyribose nitrogen acid | Double nucleic acid | 1
+Process by which plants make their food? | Respiration | Photosynthesis | Digestion | Transpiration | 2
+Largest organ of the human body? | Liver | Brain | Skin | Lungs | 3
+Vitamin made in the skin with sunlight? | Vitamin A | Vitamin B12 | Vitamin C | Vitamin D | 4`],
+["GK & Computer", 8, `Capital of India? | Mumbai | New Delhi | Kolkata | Chennai | 2
+Who wrote the Indian national anthem? | Bankim Chandra Chatterjee | Rabindranath Tagore | Sarojini Naidu | Mahatma Gandhi | 2
+Which planet is known as the Red Planet? | Venus | Jupiter | Mars | Saturn | 3
+How many states does India have? | 26 | 28 | 29 | 30 | 2
+CPU stands for? | Central Processing Unit | Computer Personal Unit | Central Program Utility | Control Processing Unit | 1
+Which of these is an input device? | Monitor | Printer | Keyboard | Speaker | 3
+HTML stands for? | HyperText Markup Language | High Text Machine Language | HyperTool Multi Language | Home Text Markup Language | 1
+Largest ocean on Earth? | Atlantic | Indian | Arctic | Pacific | 4`],
+["BBA Basics", 6, `What does HR stand for in business? | Human Resources | High Revenue | Home Recruitment | Hired Roles | 1
+Which financial statement shows profit or loss? | Balance sheet | Income statement | Cash book | Trial balance | 2
+The four Ps of marketing are Product, Price, Place and? | Profit | People | Promotion | Process | 3
+ROI stands for? | Rate of Interest | Return on Investment | Revenue of Income | Ratio of Inventory | 2
+Who is called the father of scientific management? | Henri Fayol | F. W. Taylor | Peter Drucker | Philip Kotler | 2
+Gross profit equals sales minus? | Operating expenses | Cost of goods sold | Taxes | Interest | 2`],
+["Law Basics (LLB)", 6, `Who is the head of the Indian judiciary? | Prime Minister | President | Chief Justice of India | Attorney General | 3
+The Constitution of India came into effect on? | 15 August 1947 | 26 January 1950 | 26 November 1949 | 2 October 1950 | 2
+Which Article deals with the Right to Equality? | Article 14 | Article 19 | Article 21 | Article 32 | 1
+Article 21 protects? | Freedom of speech | Right to life and personal liberty | Right to property | Right to vote | 2
+The Latin term Habeas corpus means? | Produce the body | Stay the order | Show the cause | Guilty mind | 1
+The Latin term Mens rea means? | Guilty mind | Guilty act | Innocent mind | Burden of proof | 1`]];
+const TAGS = {"Maths Basics": ["JEE", "B.Tech", "Class 9–12"], "Physics Basics": ["JEE", "NEET", "B.Tech", "Class 9–12"], "Chemistry Basics": ["JEE", "NEET", "Class 9–12"], "Biology Basics": ["NEET", "B.Sc", "Class 9–12"], "BBA Basics": ["BBA", "B.Com"], "Law Basics (LLB)": ["LLB"]};
+const STREAM = new URLSearchParams(location.search).get("stream");
+document.querySelector("header span").textContent = "Online Tests" + (STREAM ? " · " + STREAM : "");
+const SAMPLES = SAMPLE_DATA.map((s, i) => ({id: "sample-" + i, title: s[0], minutes: s[1], owner_name: "Modern Setu", is_public: false, streams: TAGS[s[0]] || ["*"],
+  questions: s[2].split("\n").map(l => { const p = l.split("|").map(x => x.trim()); return {q: p[0], o: p.slice(1, -1), a: parseInt(p[p.length - 1], 10) - 1}; })}));
+const isSample = id => String(id).startsWith("sample-");
+const COLS = "id,owner,owner_name,title,minutes,questions,is_public,created_at";
+const say = (t, good) => { $("msg").textContent = t; $("msg").className = "text-sm " + (good ? "text-green-600" : "text-red-600"); };
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+let sending = false;
+function show(v) {
+    ["practice", "mine", "public", "hist", "create", "setup", "take", "result"].forEach(k => $("s-" + k).classList.toggle("hidden", k !== v));
+    $("tabs").innerHTML = TABS.map(([k, n]) => `<button data-k="${k}" class="px-4 py-2 rounded-full text-sm font-medium ${k === v ? "bg-violet-600 text-white" : "bg-violet-50 text-violet-700"}">${n}</button>`).join("");
+    $("tabs").classList.toggle("hidden", ["setup", "take", "result"].includes(v));
+}
+const card = (t, own) => `<li class="p-3 border rounded-xl flex items-center gap-3"><div class="flex-1 min-w-0"><b>${esc(t.title)}</b><p class="text-sm text-gray-500">${t.questions.length} questions · ${+t.minutes} min${t.owner_name && !own ? " · by " + esc(t.owner_name) : ""}${t.is_public ? " · public" : ""}</p></div><button data-start="${esc(t.id)}" class="bg-violet-600 text-white px-4 py-2 rounded-xl text-sm">Start</button>${own ? `<button data-del="${esc(t.id)}" class="text-sm text-gray-400 hover:text-red-600">Delete</button>` : ""}</li>`;
+async function load() {
+    const [a, b] = await Promise.all([db.from("tests").select(COLS).order("created_at", {ascending: false}), db.from("test_attempts").select("test_title,score,total,taken_at").order("taken_at", {ascending: false}).limit(50)]);
+    if (a.error) return say("Could not load tests. Please try again later.");
+    tests = a.data; const mine = tests.filter(t => t.owner === me), pub = tests.filter(t => t.is_public && t.owner !== me);
+    $("mineList").innerHTML = mine.length ? mine.map(t => card(t, 1)).join("") : '<li class="text-sm text-gray-500">No tests yet. Tap + Create to make one.</li>';
+    $("pubList").innerHTML = pub.length ? pub.map(t => card(t, 0)).join("") : '<li class="text-sm text-gray-500">No public tests yet.</li>';
+    $("histList").innerHTML = (b.data || []).length ? b.data.map(h => `<li class="p-3 border rounded-xl flex justify-between"><span>${esc(h.test_title || "Test")}<br><small class="text-gray-500">${esc(new Date(h.taken_at).toLocaleString())}</small></span><b class="text-violet-700">${+h.score}/${+h.total}</b></li>`).join("") : '<li class="text-sm text-gray-500">No attempts yet.</li>';
+}
+function setup(t) {
+    pending = t; const n = t.questions.length;
+    $("sTitle").textContent = t.title; $("sInfo").textContent = n + " questions · suggested time " + t.minutes + " min";
+    const opts = [...new Set([n, ...[5, 10, 20, 30, 50].filter(x => x < n)])].sort((a, b) => b - a);
+    $("oN").innerHTML = opts.map(x => `<option value="${x}">${x === n ? "All " + n : x} questions</option>`).join("");
+    $("oMin").value = t.minutes; $("oNeg").value = "0"; $("oShuf").checked = true; show("setup");
+}
+// qs items: {q, qi (original question number), o: [{t: text, i: original option number}], a (only built-in tests)}
+function begin(title, qs, min, neg, test) {
+    run = {title, qs, min, neg, test}; let left = min * 60; $("tTitle").textContent = title; show("take"); $("tSubmit").disabled = false;
+    $("tQs").innerHTML = qs.map((q, i) => `<div><p class="font-semibold mb-2">${i + 1}. ${esc(q.q)}</p>${q.o.map((o, j) => `<label class="flex items-center gap-2 p-2 border rounded-lg mb-1 cursor-pointer"><input type="radio" name="q${i}" value="${j}" class="accent-violet-600"> ${esc(o.t)}</label>`).join("")}</div>`).join("");
+    const prog = () => $("tProg").textContent = document.querySelectorAll("#tQs input:checked").length + " of " + qs.length + " answered";
+    $("tQs").onchange = prog; prog();
+    const tick = () => { $("tClock").textContent = String(Math.floor(left / 60)).padStart(2, "0") + ":" + String(Math.max(0, left % 60)).padStart(2, "0"); if (left-- <= 0) submit(); };
+    clearInterval(timer); tick(); timer = setInterval(tick, 1000);
+}
+async function submit() {
+    clearInterval(timer); if (!run || sending) return;
+    const r = run; sending = true; $("tSubmit").disabled = true;
+    const picks = r.qs.map((q, i) => { const p = document.querySelector(`input[name="q${i}"]:checked`); return {qi: q.qi, oi: p ? q.o[+p.value].i : -1, j: p ? +p.value : -1}; });
+    let ok = 0, bad = 0, skip = 0, score = 0; const right = new Map();
+    try {
+        if (isSample(r.test.id)) {          // built-in practice tests are graded here
+            picks.forEach((p, k) => { const q = r.qs[k]; right.set(q.qi, q.a); if (p.oi < 0) skip++; else if (p.oi === q.a) ok++; else bad++; });
+            score = Math.round((ok - bad * r.neg) * 100) / 100;
+            await db.from("test_attempts").insert({test_title: r.title, score, total: r.qs.length});
+        } else {                            // your own / public tests are graded on the server (answers stay hidden)
+            const { data, error } = await db.rpc("submit_test", {p_test: r.test.id, p_picks: picks.map(p => ({qi: p.qi, oi: p.oi})), p_neg: r.neg});
+            if (error) throw error;
+            ({score, ok, bad, skip} = data); data.review.forEach(x => right.set(x.qi, x.right));
+        }
+    } catch (err) { say("Could not submit: " + err.message + " Press Submit to try again."); sending = false; $("tSubmit").disabled = false; return; }
+    run = null; sending = false; say("");
+    r.review = r.qs.map((q, k) => ({q, got: picks[k].j, right: picks[k].oi >= 0 && picks[k].oi === right.get(q.qi), correct: right.get(q.qi)}));
+    window.last = r; const total = r.qs.length;
+    $("rBody").innerHTML = `<h2 class="text-xl font-bold mb-3">Your score: ${+score}/${total}</h2><div class="grid grid-cols-3 gap-2 text-center"><div class="p-3 rounded-xl bg-green-50"><b class="text-green-700 text-xl">${ok}</b><br><small>Correct</small></div><div class="p-3 rounded-xl bg-red-50"><b class="text-red-600 text-xl">${bad}</b><br><small>Wrong</small></div><div class="p-3 rounded-xl bg-gray-100"><b class="text-xl">${skip}</b><br><small>Skipped</small></div></div><p class="text-gray-500 mt-2 text-sm">${Math.round(ok / total * 100)}% correct${r.neg ? " · negative marking −" + r.neg + " per wrong answer" : ""}</p>`;
+    onlyWrong = false; $("rRetry").classList.toggle("hidden", ok === total); drawReview(); show("result"); load();
+}
+function drawReview() {
+    $("rWrong").textContent = onlyWrong ? "Show all" : "Show only wrong / skipped";
+    $("rList").innerHTML = window.last.review.map((x, i) => ({x, i})).filter(o => !onlyWrong || !o.x.right).map(({x, i}) => { const c = x.q.o.find(o => o.i === x.correct); return `<div class="p-3 border rounded-xl ${x.right ? "bg-green-50" : "bg-red-50"}"><p class="font-semibold">${i + 1}. ${esc(x.q.q)}</p><p class="text-sm">Your answer: ${x.got < 0 ? "Not answered" : esc(x.q.o[x.got].t)}</p><p class="text-sm text-green-700">Correct: ${c ? esc(c.t) : "-"}</p></div>`; }).join("");
+}
+$("tabs").onclick = e => e.target.dataset.k && (say(""), show(e.target.dataset.k));
+document.addEventListener("click", async e => {
+    if (e.target.dataset.start) { const t = tests.find(t => t.id === e.target.dataset.start) || SAMPLES.find(t => t.id === e.target.dataset.start); if (t) setup(t); }
+    if (e.target.dataset.del && confirm("Delete this test?")) { const { error } = await db.from("tests").delete().eq("id", e.target.dataset.del); if (error) say(error.message); load(); }
+});
+$("oCancel").onclick = () => show("practice");
+$("oGo").onclick = () => {
+    const t = pending, n = +$("oN").value, shuf = $("oShuf").checked;
+    let qs = t.questions.map((q, qi) => ({q: q.q, qi, a: q.a, o: q.o.map((tx, i) => ({t: tx, i}))}));
+    if (shuf) qs = shuffle(qs); qs = qs.slice(0, n);
+    if (shuf) qs = qs.map(q => ({...q, o: shuffle(q.o)}));
+    begin(t.title, qs, Math.min(300, Math.max(1, +$("oMin").value || t.minutes)), +$("oNeg").value, t);
+};
+$("tSubmit").onclick = submit; $("rBack").onclick = () => show("practice");
+$("rWrong").onclick = () => { onlyWrong = !onlyWrong; drawReview(); };
+$("rRetry").onclick = () => { const r = window.last, qs = r.review.filter(x => !x.right).map(x => x.q); begin(r.title + " (retry)", qs, Math.max(1, Math.round(r.min * qs.length / r.qs.length)), r.neg, r.test); };
+$("cSave").onclick = async () => {
+    const title = $("cTitle").value.trim(), lines = $("cQs").value.split("\n").map(l => l.trim()).filter(Boolean), qs = [], key = [];
+    if (!title || !lines.length) return say("Add a title and at least one question.");
+    if (lines.length > 200) return say("A test can have at most 200 questions.");
+    for (const [i, line] of lines.entries()) {
+        const p = line.split("|").map(x => x.trim()), a = parseInt(p[p.length - 1], 10), o = p.slice(1, -1);
+        if (p.length < 4 || o.length > 6 || !p[0] || p[0].length > 500 || o.some(x => !x || x.length > 300) || !(a >= 1 && a <= o.length)) return say(`Line ${i + 1} is not in the right format.`);
+        qs.push({q: p[0], o}); key.push(a - 1);
+    }
+    $("cSave").disabled = true;
+    const { error } = await db.from("tests").insert({title, minutes: Math.min(300, Math.max(1, +$("cMin").value || 10)), questions: qs, answer_key: key, is_public: $("cPub").checked});
+    $("cSave").disabled = false;
+    if (error) return say(error.code === "42501" ? "Only verified teachers can make a test public." : error.message);
+    say(""); $("cTitle").value = $("cQs").value = ""; $("cPub").checked = false; await load(); show("mine");
+};
+(async () => {
+    const { data } = await db.auth.getSession(); if (!data.session) { location.href = "login.html"; return; }
+    me = data.session.user.id;
+    prof = (await db.from("profiles").select("full_name, role, teacher_verified").eq("id", me).maybeSingle()).data;
+    if (prof && prof.teacher_verified) $("pubRow").classList.remove("hidden");
+    const ps = SAMPLES.filter(s => !STREAM || s.streams.includes(STREAM) || s.streams.includes("*")); $("practiceList").innerHTML = ps.length ? ps.map(s => card(s, 0)).join("") : '<li class="text-sm text-gray-500">No ready-made tests for this stream yet. Use + Create to add your own.</li>'; show("practice"); load();
+})();
+</script>
+<script src="appnav.js"></script>
+</body></html>

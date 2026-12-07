@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://awfgunaujjkmufawnoxo.supabase.co; connect-src 'self' https://awfgunaujjkmufawnoxo.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Home | Modern Setu</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#29235c">
+    <link rel="icon" type="image/png" href="logo.png">
+    <link rel="stylesheet" href="app.css">
+    
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://awfgunaujjkmufawnoxo.supabase.co" crossorigin>
+<script src="darkmode.js"></script>
+<link rel="preload" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" as="script">
+</head>
+<body class="min-h-screen bg-gradient-to-br from-violet-100 via-white to-indigo-100 text-gray-800">
+
+<header class="max-w-3xl mx-auto flex items-center justify-between p-4">
+    <a href="index.html" class="flex items-center gap-2 font-bold text-violet-700 text-xl">
+        <img src="logo.png" alt="" class="w-9 h-9"> Modern Setu
+    </a>
+    
+</header>
+
+<main class="max-w-3xl mx-auto p-4 space-y-6">
+    <section class="bg-white rounded-3xl shadow-xl p-6">
+        <p class="text-gray-500 text-sm" id="roleLabel"></p>
+        <h1 class="text-2xl font-bold" id="welcome">Welcome</h1>
+        <div class="grid grid-cols-3 gap-2 mt-4 text-center"><div class="rounded-2xl bg-violet-50 p-3"><b id="stNotes" class="text-xl text-violet-700">–</b><br><small class="text-gray-500">Notes</small></div><div class="rounded-2xl bg-violet-50 p-3"><b id="stTests" class="text-xl text-violet-700">–</b><br><small class="text-gray-500">Tests taken</small></div><div class="rounded-2xl bg-violet-50 p-3"><b id="stFol" class="text-xl text-violet-700">–</b><br><small class="text-gray-500">Followers</small></div></div>
+        <div class="mt-4">
+            <div class="flex justify-between text-sm mb-1">
+                <span id="progressText">0 of 0 goals done</span><strong id="progressPct">0%</strong>
+            </div>
+            <div class="h-3 bg-violet-100 rounded-full overflow-hidden">
+                <div id="progressBar" class="h-full bg-violet-600 transition-all" style="width:0%"></div>
+            </div>
+        </div>
+    </section>
+
+    
+
+    <section id="onboard" class="hidden bg-white rounded-3xl shadow-xl p-6">
+        <div class="flex items-start justify-between gap-3"><div><h2 class="text-xl font-bold">Getting started</h2><p class="text-sm text-gray-500">Five easy steps. Tap any step to begin.</p></div><button id="obHide" type="button" class="text-xs text-gray-500 underline shrink-0">Hide</button></div>
+        <div class="flex justify-between text-sm mt-3 mb-1"><span id="obCount"></span></div>
+        <div class="h-3 bg-violet-100 rounded-full overflow-hidden mb-4"><div id="obBar" class="h-full bg-violet-600 transition-all" style="width:0%"></div></div>
+        <ul id="obList" class="space-y-2"></ul>
+    </section>
+
+    <a href="ask.html" class="flex items-center gap-4 rounded-3xl p-5 text-white bg-gradient-to-br from-indigo-500 to-violet-700 shadow-lg hover:-translate-y-1 transition"><span class="text-4xl">🤖</span><span><b class="block text-lg">Ask AI</b><span class="text-sm opacity-90">Stuck on a doubt? Type it and get a step-by-step answer.</span></span></a>
+
+    <section class="bg-white rounded-3xl shadow-xl p-5">
+        <input id="pq" type="search" autocomplete="off" class="w-full p-3 border rounded-xl outline-none focus:ring-2 focus:ring-violet-500" placeholder="🔍 Search people by username">
+        <div id="pRes" class="mt-3"></div>
+    </section>
+
+    <section id="goalsSec" class="bg-white rounded-3xl shadow-xl p-6">
+        <div id="tabs" class="flex flex-wrap gap-2 mb-4"></div>
+        <p id="periodNote" class="text-sm text-gray-500 mb-3"></p>
+        <div id="addRow" class="flex gap-2 mb-4">
+            <input id="goalTitle" maxlength="120" class="flex-1 min-w-0 p-3 border rounded-xl outline-none focus:ring-2 focus:ring-violet-500" placeholder="Add a goal, e.g. Solve 10 maths questions">
+            <button id="addBtn" class="bg-violet-600 hover:bg-violet-700 text-white px-5 rounded-xl font-semibold">Add</button>
+        </div>
+        <div id="dateRow" class="hidden mb-4 text-sm"><label for="doneDate" class="text-gray-600">Completion date used when you tick a goal:</label> <input id="doneDate" type="date" class="ml-2 p-2 border rounded-lg"></div>
+        <ul id="goalList" class="space-y-2"></ul>
+        <div id="history" class="hidden"></div>
+        <p id="msg" class="text-sm text-red-600 mt-3" aria-live="polite"></p>
+    </section>
+
+    
+
+    
+</main>
+
+
+<script src="site.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="auth.js"></script>
+<script>
+const TABS = ["today","daily","weekly","monthly","yearly","lifetime","history"];
+const NAME = {today:"Today",daily:"Daily",weekly:"Weekly",monthly:"Monthly",yearly:"Yearly",lifetime:"Lifetime",history:"History"};
+const NOTE = {today:"Tasks for today only. At midnight they move to History as done or missed.",
+  daily:"Habits you repeat every day. They reset at midnight and each day is saved in History.",
+  weekly:"Resets every Monday. Each week is saved in History.",
+  monthly:"Resets on the 1st of every month. Each month is saved in History.",
+  yearly:"Resets on 1 January. Each year is saved in History.",
+  lifetime:"Never resets. When you complete one, its date is saved forever."};
+const CAP = {daily:60, weekly:13, monthly:12, yearly:5};
+const HCHIPS = [["daily","Today & Daily"],["weekly","Weekly"],["monthly","Monthly"],["yearly","Yearly"],["lifetime","Lifetime"]];
+let tab = "today", hist = "daily", goals = [], logMap = new Map(), uid = null;
+const $ = id => document.getElementById(id);
+const esc = t => String(t).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pad = n => String(n).padStart(2, "0");
+const dkey = d => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+const pd = s => { const [a, b, c] = s.split("-").map(Number); return new Date(a, b - 1, c); };
+let todayK = dkey(new Date());
+
+function pstart(kind, d) {
+    const x = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    if (kind === "weekly") x.setDate(x.getDate() - ((x.getDay() + 6) % 7));
+    if (kind === "monthly") x.setDate(1);
+    if (kind === "yearly") x.setMonth(0, 1);
+    return x;
+}
+function step(kind, d, n) {
+    const x = new Date(d);
+    if (kind === "weekly") x.setDate(x.getDate() + 7 * n);
+    else if (kind === "monthly") x.setMonth(x.getMonth() + n, 1);
+    else if (kind === "yearly") x.setFullYear(x.getFullYear() + n);
+    else x.setDate(x.getDate() + n);
+    return x;
+}
+const fmt = d => d.toLocaleDateString(undefined, {day: "numeric", month: "short", year: "numeric"});
+function lab(kind, d) {
+    if (kind === "weekly") return "Week of " + fmt(d);
+    if (kind === "monthly") return d.toLocaleDateString(undefined, {month: "long", year: "numeric"});
+    if (kind === "yearly") return String(d.getFullYear());
+    return fmt(d);
+}
+const curKey = g => g.kind === "today" ? g.for_date : g.kind === "lifetime" ? "life" : dkey(pstart(g.kind, new Date()));
+const isDone = g => logMap.has(g.id + "|" + curKey(g));
+const active = g => !g.archived_at && (g.kind !== "today" || g.for_date === todayK);
+
+function buildHistory(kinds) {
+    const rows = [], now = new Date();
+    for (const g of goals) {
+        if (!kinds.includes(g.kind)) continue;
+        if (g.kind === "lifetime") {
+            const l = logMap.get(g.id + "|life");
+            if (l) rows.push({g, key: l.done_on, label: fmt(pd(l.done_on)), done: true});
+            continue;
+        }
+        if (g.kind === "today") {
+            const l = logMap.has(g.id + "|" + g.for_date);
+            if (g.for_date < todayK && (l || !g.archived_at)) rows.push({g, key: g.for_date, label: fmt(pd(g.for_date)), done: l});
+            continue;
+        }
+        const cur = pstart(g.kind, now);
+        let earliest = cur;
+        for (let i = 0; i < CAP[g.kind]; i++) earliest = step(g.kind, earliest, -1);
+        let p = pstart(g.kind, new Date(g.created_at));
+        if (p < earliest) p = earliest;
+        const archK = g.archived_at ? dkey(pstart(g.kind, new Date(g.archived_at))) : null;
+        for (; p < cur; p = step(g.kind, p, 1)) {
+            const k = dkey(p), l = logMap.has(g.id + "|" + k);
+            if (archK && k >= archK && !l) continue;
+            rows.push({g, key: k, label: lab(g.kind, p), done: l});
+        }
+    }
+    return rows;
+}
+const li = r => `<li class="flex gap-2 text-sm py-0.5"><span class="${r.done ? "text-green-600" : "text-red-500"}">${r.done ? "✓" : "✗"}</span><span class="${r.done ? "" : "text-gray-500"}">${esc(r.g.title)}</span></li>`;
+
+function renderHistory() {
+    const chips = HCHIPS.map(([k, n]) => `<button data-h="${k}" class="px-3 py-1.5 rounded-full text-sm ${k === hist ? "bg-violet-600 text-white" : "bg-violet-50 text-violet-700"}">${n}</button>`).join(" ");
+    let body = "";
+    if (hist === "lifetime") {
+        const rows = buildHistory(["lifetime"]).sort((a, b) => b.key.localeCompare(a.key));
+        body = rows.length ? `<ul>${rows.map(r => `<li class="flex justify-between gap-2 py-1 text-sm border-b"><span>✓ ${esc(r.g.title)}</span><span class="text-gray-500 shrink-0">${r.label}</span></li>`).join("")}</ul>` : `<p class="text-sm text-gray-500">No completed lifetime goals yet.</p>`;
+    } else {
+        const kinds = hist === "daily" ? ["today", "daily"] : [hist];
+        const rows = buildHistory(kinds), groups = {};
+        rows.forEach(r => (groups[r.key] = groups[r.key] || []).push(r));
+        const keys = Object.keys(groups).sort().reverse();
+        body = keys.length ? keys.map(k => {
+            const rs = groups[k], done = rs.filter(r => r.done).length;
+            let inner;
+            if (hist === "daily") {
+                const part = (kind, title) => { const x = rs.filter(r => r.g.kind === kind); return `<div><p class="text-xs font-semibold text-gray-500 uppercase mb-1">${title}</p>${x.length ? `<ul>${x.map(li).join("")}</ul>` : `<p class="text-xs text-gray-400">None</p>`}</div>`; };
+                inner = `<div class="grid sm:grid-cols-2 gap-3">${part("today", "Today's tasks")}${part("daily", "Daily habits")}</div>`;
+            } else inner = `<ul>${rs.map(li).join("")}</ul>`;
+            return `<div class="border rounded-xl p-3 mb-3"><div class="flex justify-between mb-2"><b>${rs[0].label}</b><span class="text-sm text-gray-500">${done}/${rs.length} done</span></div>${inner}</div>`;
+        }).join("") : `<p class="text-sm text-gray-500">Nothing saved yet. History fills in after your first day, week, month or year ends.</p>`;
+    }
+    $("history").innerHTML = `<div class="flex flex-wrap gap-2 mb-4">${chips}</div>${body}`;
+}
+
+function render() {
+    $("tabs").innerHTML = TABS.map(k => `<button data-k="${k}" class="px-4 py-2 rounded-full text-sm font-medium ${k === tab ? "bg-violet-600 text-white" : "bg-violet-50 text-violet-700"}">${NAME[k]}</button>`).join("");
+    const isH = tab === "history";
+    $("history").classList.toggle("hidden", !isH); $("goalList").classList.toggle("hidden", isH);
+    $("addRow").classList.toggle("hidden", isH); $("dateRow").classList.toggle("hidden", tab !== "lifetime");
+    $("periodNote").textContent = isH ? "Everything you completed (✓) or missed (✗) in past days, weeks, months and years." : NOTE[tab];
+    const cur = goals.filter(g => active(g) && g.kind !== "lifetime"), doneN = cur.filter(isDone).length, pct = cur.length ? Math.round(doneN / cur.length * 100) : 0;
+    $("progressText").textContent = `${doneN} of ${cur.length} current goals done`; $("progressPct").textContent = pct + "%"; $("progressBar").style.width = pct + "%";
+    if (isH) { renderHistory(); return; }
+    const list = goals.filter(g => active(g) && g.kind === tab);
+    $("goalList").innerHTML = list.length ? list.map(g => {
+        const l = logMap.get(g.id + "|" + curKey(g));
+        return `<li class="flex items-center gap-3 p-3 border rounded-xl">
+            <input type="checkbox" data-id="${g.id}" ${l ? "checked" : ""} class="w-5 h-5 accent-violet-600" aria-label="Mark done">
+            <span class="flex-1 ${l ? "line-through text-gray-400" : ""}">${esc(g.title)}${l && tab === "lifetime" ? `<br><small class="text-green-600 no-underline">Completed ${fmt(pd(l.done_on))}</small>` : ""}</span>
+            <button data-del="${g.id}" class="text-sm text-gray-400 hover:text-red-600">Remove</button></li>`;
+    }).join("") : `<li class="text-gray-500 text-sm">No ${NAME[tab].toLowerCase()} goals yet. Add your first one above.</li>`;
+}
+
+async function fetchAll(table, q) {
+    let all = [];
+    for (let i = 0; i < 6; i++) {
+        const { data, error } = await q(db.from(table).select("*")).range(i * 1000, i * 1000 + 999);
+        if (error) throw error; all = all.concat(data); if (data.length < 1000) break;
+    }
+    return all;
+}
+async function load() {
+    try {
+        const [g, logs] = await Promise.all([fetchAll("goals", q => q.order("created_at", {ascending: false})), fetchAll("goal_logs", q => q.order("done_on", {ascending: false}))]);
+        goals = g; OB.goals = goals.length > 0; paintOb();
+        logMap = new Map(logs.map(l => [l.goal_id + "|" + l.period_key, l]));
+        $("msg").textContent = ""; render();
+    } catch (e) { $("msg").textContent = "Could not load your goals. Please check your internet and try again."; }
+}
+
+// "Getting started" list: shows new users exactly what to do first. It hides itself when everything is done.
+const OB = {stream: null, goals: null, notes: null, tests: null};
+function paintOb() {
+    const box = $("onboard"); if (!box) return;
+    if (Object.values(OB).some(v => v === null)) return;                  // wait until we know everything
+    let hide = false, ai = false; try { hide = localStorage.getItem("setu-ob-hide") === "1"; ai = localStorage.getItem("setu-ai-used") === "1"; } catch (e) {}
+    const steps = [
+        [OB.stream, "Pin what you are studying", "NEET, JEE, B.Tech... so we show the right notes and tests.", "profile.html"],
+        [OB.goals, "Add your first goal", "Something small, like \"Solve 10 maths questions\".", "#goalsSec"],
+        [OB.notes, "Write your first note", "Keep your study notes in one place.", "notes.html"],
+        [OB.tests, "Take a practice test", "Timed questions with a score at the end.", "tests.html"],
+        [ai, "Ask the AI a doubt", "Stuck on a question? Type it and get an answer.", "ask.html"]];
+    const done = steps.filter(s => s[0]).length;
+    if (hide || done === steps.length) { box.classList.add("hidden"); return; }
+    box.classList.remove("hidden");
+    $("obCount").textContent = done + " of " + steps.length + " done";
+    $("obBar").style.width = Math.round(done / steps.length * 100) + "%";
+    $("obList").innerHTML = steps.map(s => `<li><a href="${s[3]}" class="flex items-start gap-3 p-3 border rounded-xl hover:bg-violet-50"><span class="w-6 h-6 shrink-0 rounded-full flex items-center justify-center text-sm ${s[0] ? "bg-green-600 text-white" : "border-2 border-violet-300 text-violet-700"}">${s[0] ? "✓" : ""}</span><span class="min-w-0"><b class="block ${s[0] ? "line-through text-gray-400" : ""}">${s[1]}</b><small class="text-gray-500">${s[2]}</small></span></a></li>`).join("");
+}
+document.addEventListener("click", e => { if (e.target.id === "obHide") { try { localStorage.setItem("setu-ob-hide", "1"); } catch (x) {} $("onboard").classList.add("hidden"); } });
+async function stats() {
+    const c = (t, f, v) => db.from(t).select("*", {count: "exact", head: true}).eq(f, v);
+    const [n, a, f] = await Promise.all([c("notes", "user_id", uid), c("test_attempts", "user_id", uid), c("follows", "following", uid)]);
+    $("stNotes").textContent = n.count ?? "–"; $("stTests").textContent = a.count ?? "–"; $("stFol").textContent = f.count ?? "–";
+    OB.notes = (n.count || 0) > 0; OB.tests = (a.count || 0) > 0; paintOb();
+}
+async function init() {
+    const { data } = await db.auth.getSession();
+    if (!data.session) { location.href = "login.html"; return; }
+    uid = data.session.user.id;
+    $("doneDate").value = todayK; $("doneDate").max = todayK;
+    stats();      // everything below loads at the same time instead of one after another
+    load();
+    const { data: p } = await db.from("profiles").select("full_name, role, stream").eq("id", uid).maybeSingle();
+    const hr = new Date().getHours();
+    $("welcome").textContent = (hr < 12 ? "Good morning" : hr < 17 ? "Good afternoon" : "Good evening") + ", " + ((p && p.full_name) || "friend");
+    $("roleLabel").textContent = p && p.role === "teacher" ? "Teacher account" : "Learner account";
+    OB.stream = !!(p && p.stream); paintOb();
+}
+const fail = e => { if (e) $("msg").textContent = e.message; return !!e; };
+
+$("tabs").addEventListener("click", e => { if (e.target.dataset.k) { tab = e.target.dataset.k; render(); } });
+$("history").addEventListener("click", e => { if (e.target.dataset.h) { hist = e.target.dataset.h; render(); } });
+$("addBtn").addEventListener("click", async () => {
+    const title = $("goalTitle").value.trim(); if (!title) return;
+    const row = {title, kind: tab}; if (tab === "today") row.for_date = todayK;
+    if (fail((await db.from("goals").insert(row)).error)) return;
+    $("goalTitle").value = ""; load();
+});
+$("goalTitle").addEventListener("keydown", e => { if (e.key === "Enter") $("addBtn").click(); });
+$("goalList").addEventListener("click", async e => {
+    if (!e.target.dataset.del) return;
+    if (fail((await db.from("goals").update({archived_at: new Date().toISOString()}).eq("id", e.target.dataset.del)).error)) return;
+    load(); // removed from the list; its past history stays saved
+});
+$("goalList").addEventListener("change", async e => {
+    const id = e.target.dataset.id; if (!id) return; e.target.disabled = true;
+    const g = goals.find(x => x.id === id), key = curKey(g);
+    let res;
+    if (e.target.checked) {
+        let when = todayK;
+        if (g.kind === "lifetime") { when = $("doneDate").value || todayK; if (when > todayK) when = todayK; }
+        res = await db.from("goal_logs").insert({goal_id: id, period_key: key, done_on: when});
+    } else res = await db.from("goal_logs").delete().eq("goal_id", id).eq("period_key", key);
+    fail(res.error); load();
+});
+// Reset at midnight even if the page stays open
+function checkDay() { const k = dkey(new Date()); if (k !== todayK) { todayK = k; $("doneDate").max = k; load(); } }
+setInterval(checkDay, 60000); document.addEventListener("visibilitychange", () => { if (!document.hidden) checkDay(); });
+let sTimer;
+$("pq").addEventListener("input", () => {
+    clearTimeout(sTimer);
+    const q = $("pq").value.trim().replace(/[%_,()\\]/g, "");
+    if (q.length < 2) { $("pRes").innerHTML = ""; return; }
+    sTimer = setTimeout(async () => {
+        const { data, error } = await db.from("profiles").select("username, full_name, avatar_url, role").ilike("username", "%" + q + "%").eq("is_public", true).limit(20);
+        $("pRes").innerHTML = error ? '<p class="text-sm text-red-600">' + esc(error.message) + "</p>" : data.length ? peopleHtml(data) : '<p class="text-sm text-gray-500">No public profile found for "' + esc(q) + '".</p>';
+    }, 300);
+});
+init();
+</script>
+<script src="appnav.js"></script>
+</body>
+</html>

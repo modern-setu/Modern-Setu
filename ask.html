@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://awfgunaujjkmufawnoxo.supabase.co; connect-src 'self' https://awfgunaujjkmufawnoxo.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ask AI | Modern Setu</title><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#29235c"><link rel="icon" type="image/png" href="logo.png">
+<link rel="stylesheet" href="app.css">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://awfgunaujjkmufawnoxo.supabase.co" crossorigin>
+<script src="darkmode.js"></script>
+<link rel="preload" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" as="script">
+</head>
+<body class="bg-gradient-to-br from-violet-100 via-white to-indigo-100 text-gray-800">
+<div class="max-w-3xl mx-auto flex flex-col" style="height:calc(100dvh - 76px)">
+  <header class="flex items-center justify-between p-4 shrink-0"><a href="dashboard.html" class="flex items-center gap-2 font-bold text-violet-700 text-xl"><img src="logo.png" alt="" class="w-9 h-9"> Modern Setu</a><span class="font-semibold">Ask AI</span></header>
+  <div class="px-4 pb-2 flex justify-end shrink-0"><button id="newChat" type="button" class="text-sm px-3 py-1 border rounded-xl text-violet-700">New chat</button></div>
+  <main id="chat" class="flex-1 min-h-0 overflow-y-auto px-4 space-y-3 pb-2" aria-live="polite"></main>
+  <p id="note" class="text-center text-xs px-4 pt-1 text-red-600 shrink-0" aria-live="assertive"></p>
+  <form id="form" class="shrink-0 p-3 flex gap-2 items-end">
+    <textarea id="q" rows="1" maxlength="2000" aria-label="Type your doubt" placeholder="Type your doubt here..." class="flex-1 min-w-0 p-3 border rounded-2xl resize-none outline-none focus:ring-2 focus:ring-violet-500" style="max-height:8rem"></textarea>
+    <button id="send" type="submit" class="bg-violet-600 text-white px-5 py-3 rounded-2xl font-semibold disabled:opacity-50">Send</button>
+  </form>
+  <p class="text-center text-xs text-gray-400 pb-1 shrink-0">AI can make mistakes. Check important answers with your book or teacher.</p>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="auth.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const GREETING = "Hi, I am ᏴᴀᴄκᏴᴇɴᴄʜᴇʀ✓, your study buddy. Ask me any doubt from your studies: maths, science, coding, NEET, JEE, exams, anything. You can write in English, Hindi or Hinglish.";
+let me = null, msgs = [], busy = false;
+const KEY = () => "setu-ai-chat:" + me;
+
+function fill(el, text) {          // safe renderer: builds DOM nodes, never innerHTML
+    el.textContent = "";
+    String(text).split("```").forEach((part, i) => {
+        if (i % 2) {
+            const pre = document.createElement("pre"), code = document.createElement("code");
+            pre.className = "bg-gray-900 text-gray-100 rounded-xl p-3 my-2 overflow-x-auto text-xs";
+            code.textContent = part.replace(/^[a-zA-Z0-9+#-]*\n/, ""); pre.appendChild(code); el.appendChild(pre);
+        } else part.split(/(\*\*[^*]+\*\*|`[^`]+`)/).forEach(seg => {
+            if (!seg) return;
+            if (seg.length > 4 && seg.startsWith("**") && seg.endsWith("**")) { const b = document.createElement("b"); b.textContent = seg.slice(2, -2); el.appendChild(b); }
+            else if (seg.length > 2 && seg.startsWith("`") && seg.endsWith("`")) { const c = document.createElement("code"); c.className = "bg-gray-100 px-1 rounded"; c.textContent = seg.slice(1, -1); el.appendChild(c); }
+            else el.appendChild(document.createTextNode(seg));
+        });
+    });
+}
+function add(role, text) {
+    const d = document.createElement("div");
+    d.className = "max-w-[88%] px-4 py-2 rounded-2xl whitespace-pre-wrap break-words text-[15px] leading-relaxed " +
+        (role === "user" ? "ml-auto bg-violet-600 text-white rounded-br-md" : "mr-auto bg-white border shadow-sm rounded-bl-md");
+    fill(d, text); $("chat").appendChild(d); $("chat").scrollTop = $("chat").scrollHeight; return d;
+}
+function draw() { $("chat").textContent = ""; add("assistant", GREETING); msgs.forEach(m => add(m.role, m.content)); }
+function save() { try { localStorage.setItem(KEY(), JSON.stringify(msgs.slice(-30))); } catch (e) {} }
+function load() {
+    try { const v = JSON.parse(localStorage.getItem(KEY()) || "[]"); msgs = Array.isArray(v) ? v.filter(m => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string").slice(-30) : []; } catch (e) { msgs = []; }
+}
+function grow() { const q = $("q"); q.style.height = "auto"; q.style.height = Math.min(q.scrollHeight, 128) + "px"; }
+
+async function send() {
+    const text = $("q").value.trim(); if (!text || busy) return;
+    busy = true; $("send").disabled = true; $("note").textContent = ""; $("q").value = ""; grow();
+    msgs.push({ role: "user", content: text });
+    const ub = add("user", text), wait = add("assistant", "Thinking…");
+    try {
+        const { data, error } = await db.functions.invoke("ai-chat", { body: { messages: msgs.slice(-12) } });
+        if (error) throw error;
+        if (!data || typeof data.reply !== "string" || !data.reply) throw new Error("empty");
+        fill(wait, data.reply); msgs.push({ role: "assistant", content: data.reply }); save();
+        try { localStorage.setItem("setu-ai-used", "1"); } catch (e) {}
+        $("chat").scrollTop = $("chat").scrollHeight;
+    } catch (err) {
+        let m = "Sorry, I could not answer right now. Please try again.";
+        const st = err && err.context && err.context.status;
+        if (st === 429) m = "You have used today's AI questions. Please come back tomorrow.";
+        else if (st === 401) m = "Please log in again.";
+        msgs.pop(); ub.remove(); wait.remove(); $("note").textContent = m; $("q").value = text; grow();
+    } finally { busy = false; $("send").disabled = false; $("q").focus(); }
+}
+$("form").addEventListener("submit", e => { e.preventDefault(); send(); });
+$("q").addEventListener("input", grow);
+$("q").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey && window.matchMedia("(pointer:fine)").matches) { e.preventDefault(); send(); } });
+$("newChat").addEventListener("click", () => { if (busy || !confirm("Start a new chat? The old chat will be cleared from this device.")) return; msgs = []; save(); draw(); $("note").textContent = ""; });
+db.auth.getSession().then(r => { if (!r.data.session) { location.href = "login.html"; return; } me = r.data.session.user.id; load(); draw(); });
+</script>
+<script src="appnav.js"></script>
+</body></html>

@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://awfgunaujjkmufawnoxo.supabase.co; connect-src 'self' https://awfgunaujjkmufawnoxo.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chat | Modern Setu</title><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#29235c"><link rel="icon" type="image/png" href="logo.png">
+<link rel="stylesheet" href="app.css"><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://awfgunaujjkmufawnoxo.supabase.co" crossorigin>
+<script src="darkmode.js"></script>
+<link rel="preload" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" as="script">
+</head>
+<body class="min-h-screen bg-gradient-to-br from-violet-100 via-white to-indigo-100 text-gray-800">
+<header class="max-w-3xl mx-auto flex items-center justify-between p-4"><a href="dashboard.html" class="flex items-center gap-2 font-bold text-violet-700 text-xl"><img src="logo.png" alt="" class="w-9 h-9"> Modern Setu</a><span class="font-semibold">Chat</span></header>
+<main class="max-w-3xl mx-auto p-4">
+  <section id="listView" class="bg-white rounded-3xl shadow-xl p-5">
+    <h2 class="font-bold mb-1">Your chats</h2><p class="text-sm text-gray-500 mb-3">To start a new chat, open someone's public profile and tap Message.</p>
+    <div id="chatList" class="space-y-2"></div>
+  </section>
+  <section id="threadView" class="hidden bg-white rounded-3xl shadow-xl p-4">
+    <div class="flex items-center gap-3 pb-3 border-b"><a href="chat.html" class="text-violet-700 font-semibold">←</a><a id="tHead" class="flex items-center gap-3 min-w-0"></a></div>
+    <div id="msgs" class="h-[55vh] overflow-y-auto py-3 space-y-2"></div>
+    <form id="sendForm" class="flex gap-2 pt-3 border-t"><input id="msgIn" maxlength="1000" autocomplete="off" class="flex-1 min-w-0 p-3 border rounded-xl outline-none focus:ring-2 focus:ring-violet-500" placeholder="Type a message"><button class="bg-violet-600 text-white px-5 rounded-xl font-semibold">Send</button></form>
+  </section>
+  <p id="msg" class="text-center text-sm text-red-600 mt-3" aria-live="polite"></p>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="auth.js"></script>
+<script>
+const $ = id => document.getElementById(id), esc = t => String(t).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const WITH = new URLSearchParams(location.search).get("u");
+let me, other = null, contacts = new Map(), timer, sending = false;
+const say = t => $("msg").textContent = t;
+const okAv = u => typeof u === "string" && u.indexOf(supabaseUrl + "/storage/v1/object/public/avatars/") === 0;
+const face = p => `<span class="w-10 h-10 shrink-0 rounded-full bg-violet-100 text-violet-700 flex items-center justify-center font-bold overflow-hidden">${okAv(p.avatar_url) ? `<img src="${esc(p.avatar_url)}" alt="" class="w-full h-full object-cover">` : esc((p.full_name || "?").charAt(0).toUpperCase())}</span>`;
+const hm = d => new Date(d).toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"});
+async function loadContacts() { const { data } = await db.rpc("chat_contacts"); contacts = new Map((data || []).map(p => [p.id, p])); }
+
+async function showList() {
+    await loadContacts();
+    const { data, error } = await db.from("messages").select("sender, receiver, body, created_at, read_at").order("created_at", {ascending: false}).limit(300);
+    if (error) return say("Could not load your chats. Please try again.");
+    const seen = new Map();
+    data.forEach(m => { const o = m.sender === me ? m.receiver : m.sender, e = seen.get(o) || {last: m, unread: 0}; if (m.receiver === me && !m.read_at) e.unread++; seen.set(o, e); });
+    $("chatList").innerHTML = seen.size ? [...seen].map(([id, e]) => { const p = contacts.get(id) || {username: "", full_name: "User"}; return `<a href="chat.html?u=${encodeURIComponent(p.username)}" class="flex items-center gap-3 p-3 border rounded-xl hover:bg-violet-50">${face(p)}<span class="flex-1 min-w-0"><b class="block truncate">${esc(p.full_name || "User")}</b><small class="block truncate text-gray-500">${e.last.sender === me ? (e.last.read_at ? "✓✓ " : "✓ ") + "You: " : ""}${esc(e.last.body)}</small></span>${e.unread ? `<span class="bg-red-500 text-white text-xs rounded-full px-2 py-0.5">${e.unread}</span>` : ""}</a>`; }).join("") : '<p class="text-sm text-gray-500">No chats yet. Find someone from Teachers or the search bar on Home.</p>';
+}
+
+async function loadThread(first) {
+    const f = `and(sender.eq.${me},receiver.eq.${other.id}),and(sender.eq.${other.id},receiver.eq.${me})`;
+    const { data, error } = await db.from("messages").select("*").or(f).order("created_at", {ascending: true}).limit(200);
+    if (error) return say(error.message);
+    const box = $("msgs"), near = first || box.scrollHeight - box.scrollTop - box.clientHeight < 80;
+    box.innerHTML = data.length ? data.map(m => `<div class="flex ${m.sender === me ? "justify-end" : ""}"><div class="max-w-[80%] px-3 py-2 rounded-2xl ${m.sender === me ? "bg-violet-600 text-white" : "bg-gray-100"}"><p class="whitespace-pre-wrap break-words">${esc(m.body)}</p><small class="opacity-70 text-xs">${hm(m.created_at)}${m.sender === me ? (m.read_at ? ' · ✓✓ Seen' : ' · ✓ Sent') : ''}</small></div></div>`).join("") : '<p class="text-sm text-gray-500 text-center">Say hello 👋</p>';
+    if (near) box.scrollTop = box.scrollHeight;
+    if (!document.hidden && data.some(m => m.receiver === me && !m.read_at)) db.from("messages").update({read_at: new Date().toISOString()}).eq("sender", other.id).eq("receiver", me).is("read_at", null).then(() => {});
+}
+
+async function openThread() {
+    await loadContacts();
+    other = [...contacts.values()].find(p => p.username.toLowerCase() === WITH.toLowerCase());
+    if (!other) { const { data } = await db.from("profiles").select("id, username, full_name, avatar_url, role").eq("username", WITH.toLowerCase()).maybeSingle(); other = data; }
+    if (!other || other.id === me) { $("listView").classList.remove("hidden"); say("This user was not found, or their profile is private."); return showList(); }
+    $("listView").classList.add("hidden"); $("threadView").classList.remove("hidden");
+    $("tHead").href = "profile.html?u=" + encodeURIComponent(other.username);
+    $("tHead").innerHTML = face(other) + `<span class="min-w-0"><b class="block truncate">${esc(other.full_name || "User")}</b><small class="text-gray-500">@${esc(other.username)}</small></span>`;
+    await loadThread(true); timer = setInterval(() => loadThread(false), 5000);
+}
+$("sendForm").addEventListener("submit", async e => {
+    e.preventDefault(); const body = $("msgIn").value.trim(); if (!body || sending) return;
+    sending = true; const { error } = await db.from("messages").insert({receiver: other.id, body}); sending = false;
+    if (error) return say(error.message.includes("row-level") ? "You can only message people with a public profile." : error.message);
+    say(""); $("msgIn").value = ""; loadThread(true);
+});
+document.addEventListener("visibilitychange", () => { if (!other) return; clearInterval(timer); if (!document.hidden) { loadThread(false); timer = setInterval(() => loadThread(false), 5000); } });
+(async () => {
+    const { data } = await db.auth.getSession(); if (!data.session) { location.href = "login.html"; return; }
+    me = data.session.user.id;
+    if (WITH) openThread(); else showList();
+})();
+</script>
+<script src="appnav.js"></script>
+</body></html>

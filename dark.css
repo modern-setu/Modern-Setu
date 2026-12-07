@@ -1,0 +1,13 @@
+/* Dark mode for the public pages (home, FAQ, contact, privacy, terms). App pages use app.css. */
+html.dark{color-scheme:dark;--bg:#12102a;--ink:#f1eefc;--mut:#b4aed6;--card:#1c1940;--line:#322e5e;--soft:#2a2558;--white:#12102a;--background:#12102a;--dark:#f1eefc;--text:#b4aed6;--light-purple:#2a2558}
+html.dark body{background-color:#12102a;color:#f1eefc}
+html.dark body>p>a{color:#c4b5fd}
+html.dark dialog{background-color:#1c1940;color:#f1eefc}
+html.dark .header{background:rgba(18,16,42,.96);border-bottom-color:#322e5e}
+html.dark .dashboard-card,html.dark .circle-inner,html.dark .floating-card,html.dark .feature-card,html.dark .goal-emoji,html.dark .community-art,html.dark .how-steps li{background:#1c1940}
+html.dark .feature-card,html.dark .goal-preview,html.dark .goal-item,html.dark .how-steps li{border-color:#322e5e}
+html.dark .hero-visual{background:radial-gradient(circle,#2a2558 0%,#1c1940 55%,transparent 75%)}
+html.dark .progress-circle{background:conic-gradient(var(--primary) 0% 75%,#2a2558 75% 100%)}
+html.dark .community-box{background:linear-gradient(120deg,#1c1940,#12102a)}
+html.dark .nav-links.show{background:#1c1940;border-bottom-color:#322e5e}
+html.dark .social-link{border-color:#3a3566;color:#c4b5fd}
