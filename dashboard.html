@@ -14,57 +14,68 @@
 <script src="darkmode.js"></script>
 <link rel="preload" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" as="script">
 </head>
-<body class="min-h-screen bg-gradient-to-br from-violet-100 via-white to-indigo-100 text-gray-800">
+<body class="page full">
 
-<header class="max-w-3xl mx-auto flex items-center justify-between p-4">
-    <a href="index.html" class="flex items-center gap-2 font-bold text-violet-700 text-xl">
-        <img src="logo.png" alt="" class="w-9 h-9"> Modern Setu
+<header class="topbar shell">
+    <a href="index.html" class="brand">
+        <img src="logo.png" alt="" class="brand-logo"> Modern Setu
     </a>
     
 </header>
 
-<main class="max-w-3xl mx-auto p-4 space-y-6">
-    <section class="bg-white rounded-3xl shadow-xl p-6">
-        <p class="text-gray-500 text-sm" id="roleLabel"></p>
-        <h1 class="text-2xl font-bold" id="welcome">Welcome</h1>
-        <div class="grid grid-cols-3 gap-2 mt-4 text-center"><div class="rounded-2xl bg-violet-50 p-3"><b id="stNotes" class="text-xl text-violet-700">–</b><br><small class="text-gray-500">Notes</small></div><div class="rounded-2xl bg-violet-50 p-3"><b id="stTests" class="text-xl text-violet-700">–</b><br><small class="text-gray-500">Tests taken</small></div><div class="rounded-2xl bg-violet-50 p-3"><b id="stFol" class="text-xl text-violet-700">–</b><br><small class="text-gray-500">Followers</small></div></div>
-        <div class="mt-4">
-            <div class="flex justify-between text-sm mb-1">
+<main class="content s6">
+  <section id="finish" class="hidden card roomy stack">
+    <h2 class="t-xl semibold">Finish setting up your account</h2>
+    <p class="t-sm muted">Your email is verified, but your profile was not created. Choose a username to continue.</p>
+    <form id="finishForm" class="stack">
+      <div><label class="label" for="fName">Full name</label><input id="fName" class="input" required minlength="2" maxlength="60" autocomplete="name"></div>
+      <div><label class="label" for="fUser">Username</label><input id="fUser" class="input" required minlength="3" maxlength="20" pattern="[A-Za-z0-9_]+" autocomplete="username" placeholder="e.g. raj_123"><p class="t-xs muted mt1">Letters, numbers and underscore.</p></div>
+      <div><label class="label" for="fRole">I am a</label><select id="fRole" class="input"><option value="student">Student / Learner</option><option value="teacher">Teacher / Mentor</option></select></div>
+      <button id="fBtn" class="btn solid tall full semibold">Save and continue</button>
+      <p id="fMsg" class="t-sm bad" aria-live="polite"></p>
+    </form>
+  </section>
+    <section class="card roomy">
+        <p class="muted t-sm" id="roleLabel"></p>
+        <h1 class="t-2xl bold" id="welcome">Welcome</h1>
+        <div class="statgrid mt4"><div class="stat"><b id="stNotes" class="t-xl violet">–</b><br><small class="muted">Notes</small></div><div class="stat"><b id="stTests" class="t-xl violet">–</b><br><small class="muted">Tests taken</small></div><div class="stat"><b id="stFol" class="t-xl violet">–</b><br><small class="muted">Followers</small></div></div>
+        <div class="mt4">
+            <div class="split t-sm mb1">
                 <span id="progressText">0 of 0 goals done</span><strong id="progressPct">0%</strong>
             </div>
-            <div class="h-3 bg-violet-100 rounded-full overflow-hidden">
-                <div id="progressBar" class="h-full bg-violet-600 transition-all" style="width:0%"></div>
+            <div class="meter">
+                <div id="progressBar" class="meter-fill" style="width:0%"></div>
             </div>
         </div>
     </section>
 
     
 
-    <section id="onboard" class="hidden bg-white rounded-3xl shadow-xl p-6">
-        <div class="flex items-start justify-between gap-3"><div><h2 class="text-xl font-bold">Getting started</h2><p class="text-sm text-gray-500">Five easy steps. Tap any step to begin.</p></div><button id="obHide" type="button" class="text-xs text-gray-500 underline shrink-0">Hide</button></div>
-        <div class="flex justify-between text-sm mt-3 mb-1"><span id="obCount"></span></div>
-        <div class="h-3 bg-violet-100 rounded-full overflow-hidden mb-4"><div id="obBar" class="h-full bg-violet-600 transition-all" style="width:0%"></div></div>
-        <ul id="obList" class="space-y-2"></ul>
+    <section id="onboard" class="hidden card roomy">
+        <div class="split top g3"><div><h2 class="t-xl bold">Getting started</h2><p class="t-sm muted">Five easy steps. Tap any step to begin.</p></div><button id="obHide" type="button" class="t-xs muted underline noshrink">Hide</button></div>
+        <div class="split t-sm mt3 mb1"><span id="obCount"></span></div>
+        <div class="meter mb4"><div id="obBar" class="meter-fill" style="width:0%"></div></div>
+        <ul id="obList" class="stack s2"></ul>
     </section>
 
-    <a href="ask.html" class="flex items-center gap-4 rounded-3xl p-5 text-white bg-gradient-to-br from-indigo-500 to-violet-700 shadow-lg hover:-translate-y-1 transition"><span class="text-4xl">🤖</span><span><b class="block text-lg">Ask AI</b><span class="text-sm opacity-90">Stuck on a doubt? Type it and get a step-by-step answer.</span></span></a>
+    <a href="ask.html" class="tile hue-indigo flow"><span class="t-4xl">🤖</span><span><b class="block t-lg">Ask AI</b><span class="tile-text">Stuck on a doubt? Type it and get a step-by-step answer.</span></span></a>
 
-    <section class="bg-white rounded-3xl shadow-xl p-5">
-        <input id="pq" type="search" autocomplete="off" class="w-full p-3 border rounded-xl outline-none focus:ring-2 focus:ring-violet-500" placeholder="🔍 Search people by username">
-        <div id="pRes" class="mt-3"></div>
+    <section class="card">
+        <input id="pq" aria-label="Search people by username" type="search" autocomplete="off" class="input" placeholder="🔍 Search people by username">
+        <div id="pRes" class="mt3"></div>
     </section>
 
-    <section id="goalsSec" class="bg-white rounded-3xl shadow-xl p-6">
-        <div id="tabs" class="flex flex-wrap gap-2 mb-4"></div>
-        <p id="periodNote" class="text-sm text-gray-500 mb-3"></p>
-        <div id="addRow" class="flex gap-2 mb-4">
-            <input id="goalTitle" maxlength="120" class="flex-1 min-w-0 p-3 border rounded-xl outline-none focus:ring-2 focus:ring-violet-500" placeholder="Add a goal, e.g. Solve 10 maths questions">
-            <button id="addBtn" class="bg-violet-600 hover:bg-violet-700 text-white px-5 rounded-xl font-semibold">Add</button>
+    <section id="goalsSec" class="card roomy">
+        <div id="tabs" class="chips mb4"></div>
+        <p id="periodNote" class="t-sm muted mb3"></p>
+        <div id="addRow" class="hbox mb4">
+            <input id="goalTitle" aria-label="New goal" maxlength="120" class="input grow minw0" placeholder="Add a goal, e.g. Solve 10 maths questions">
+            <button id="addBtn" class="btn solid slim semibold">Add</button>
         </div>
-        <div id="dateRow" class="hidden mb-4 text-sm"><label for="doneDate" class="text-gray-600">Completion date used when you tick a goal:</label> <input id="doneDate" type="date" class="ml-2 p-2 border rounded-lg"></div>
-        <ul id="goalList" class="space-y-2"></ul>
+        <div id="dateRow" class="hidden mb4 t-sm"><label for="doneDate" class="soft">Completion date used when you tick a goal:</label> <input id="doneDate" type="date" class="pick ml2"></div>
+        <ul id="goalList" class="stack s2"></ul>
         <div id="history" class="hidden"></div>
-        <p id="msg" class="text-sm text-red-600 mt-3" aria-live="polite"></p>
+        <p id="msg" class="t-sm bad mt3" aria-live="polite"></p>
     </section>
 
     
@@ -149,14 +160,14 @@ function buildHistory(kinds) {
     }
     return rows;
 }
-const li = r => `<li class="flex gap-2 text-sm py-0.5"><span class="${r.done ? "text-green-600" : "text-red-500"}">${r.done ? "✓" : "✗"}</span><span class="${r.done ? "" : "text-gray-500"}">${esc(r.g.title)}</span></li>`;
+const li = r => `<li class="histline"><span class="${r.done ? "ok" : "bad-soft"}">${r.done ? "✓" : "✗"}</span><span class="${r.done ? "" : "muted"}">${esc(r.g.title)}</span></li>`;
 
 function renderHistory() {
-    const chips = HCHIPS.map(([k, n]) => `<button data-h="${k}" class="px-3 py-1.5 rounded-full text-sm ${k === hist ? "bg-violet-600 text-white" : "bg-violet-50 text-violet-700"}">${n}</button>`).join(" ");
+    const chips = HCHIPS.map(([k, n]) => `<button data-h="${k}" class="chip sm ${k === hist ? "on" : ""}">${n}</button>`).join(" ");
     let body = "";
     if (hist === "lifetime") {
         const rows = buildHistory(["lifetime"]).sort((a, b) => b.key.localeCompare(a.key));
-        body = rows.length ? `<ul>${rows.map(r => `<li class="flex justify-between gap-2 py-1 text-sm border-b"><span>✓ ${esc(r.g.title)}</span><span class="text-gray-500 shrink-0">${r.label}</span></li>`).join("")}</ul>` : `<p class="text-sm text-gray-500">No completed lifetime goals yet.</p>`;
+        body = rows.length ? `<ul>${rows.map(r => `<li class="split g2 t-sm ruled"><span>✓ ${esc(r.g.title)}</span><span class="muted noshrink">${r.label}</span></li>`).join("")}</ul>` : `<p class="t-sm muted">No completed lifetime goals yet.</p>`;
     } else {
         const kinds = hist === "daily" ? ["today", "daily"] : [hist];
         const rows = buildHistory(kinds), groups = {};
@@ -166,17 +177,17 @@ function renderHistory() {
             const rs = groups[k], done = rs.filter(r => r.done).length;
             let inner;
             if (hist === "daily") {
-                const part = (kind, title) => { const x = rs.filter(r => r.g.kind === kind); return `<div><p class="text-xs font-semibold text-gray-500 uppercase mb-1">${title}</p>${x.length ? `<ul>${x.map(li).join("")}</ul>` : `<p class="text-xs text-gray-400">None</p>`}</div>`; };
-                inner = `<div class="grid sm:grid-cols-2 gap-3">${part("today", "Today's tasks")}${part("daily", "Daily habits")}</div>`;
+                const part = (kind, title) => { const x = rs.filter(r => r.g.kind === kind); return `<div><p class="t-xs semibold muted caps mb1">${title}</p>${x.length ? `<ul>${x.map(li).join("")}</ul>` : `<p class="t-xs faint">None</p>`}</div>`; };
+                inner = `<div class="cols2">${part("today", "Today's tasks")}${part("daily", "Daily habits")}</div>`;
             } else inner = `<ul>${rs.map(li).join("")}</ul>`;
-            return `<div class="border rounded-xl p-3 mb-3"><div class="flex justify-between mb-2"><b>${rs[0].label}</b><span class="text-sm text-gray-500">${done}/${rs.length} done</span></div>${inner}</div>`;
-        }).join("") : `<p class="text-sm text-gray-500">Nothing saved yet. History fills in after your first day, week, month or year ends.</p>`;
+            return `<div class="itembox mb3"><div class="split mb2"><b>${rs[0].label}</b><span class="t-sm muted">${done}/${rs.length} done</span></div>${inner}</div>`;
+        }).join("") : `<p class="t-sm muted">Nothing saved yet. History fills in after your first day, week, month or year ends.</p>`;
     }
-    $("history").innerHTML = `<div class="flex flex-wrap gap-2 mb-4">${chips}</div>${body}`;
+    $("history").innerHTML = `<div class="chips mb4">${chips}</div>${body}`;
 }
 
 function render() {
-    $("tabs").innerHTML = TABS.map(k => `<button data-k="${k}" class="px-4 py-2 rounded-full text-sm font-medium ${k === tab ? "bg-violet-600 text-white" : "bg-violet-50 text-violet-700"}">${NAME[k]}</button>`).join("");
+    $("tabs").innerHTML = TABS.map(k => `<button data-k="${k}" class="chip ${k === tab ? "on" : ""}">${NAME[k]}</button>`).join("");
     const isH = tab === "history";
     $("history").classList.toggle("hidden", !isH); $("goalList").classList.toggle("hidden", isH);
     $("addRow").classList.toggle("hidden", isH); $("dateRow").classList.toggle("hidden", tab !== "lifetime");
@@ -187,20 +198,20 @@ function render() {
     const list = goals.filter(g => active(g) && g.kind === tab);
     $("goalList").innerHTML = list.length ? list.map(g => {
         const l = logMap.get(g.id + "|" + curKey(g));
-        return `<li class="flex items-center gap-3 p-3 border rounded-xl">
-            <input type="checkbox" data-id="${g.id}" ${l ? "checked" : ""} class="w-5 h-5 accent-violet-600" aria-label="Mark done">
-            <span class="flex-1 ${l ? "line-through text-gray-400" : ""}">${esc(g.title)}${l && tab === "lifetime" ? `<br><small class="text-green-600 no-underline">Completed ${fmt(pd(l.done_on))}</small>` : ""}</span>
-            <button data-del="${g.id}" class="text-sm text-gray-400 hover:text-red-600">Remove</button></li>`;
-    }).join("") : `<li class="text-gray-500 text-sm">No ${NAME[tab].toLowerCase()} goals yet. Add your first one above.</li>`;
+        return `<li class="itembox row g3">
+            <input type="checkbox" data-id="${g.id}" ${l ? "checked" : ""} class="check" aria-label="Mark done">
+            <span class="grow ${l ? "strike faint" : ""}">${esc(g.title)}${l && tab === "lifetime" ? `<br><small class="ok">Completed ${fmt(pd(l.done_on))}</small>` : ""}</span>
+            <button data-del="${g.id}" class="delbtn">Remove</button></li>`;
+    }).join("") : `<li class="muted t-sm">No ${NAME[tab].toLowerCase()} goals yet. Add your first one above.</li>`;
 }
 
 async function fetchAll(table, q) {
     let all = [];
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < 200; i++) {       // 1000 rows per page; never stop silently
         const { data, error } = await q(db.from(table).select("*")).range(i * 1000, i * 1000 + 999);
-        if (error) throw error; all = all.concat(data); if (data.length < 1000) break;
+        if (error) throw error; all = all.concat(data); if (data.length < 1000) return all;
     }
-    return all;
+    throw new Error("Too much data to load");
 }
 async function load() {
     try {
@@ -228,7 +239,7 @@ function paintOb() {
     box.classList.remove("hidden");
     $("obCount").textContent = done + " of " + steps.length + " done";
     $("obBar").style.width = Math.round(done / steps.length * 100) + "%";
-    $("obList").innerHTML = steps.map(s => `<li><a href="${s[3]}" class="flex items-start gap-3 p-3 border rounded-xl hover:bg-violet-50"><span class="w-6 h-6 shrink-0 rounded-full flex items-center justify-center text-sm ${s[0] ? "bg-green-600 text-white" : "border-2 border-violet-300 text-violet-700"}">${s[0] ? "✓" : ""}</span><span class="min-w-0"><b class="block ${s[0] ? "line-through text-gray-400" : ""}">${s[1]}</b><small class="text-gray-500">${s[2]}</small></span></a></li>`).join("");
+    $("obList").innerHTML = steps.map(s => `<li><a href="${s[3]}" class="person lg top"><span class="stepdot ${s[0] ? "done" : ""}">${s[0] ? "✓" : ""}</span><span class="minw0"><b class="block ${s[0] ? "strike faint" : ""}">${s[1]}</b><small class="muted">${s[2]}</small></span></a></li>`).join("");
 }
 document.addEventListener("click", e => { if (e.target.id === "obHide") { try { localStorage.setItem("setu-ob-hide", "1"); } catch (x) {} $("onboard").classList.add("hidden"); } });
 async function stats() {
@@ -244,7 +255,8 @@ async function init() {
     $("doneDate").value = todayK; $("doneDate").max = todayK;
     stats();      // everything below loads at the same time instead of one after another
     load();
-    const { data: p } = await db.from("profiles").select("full_name, role, stream").eq("id", uid).maybeSingle();
+    const { data: p, error: pErr } = await db.from("profiles").select("full_name, role, stream").eq("id", uid).maybeSingle();
+    if (!p && !pErr) showFinish(data.session.user);     // signed up but never finished: let them finish here
     const hr = new Date().getHours();
     $("welcome").textContent = (hr < 12 ? "Good morning" : hr < 17 ? "Good afternoon" : "Good evening") + ", " + ((p && p.full_name) || "friend");
     $("roleLabel").textContent = p && p.role === "teacher" ? "Teacher account" : "Learner account";
@@ -257,25 +269,33 @@ $("history").addEventListener("click", e => { if (e.target.dataset.h) { hist = e
 $("addBtn").addEventListener("click", async () => {
     const title = $("goalTitle").value.trim(); if (!title) return;
     const row = {title, kind: tab}; if (tab === "today") row.for_date = todayK;
-    if (fail((await db.from("goals").insert(row)).error)) return;
-    $("goalTitle").value = ""; load();
+    const { data, error } = await db.from("goals").insert(row).select("*").single();
+    if (fail(error)) return;
+    $("goalTitle").value = "";
+    if (data) { goals.unshift(data); OB.goals = true; paintOb(); render(); } else load();
 });
 $("goalTitle").addEventListener("keydown", e => { if (e.key === "Enter") $("addBtn").click(); });
 $("goalList").addEventListener("click", async e => {
     if (!e.target.dataset.del) return;
-    if (fail((await db.from("goals").update({archived_at: new Date().toISOString()}).eq("id", e.target.dataset.del)).error)) return;
-    load(); // removed from the list; its past history stays saved
+    const when = new Date().toISOString();
+    if (fail((await db.from("goals").update({archived_at: when}).eq("id", e.target.dataset.del)).error)) return;
+    const gone = goals.find(x => x.id === e.target.dataset.del); if (gone) gone.archived_at = when;
+    render(); // removed from the list; its past history stays saved
 });
 $("goalList").addEventListener("change", async e => {
     const id = e.target.dataset.id; if (!id) return; e.target.disabled = true;
     const g = goals.find(x => x.id === id), key = curKey(g);
-    let res;
+    let res, when2 = todayK;
     if (e.target.checked) {
         let when = todayK;
         if (g.kind === "lifetime") { when = $("doneDate").value || todayK; if (when > todayK) when = todayK; }
+        when2 = when;
         res = await db.from("goal_logs").insert({goal_id: id, period_key: key, done_on: when});
     } else res = await db.from("goal_logs").delete().eq("goal_id", id).eq("period_key", key);
-    fail(res.error); load();
+    if (res.error) { fail(res.error); load(); return; }          // something went wrong: reload the true state
+    if (e.target.checked) logMap.set(id + "|" + key, {goal_id: id, period_key: key, done_on: when2});
+    else logMap.delete(id + "|" + key);
+    render();                                                      // no need to download everything again
 });
 // Reset at midnight even if the page stays open
 function checkDay() { const k = dkey(new Date()); if (k !== todayK) { todayK = k; $("doneDate").max = k; load(); } }
@@ -287,8 +307,31 @@ $("pq").addEventListener("input", () => {
     if (q.length < 2) { $("pRes").innerHTML = ""; return; }
     sTimer = setTimeout(async () => {
         const { data, error } = await db.from("profiles").select("username, full_name, avatar_url, role").ilike("username", "%" + q + "%").eq("is_public", true).limit(20);
-        $("pRes").innerHTML = error ? '<p class="text-sm text-red-600">' + esc(error.message) + "</p>" : data.length ? peopleHtml(data) : '<p class="text-sm text-gray-500">No public profile found for "' + esc(q) + '".</p>';
+        $("pRes").innerHTML = error ? '<p class="t-sm bad">' + esc(error.message) + "</p>" : data.length ? peopleHtml(data) : '<p class="t-sm muted">No public profile found for "' + esc(q) + '".</p>';
     }, 300);
+});
+function showFinish(user) {
+    const m = (user && user.user_metadata) || {};
+    $("fName").value = String(m.full_name || "").slice(0, 60);
+    $("fRole").value = m.role === "teacher" ? "teacher" : "student";
+    $("finish").classList.remove("hidden");
+}
+$("finishForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    const name = $("fName").value.trim(), username = $("fUser").value.trim().toLowerCase(), role = $("fRole").value === "teacher" ? "teacher" : "student", msg = $("fMsg"), btn = $("fBtn");
+    msg.className = "t-sm bad";
+    if (name.length < 2 || name.length > 60) { msg.textContent = "Please enter your full name (2 to 60 characters)."; return; }
+    if (!/^[a-z0-9_]{3,20}$/.test(username)) { msg.textContent = "Username must be 3-20 characters (letters, numbers, _)."; return; }
+    btn.disabled = true; msg.className = "t-sm soft"; msg.textContent = "Saving...";
+    try {
+        const { data: free, error: e1 } = await db.rpc("username_available", { u: username });
+        if (e1) throw e1;
+        if (free === false) { msg.className = "t-sm bad"; msg.textContent = "This username is already taken."; return; }
+        const { error: e2 } = await db.from("profiles").insert({ id: uid, full_name: name, username: username, role: role, is_public: true });
+        if (e2) { if (e2.code === "23505") { msg.className = "t-sm bad"; msg.textContent = "This username was just taken. Please choose another one."; return; } throw e2; }
+        location.reload();
+    } catch (err) { msg.className = "t-sm bad"; msg.textContent = err.message || "Could not save. Please try again."; }
+    finally { btn.disabled = false; }
 });
 init();
 </script>

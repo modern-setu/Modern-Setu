@@ -1,0 +1,12 @@
+These files are NOT part of the website. Do not upload them to GitHub Pages.
+
+1. setup.sql
+   Open Supabase > SQL Editor, paste the whole file and click Run. It creates the tables and the security rules.
+
+2. supabase/functions/ai-chat/index.ts
+   This is the server code for the "Ask AI" chat. It keeps your AI key secret.
+   Supabase > Edge Functions > create a function named  ai-chat  > paste index.ts > turn "Verify JWT" OFF > Deploy.
+   Then add two secrets (Edge Functions > Secrets):
+     ANTHROPIC_API_KEY  = your key from console.anthropic.com
+     PUBLISHABLE_KEY    = the sb_publishable_... key that is in auth.js
+   Also set a monthly spend limit in the Anthropic console.

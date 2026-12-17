@@ -6,15 +6,16 @@
     var loggedIn = false;
     if (typeof db !== "undefined" && db.auth) db.auth.getSession().then(function (r) { loggedIn = !!(r.data && r.data.session); });
     var KB = [
-        { k: ["sign up", "signup", "register", "create account", "join", "account"], a: "Tap Get Started, enter your name and email, type the one-time code we email you, then choose a username and password.", go: ["signup.html", "Create an account"] },
-        { k: ["otp", "code", "spam", "email not", "not receive", "did not get"], a: "Check your spam folder, wait a minute and try again. Make sure the email is typed correctly. If it still does not arrive, write to us from the Contact page.", go: ["contact.html", "Contact us"] },
+        { k: ["sign up", "signup", "register", "create account", "new account", "join"], a: "Tap Get Started, enter your name and email, type the one-time code we email you, then choose a username and password.", go: ["signup.html", "Create an account"] },
+        { k: ["otp", "spam", "email not", "not receive", "did not get", "didn't get", "verification code", "code not", "no code", "email code"], a: "Check your spam folder, wait a minute and try again. Make sure the email is typed correctly. If it still does not arrive, write to us from the Contact page.", go: ["contact.html", "Contact us"] },
         { k: ["password", "forgot", "reset", "login", "log in"], a: "On the Login page tap Forgot password. We email you a code and you can set a new password.", go: ["forgot.html", "Reset password"] },
         { k: ["free", "price", "cost", "pay", "money"], a: "Yes, it is free. There are no payments or products in the app right now." },
-        { k: ["install", "app", "download", "play store", "home screen"], a: "On Android Chrome tap the menu and choose Install app. On iPhone Safari tap Share, then Add to Home Screen." },
+        { k: ["install", "download", "play store", "home screen"], a: "On Android Chrome tap the menu and choose Install app. On iPhone Safari tap Share, then Add to Home Screen." },
         { k: ["goal", "history", "daily", "weekly", "monthly", "yearly", "lifetime"], a: "Today tasks move to History at midnight. Daily goals reset every midnight, weekly goals every Monday, monthly goals on the 1st and yearly goals on 1 January. Lifetime goals never reset." },
         { k: ["private", "privacy", "safe", "secure", "data", "delete"], a: "Profiles are public by default, and you can turn on Private account in Edit profile. Your goals are always visible only to you. We never show your email to other users. You can delete your account from My profile.", go: ["privacy.html", "Privacy policy"] },
         { k: ["teacher", "mentor"], a: "Choose Teacher / Mentor while signing up. Teachers are verified before they can publish public tests.", go: ["signup.html?role=teacher", "Join as a teacher"] },
         { k: ["note", "test", "quiz", "exam"], a: "Notes and online tests are inside the app after you log in. You can also make your own tests." },
+        { k: ["maths", "math", "physics", "chemistry", "biology", "doubt", "homework", "solve", "neet", "jee", "python", "java", "code", "equation", "formula"], a: "That sounds like a study doubt. The study AI explains it step by step.", ai: true },
         { k: ["contact", "help", "problem", "bug", "feedback", "report", "team"], a: "Use the Contact page. Your message goes straight to the team.", go: ["contact.html", "Contact us"] }
     ];
 
@@ -22,7 +23,7 @@
     function answer(q) {
         q = q.toLowerCase(); var best = null, bestScore = 0;
         KB.forEach(function (e) {
-            var s = 0; e.k.forEach(function (w) { if (new RegExp("\\b" + esc(w)).test(q)) s += w.length > 4 ? 2 : 1; });
+            var s = 0; e.k.forEach(function (w) { if (new RegExp("\\b" + esc(w)).test(q)) s += w.length; });
             if (s > bestScore) { best = e; bestScore = s; }
         });
         return best;
@@ -80,7 +81,7 @@
             q = q.trim().slice(0, 200); if (!q) return;
             say(q, "me");
             var hit = answer(q);
-            if (hit) say(hit.a, "bot", hit.go);
+            if (hit) say(hit.a, "bot", hit.ai ? (loggedIn ? ["ask.html", "Open Ask AI"] : ["login.html", "Log in"]) : hit.go);
             else say("I am not sure about that one yet. Try the FAQ, or write to the team and they will help you.", "bot", loggedIn ? ["ask.html", "Ask the study AI"] : ["faq.html", "Read the FAQ"]);
         }
         form.addEventListener("submit", function (e) { e.preventDefault(); ask(input.value); input.value = ""; });

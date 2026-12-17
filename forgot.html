@@ -14,32 +14,32 @@
 <script src="darkmode.js"></script>
 <link rel="preload" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" as="script">
 </head>
-<body class="min-h-screen bg-gradient-to-br from-violet-100 via-white to-indigo-100 flex items-center justify-center p-4">
-<main class="bg-white w-full max-w-md p-8 rounded-3xl shadow-xl">
-    <div class="text-center mb-7">
-        <h1 class="text-3xl font-bold text-violet-700">Modern Setu</h1>
-        <h2 class="text-2xl font-semibold mt-4">Reset password</h2>
-        <p class="text-gray-500 mt-2" id="hint">Enter your email and we will send you a code.</p>
+<body class="page full centered">
+<main class="card auth-card">
+    <div class="auth-head">
+        <h1 class="auth-brand">Modern Setu</h1>
+        <h2 class="auth-title">Reset password</h2>
+        <p class="muted mt2" id="hint">Enter your email and we will send you a code.</p>
     </div>
 
-    <form id="emailForm" class="space-y-4">
-        <input id="fpEmail" type="email" required class="w-full p-3 border rounded-xl outline-none focus:ring-2 focus:ring-violet-500" placeholder="Your account email">
-        <button class="w-full bg-violet-600 hover:bg-violet-700 text-white p-3 rounded-xl font-semibold">Send code</button>
+    <form id="emailForm" class="stack">
+        <input id="fpEmail" type="email" required class="input" placeholder="Your account email">
+        <button class="btn solid tall full semibold">Send code</button>
     </form>
 
-    <form id="codeForm" class="hidden space-y-4">
-        <input id="fpCode" type="text" inputmode="numeric" autocomplete="one-time-code" required class="w-full p-3 border rounded-xl text-center tracking-widest" placeholder="Enter code">
-        <button class="w-full bg-green-600 hover:bg-green-700 text-white p-3 rounded-xl font-semibold">Verify code</button>
+    <form id="codeForm" class="hidden stack">
+        <input id="fpCode" type="text" inputmode="numeric" autocomplete="one-time-code" required class="input code" placeholder="Enter code">
+        <button class="btn hue-green tall full semibold">Verify code</button>
     </form>
 
-    <form id="newPassForm" class="hidden space-y-4">
-        <input id="fpPass" type="password" minlength="8" maxlength="72" autocomplete="new-password" required class="w-full p-3 border rounded-xl outline-none focus:ring-2 focus:ring-violet-500" placeholder="New password (min 8 characters)">
-        <input id="fpPass2" type="password" minlength="8" maxlength="72" autocomplete="new-password" required class="w-full p-3 border rounded-xl outline-none focus:ring-2 focus:ring-violet-500" placeholder="Enter new password again">
-        <button class="w-full bg-violet-600 hover:bg-violet-700 text-white p-3 rounded-xl font-semibold">Save new password</button>
+    <form id="newPassForm" class="hidden stack">
+        <input id="fpPass" type="password" minlength="8" maxlength="72" autocomplete="new-password" required class="input" placeholder="New password (min 8 characters)">
+        <input id="fpPass2" type="password" minlength="8" maxlength="72" autocomplete="new-password" required class="input" placeholder="Enter new password again">
+        <button class="btn solid tall full semibold">Save new password</button>
     </form>
 
-    <p id="fpMsg" class="text-center text-sm mt-4" aria-live="polite"></p>
-    <a href="login.html" class="block text-center mt-6 text-sm text-gray-500">← Back to Login</a>
+    <p id="fpMsg" class="formmsg" aria-live="polite"></p>
+    <a href="login.html" class="block center mt6 t-sm muted">← Back to Login</a>
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
@@ -47,7 +47,7 @@
 <script>
 const $ = id => document.getElementById(id);
 let email = "";
-function say(t, ok) { $("fpMsg").textContent = t; $("fpMsg").className = "text-center text-sm mt-4 " + (ok === false ? "text-red-600" : ok ? "text-green-600" : "text-gray-600"); }
+function say(t, ok) { $("fpMsg").textContent = t; $("fpMsg").className = "formmsg " + (ok === false ? "bad" : ok ? "ok" : "soft"); }
 
 $("emailForm").addEventListener("submit", async e => {
     e.preventDefault(); email = $("fpEmail").value.trim().toLowerCase(); say("Sending code...");
