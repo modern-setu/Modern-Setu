@@ -26,7 +26,21 @@ function friendly(err) {
     return m;
 }
 function busy(btn, on) { if (btn) btn.disabled = !!on; }
-const ROLES = ["student", "teacher"];
+const ROLES = ["student", "teacher", "creator", "institute", "mentor"];
+
+// Counts down on a "Resend code" button so people do not press it again and again.
+function startCooldown(btn, secs) {
+    if (!btn) return;
+    const label = btn.dataset.label || (btn.dataset.label = btn.textContent);
+    clearInterval(btn._t);
+    let left = secs;
+    btn.disabled = true; btn.textContent = label + " (" + left + "s)";
+    btn._t = setInterval(function () {
+        left--;
+        if (left <= 0) { clearInterval(btn._t); btn.disabled = false; btn.textContent = label; }
+        else btn.textContent = label + " (" + left + "s)";
+    }, 1000);
+}
 
 // ==================================
 // 1. SIGNUP - STEP 1: SEND OTP (name + email + role)
@@ -61,6 +75,7 @@ if (signupForm) {
             signupForm.classList.add("hidden");
             document.getElementById("verifyForm").classList.remove("hidden");
             authSay(message, "OTP sent! Please check your email (and spam folder).", "ok");
+            startCooldown(document.getElementById("resendBtn"), 60);
         } catch (error) {
             authSay(message, friendly(error), "bad");
         } finally {
@@ -96,6 +111,39 @@ if (verifyForm) {
         } finally {
             busy(btn, false);
         }
+    });
+}
+
+// ---- Resend the code / change the email (step 2) ----
+const resendBtn = document.getElementById("resendBtn");
+if (resendBtn) {
+    resendBtn.addEventListener("click", async function () {
+        const message = document.getElementById("message");
+        if (!signupEmail) return authSay(message, "Please reload the page and start again.", "bad");
+        resendBtn.disabled = true;
+        authSay(message, "Sending a new code...", "info");
+        try {
+            const { error } = await db.auth.signInWithOtp({
+                email: signupEmail,
+                options: { shouldCreateUser: true, data: { full_name: signupFullName, role: signupRole } }
+            });
+            if (error) throw error;
+            authSay(message, "A new code was sent. Check your inbox and spam folder.", "ok");
+            startCooldown(resendBtn, 60);
+        } catch (error) {
+            authSay(message, friendly(error), "bad");
+            if (/rate limit|too many|seconds/i.test(String((error && error.message) || ""))) startCooldown(resendBtn, 60);
+            else resendBtn.disabled = false;
+        }
+    });
+}
+const changeEmailBtn = document.getElementById("changeEmailBtn");
+if (changeEmailBtn && verifyForm && signupForm) {
+    changeEmailBtn.addEventListener("click", function () {
+        verifyForm.classList.add("hidden");
+        signupForm.classList.remove("hidden");
+        document.getElementById("otp").value = "";
+        authSay(document.getElementById("message"), "", "info");
     });
 }
 

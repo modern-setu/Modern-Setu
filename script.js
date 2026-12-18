@@ -15,20 +15,23 @@ if (menuBtn && navLinks) {
 }
 
 // Logged-in users: home page goes straight to the app, other public pages show "Dashboard"
+// ([data-login] = every Login link, including the one in the mobile menu; #loginLink = old layout.js)
 if (typeof db !== "undefined") {
     db.auth.getSession().then(function (r) {
         if (!r.data.session) return;
         if (document.body.dataset.home) { location.replace("dashboard.html"); return; }
-        const l = document.getElementById("loginLink"), s = document.getElementById("signupLink");
-        if (l) { l.textContent = "Dashboard"; l.href = "dashboard.html"; }
+        document.querySelectorAll("[data-login], #loginLink").forEach(function (l) {
+            l.textContent = "Dashboard";
+            l.href = "dashboard.html";
+        });
+        const s = document.getElementById("signupLink");
         if (s) s.style.display = "none";
     });
 }
 
 // ---- Installable app (PWA) ----
 if ("serviceWorker" in navigator) {
-    var regSW = function () { navigator.serviceWorker.register("sw.js").catch(function () {}); };
-    if (document.readyState === "complete") regSW(); else window.addEventListener("load", regSW);
+    window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
 }
 let installEvent = null;
 window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); installEvent = e; });

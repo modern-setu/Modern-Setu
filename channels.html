@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Channels | Modern Setu</title><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#29235c"><link rel="icon" type="image/png" href="logo.png">
+<link rel="stylesheet" href="app.css"><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://awfgunaujjkmufawnoxo.supabase.co" crossorigin>
+<script src="darkmode.js"></script>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-violet-100 via-white to-indigo-100 text-gray-800">
+<header class="max-w-3xl mx-auto flex items-center justify-between p-4"><a href="dashboard.html" class="flex items-center gap-2 font-bold text-violet-700 text-xl"><img src="logo.png" alt="" class="w-9 h-9"> Modern Setu</a><span class="font-semibold">Channels</span></header>
+<main class="max-w-3xl mx-auto p-4 space-y-4">
+  <section id="listView" class="space-y-3">
+    <div id="inviteBox" class="hidden bg-white rounded-3xl shadow-xl p-5 space-y-2"></div>
+    <div class="bg-white rounded-3xl shadow-xl p-5 space-y-3">
+      <h2 class="font-bold text-lg">Channels</h2>
+      <p class="text-sm text-gray-500">Channels are run by verified teachers, creators and institutes. Follow a channel to see its videos, notes and courses in one place.</p>
+      <div class="flex gap-2"><input id="q" type="search" class="flex-1 min-w-0 p-3 border rounded-xl" placeholder="Search channels" aria-label="Search channels"><button id="newBtn" type="button" class="hidden bg-violet-600 text-white px-5 rounded-xl font-semibold">+ Create</button></div>
+      <p id="studentNote" class="hidden text-xs text-gray-500">Only verified teachers, creators, institutes and mentors can create channels. <a href="verify.html" class="text-violet-700 underline">Get verified</a></p>
+    </div>
+    <section id="createBox" class="hidden bg-white rounded-3xl shadow-xl p-5 space-y-3">
+      <h3 class="font-bold">Create a channel</h3>
+      <input id="cName" maxlength="60" class="w-full p-3 border rounded-xl font-semibold" placeholder="Channel name" aria-label="Channel name">
+      <textarea id="cDesc" rows="3" maxlength="500" class="w-full p-3 border rounded-xl" placeholder="What will you teach here?" aria-label="Description"></textarea>
+      <p id="cMsg" aria-live="polite"></p>
+      <div class="flex gap-2"><button id="cSave" type="button" class="flex-1 bg-violet-600 text-white p-3 rounded-xl font-semibold disabled:opacity-50">Create channel</button><button id="cCancel" type="button" class="px-5 border rounded-xl">Cancel</button></div>
+    </section>
+    <ul id="chList" class="space-y-3"></ul>
+  </section>
+  <section id="detailView" class="hidden space-y-3"></section>
+  <p id="msg" aria-live="polite"></p>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="auth.js"></script>
+<script src="common.js"></script>
+<script>
+let ME = null, prof = { role: "student" }, canPublish = false, all = [];
+const params = new URLSearchParams(location.search), CID = params.get("c");
+const CH_SEL = "id,name,description,owner,created_at,o:profiles!channels_owner_fkey(" + PROFILE_COLS + "),channel_members(count)";
+const chCard = c => `<li><a href="channels.html?c=${esc(c.id)}" class="block bg-white rounded-3xl shadow-xl p-4 hover:-translate-y-1 transition"><h3 class="font-bold text-lg">${esc(c.name)}</h3>${c.description ? `<p class="text-sm text-gray-500 truncate">${esc(c.description)}</p>` : ""}<div class="flex items-center gap-2 mt-3">${face(c.o)}<span class="text-sm min-w-0"><b class="block truncate">${nameOf(c.o)}</b><small class="text-gray-500">${roleOf(c.o)}</small></span><span class="ml-auto text-sm text-gray-500">👥 ${countOf(c.channel_members)}</span></div></a></li>`;
+function drawList() {
+    const s = $("q").value.trim().toLowerCase(), l = all.filter(c => (c.name + " " + (c.description || "")).toLowerCase().includes(s));
+    $("chList").innerHTML = l.length ? l.map(chCard).join("") : '<li class="bg-white rounded-3xl shadow-xl p-5 text-sm text-gray-500">No channels found yet.</li>';
+}
+async function loadList() {
+    const { data, error } = await db.from("channels").select(CH_SEL).order("created_at", { ascending: false }).limit(60);
+    if (error) return note($("msg"), "Could not load channels. Please try again.");
+    all = data; drawList();
+    const inv = await db.from("channel_members").select("channel_id,channels(name)").eq("user_id", ME).eq("status", "invited");
+    const rows = (inv.data || []).filter(r => r.channels);
+    $("inviteBox").classList.toggle("hidden", !rows.length);
+    $("inviteBox").innerHTML = rows.length ? '<h3 class="font-bold">Invitations</h3>' + rows.map(r => `<div class="flex items-center gap-2 text-sm"><span class="flex-1 min-w-0 truncate">You are invited to teach in <b>${esc(r.channels.name)}</b></span><button type="button" data-acc="${esc(r.channel_id)}" class="px-3 py-1 rounded-lg bg-violet-600 text-white">Accept</button><button type="button" data-dec="${esc(r.channel_id)}" class="px-3 py-1 rounded-lg border">Decline</button></div>`).join("") : "";
+}
+$("inviteBox").addEventListener("click", async e => {
+    const a = e.target.dataset.acc, d = e.target.dataset.dec; if (!a && !d) return;
+    const r = a ? await db.from("channel_members").update({ status: "active" }).eq("channel_id", a).eq("user_id", ME) : await db.from("channel_members").delete().eq("channel_id", d).eq("user_id", ME);
+    if (r.error) return note($("msg"), friendlyErr(r.error));
+    loadList();
+});
+$("q").addEventListener("input", drawList);
+$("newBtn").addEventListener("click", () => $("createBox").classList.toggle("hidden"));
+$("cCancel").addEventListener("click", () => $("createBox").classList.add("hidden"));
+$("cSave").addEventListener("click", async () => {
+    const name = $("cName").value.trim(), description = $("cDesc").value.trim(), m = $("cMsg");
+    if (name.length < 3) return note(m, "Please give your channel a name (at least 3 letters).");
+    $("cSave").disabled = true;
+    const { data, error } = await db.from("channels").insert({ name, description: description || null }).select("id").single();
+    $("cSave").disabled = false;
+    if (error) return note(m, friendlyErr(error, "Could not create the channel."));
+    location.href = "channels.html?c=" + encodeURIComponent(data.id);
+});
+
+async function openChannel(id) {
+    $("listView").classList.add("hidden"); $("detailView").classList.remove("hidden");
+    $("detailView").innerHTML = '<p class="text-center text-gray-500">Loading...</p>';
+    const { data: c } = await db.from("channels").select("id,name,description,owner,created_at,o:profiles!channels_owner_fkey(" + PROFILE_COLS + ")").eq("id", id).maybeSingle();
+    if (!c) { $("detailView").innerHTML = '<div class="bg-white rounded-3xl shadow-xl p-5 space-y-2"><p>This channel was not found.</p><a href="channels.html" class="text-violet-700 underline">← Back to Channels</a></div>'; return; }
+    const [mem, posts] = await Promise.all([
+        db.from("channel_members").select("user_id,role,status,m:profiles!channel_members_user_id_fkey(" + PROFILE_COLS + ")").eq("channel_id", id),
+        db.from("posts").select(POST_SEL).eq("channel_id", id).order("created_at", { ascending: false }).limit(50)]);
+    const members = mem.data || [], teachers = members.filter(m => m.role === "teacher" && m.status === "active"), invited = members.filter(m => m.status === "invited");
+    const followers = members.filter(m => m.role === "follower").length, myRow = members.find(m => m.user_id === ME);
+    const isOwner = c.owner === ME, isTeacher = !!(myRow && myRow.role === "teacher" && myRow.status === "active"), canPost = isOwner || isTeacher, following = !!(myRow && myRow.role === "follower");
+    const list = posts.data || [], courses = list.filter(p => p.kind === "course"), lessons = list.filter(p => p.kind !== "course");
+    document.title = c.name + " | Modern Setu";
+    const person = (p, extra) => `<li class="flex items-center gap-2">${face(p)}<span class="min-w-0 text-sm"><b class="block truncate">${nameOf(p)}</b><small class="text-gray-500">${roleOf(p)}${extra || ""}</small></span></li>`;
+    $("detailView").innerHTML = `<a href="channels.html" class="text-sm text-violet-700 underline">← Back to Channels</a>
+<div class="bg-white rounded-3xl shadow-xl p-5 space-y-3">
+  <h1 class="text-2xl font-bold break-words">${esc(c.name)}</h1>
+  ${c.description ? `<p class="whitespace-pre-wrap break-words text-gray-500">${esc(c.description)}</p>` : ""}
+  <p class="text-sm text-gray-500">👥 ${followers} follower${followers === 1 ? "" : "s"} · 🎓 ${teachers.length + 1} teacher${teachers.length ? "s" : ""}</p>
+  <div class="flex flex-wrap items-center gap-2">
+    ${!isOwner && !isTeacher ? `<button type="button" data-act="${following ? "unfollow" : "follow"}" class="px-5 py-2 rounded-xl font-semibold ${following ? "border" : "bg-violet-600 text-white"}">${following ? "Following ✓" : "Follow"}</button>` : ""}
+    ${canPost ? `<a href="community.html?new=1&c=${encodeURIComponent(id)}" class="px-5 py-2 rounded-xl bg-violet-600 text-white font-semibold">+ New post</a>` : ""}
+    <button type="button" data-act="report" class="text-sm text-gray-500 underline">Report</button>
+    ${isOwner ? '<button type="button" data-act="delete" class="text-sm text-red-600 underline">Delete channel</button>' : ""}
+  </div>
+</div>
+<div class="bg-white rounded-3xl shadow-xl p-5 space-y-3">
+  <h2 class="font-bold">Teachers</h2>
+  <ul class="space-y-2">${person(c.o, " · Owner")}${teachers.map(t => person(t.m)).join("")}</ul>
+  ${isOwner ? `<form id="invForm" class="flex gap-2 pt-2 border-t"><input id="invU" maxlength="21" class="flex-1 min-w-0 p-3 border rounded-xl" placeholder="Invite a teacher by username" aria-label="Teacher username"><button class="bg-violet-600 text-white px-4 rounded-xl font-semibold">Invite</button></form><p id="invMsg" aria-live="polite"></p>${invited.length ? `<p class="text-xs text-gray-500">Waiting for a reply: ${invited.map(i => esc((i.m && i.m.full_name) || "teacher")).join(", ")}</p>` : ""}` : ""}
+</div>
+${courses.length ? `<div class="space-y-3"><h2 class="font-bold px-1">Courses</h2><ul class="space-y-3">${courses.map(postCard).join("")}</ul></div>` : ""}
+<div class="space-y-3"><h2 class="font-bold px-1">Lessons and notes</h2><ul class="space-y-3">${lessons.length ? lessons.map(postCard).join("") : '<li class="bg-white rounded-3xl shadow-xl p-5 text-sm text-gray-500">Nothing posted yet.</li>'}</ul></div>`;
+    $("detailView").onclick = async e => {
+        const act = e.target.dataset.act; if (!act) return;
+        if (act === "follow") { const r = await db.from("channel_members").insert({ channel_id: id, user_id: ME, role: "follower", status: "active" }); if (r.error) return note($("msg"), friendlyErr(r.error)); openChannel(id); }
+        else if (act === "unfollow") { const r = await db.from("channel_members").delete().eq("channel_id", id).eq("user_id", ME); if (r.error) return note($("msg"), friendlyErr(r.error)); openChannel(id); }
+        else if (act === "report") sendReport("channel", id);
+        else if (act === "delete") { if (!confirm("Delete this channel? Its posts stay on your profile.")) return; const r = await db.from("channels").delete().eq("id", id); if (r.error) return note($("msg"), friendlyErr(r.error)); location.href = "channels.html"; }
+    };
+    const inv = $("invForm");
+    if (inv) inv.addEventListener("submit", async e => {
+        e.preventDefault(); const m = $("invMsg"), u = $("invU").value.trim().toLowerCase().replace(/^@/, "");
+        if (!/^[a-z0-9_]{3,20}$/.test(u)) return note(m, "Please type a valid username.");
+        const { data: t } = await db.from("profiles").select("id,role,teacher_verified").eq("username", u).maybeSingle();
+        if (!t || t.role === "student" || !t.teacher_verified) return note(m, "No verified teacher or creator found with that username.");
+        if (t.id === ME) return note(m, "You already own this channel.");
+        const { error } = await db.from("channel_members").insert({ channel_id: id, user_id: t.id, role: "teacher", status: "invited" });
+        if (error) return note(m, error.code === "23505" ? "This person is already invited or a member." : friendlyErr(error));
+        note(m, "Invitation sent.", true); setTimeout(() => openChannel(id), 800);
+    });
+}
+
+(async () => {
+    const u = await requireLogin(); if (!u) return; ME = u.id;
+    const r = await db.from("profiles").select("role,teacher_verified").eq("id", ME).maybeSingle();
+    if (r.data) prof = r.data; canPublish = prof.role !== "student" && !!prof.teacher_verified;
+    $("newBtn").classList.toggle("hidden", !canPublish); $("studentNote").classList.toggle("hidden", canPublish);
+    if (CID) return openChannel(CID);
+    loadList();
+})();
+</script>
+<script src="appnav.js"></script>
+</body></html>

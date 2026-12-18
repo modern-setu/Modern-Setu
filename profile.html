@@ -2,7 +2,6 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://awfgunaujjkmufawnoxo.supabase.co; connect-src 'self' https://awfgunaujjkmufawnoxo.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Profile | Modern Setu</title>
     <link rel="manifest" href="manifest.json">
@@ -12,7 +11,6 @@
     
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://awfgunaujjkmufawnoxo.supabase.co" crossorigin>
 <script src="darkmode.js"></script>
-<link rel="preload" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" as="script">
 </head>
 <body class="min-h-screen bg-gradient-to-br from-violet-100 via-white to-indigo-100 text-gray-800">
 
@@ -83,7 +81,7 @@
 </main>
 
 <script src="site.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="auth.js"></script>
 <script>
 const $ = id => document.getElementById(id);
@@ -94,13 +92,14 @@ const shareUrl = () => location.origin + location.pathname + "?u=" + encodeURICo
 function safeUrl(u) { try { const x = new URL(u); return /^https?:$/.test(x.protocol) ? x.href : null; } catch { return null; } }
 function btn(text, cls, fn) { const b = document.createElement("button"); b.type = "button"; b.textContent = text; b.className = "px-5 py-2 rounded-xl font-semibold " + cls; b.addEventListener("click", fn); return b; }
 
+const ROLE_LABEL = { teacher: "Teacher", creator: "Creator", institute: "Institute", mentor: "Mentor" };
 const okAvatar = u => typeof u === "string" && u.indexOf(supabaseUrl + "/storage/v1/object/public/avatars/") === 0;
 const okStream = s => STREAMS.some(x => x[0] === s) ? s : "";
 function render() {
     $("status").classList.add("hidden"); $("card").classList.remove("hidden");
     $("pName").textContent = profile.full_name || "Learner";
     $("pUser").textContent = "@" + profile.username;
-    $("pMeta").textContent = (profile.role === "teacher" ? (profile.teacher_verified ? "Verified teacher" : "Teacher") : "Learner") + " · " + (profile.is_public ? "Public profile" : "Private profile") + (okStream(profile.stream) ? " · " + okStream(profile.stream) : "");
+    $("pMeta").textContent = (ROLE_LABEL[profile.role] ? (profile.teacher_verified ? "Verified " : "") + ROLE_LABEL[profile.role] : "Learner") + " · " + (profile.is_public ? "Public profile" : "Private profile") + (okStream(profile.stream) ? " · " + okStream(profile.stream) : "");
     $("pBio").textContent = profile.bio || (isSelf ? "Add a short bio below." : "");
     const av = $("avatar"); av.textContent = "";
     if (okAvatar(profile.avatar_url)) { const i = document.createElement("img"); i.src = profile.avatar_url; i.alt = ""; i.className = "w-full h-full object-cover"; av.appendChild(i); }
@@ -111,6 +110,7 @@ function render() {
     if (isSelf) act.appendChild(btn("Edit profile", "bg-violet-600 text-white", () => { $("editCard").classList.remove("hidden"); $("editCard").scrollIntoView({ behavior: "smooth" }); }));
     else if (me) { act.appendChild(btn(following ? "Following ✓" : "Follow", following ? "bg-violet-100 text-violet-700" : "bg-violet-600 text-white", toggleFollow)); const c = document.createElement("a"); c.href = "chat.html?u=" + encodeURIComponent(profile.username); c.textContent = "💬 Message"; c.className = "px-5 py-2 rounded-xl font-semibold border border-violet-300 text-violet-700"; act.appendChild(c); }
     else { const a = document.createElement("a"); a.href = "login.html"; a.textContent = "Log in to connect"; a.className = "px-5 py-2 rounded-xl font-semibold bg-violet-600 text-white"; act.appendChild(a); }
+    if (isSelf && !(profile.teacher_verified && profile.role !== "student")) { const v = document.createElement("a"); v.href = "verify.html"; v.textContent = profile.role === "student" ? "Become a teacher or creator" : "Verification status"; v.className = "px-5 py-2 rounded-xl border border-violet-300 text-violet-700 font-semibold"; act.appendChild(v); }
     if (profile.is_public || isSelf) act.appendChild(btn("Share profile", "border border-violet-300 text-violet-700", share));
     document.title = (profile.full_name || "Profile") + " | Modern Setu"; streamUI();
 }
@@ -242,6 +242,8 @@ $("delAcct").addEventListener("click", async () => {
     if (!confirm("Are you really sure?")) return;
     const msg = $("msg"); msg.className = "text-center text-sm text-gray-600"; msg.textContent = "Deleting...";
     await db.storage.from("avatars").remove([me.id + "/avatar.jpg"]);
+    const docs = await db.storage.from("verification-docs").list(me.id);
+    if (docs.data && docs.data.length) await db.storage.from("verification-docs").remove(docs.data.map(x => me.id + "/" + x.name));
     const { error } = await db.rpc("delete_my_account");
     if (error) { msg.className = "text-center text-sm text-red-600"; msg.textContent = error.message; return; }
     await db.auth.signOut(); location.href = "index.html";

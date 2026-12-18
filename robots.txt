@@ -1,0 +1,17 @@
+User-agent: *
+Allow: /
+Disallow: /dashboard.html
+Disallow: /profile.html
+Disallow: /chat.html
+Disallow: /ask.html
+Disallow: /notes.html
+Disallow: /tests.html
+Disallow: /community.html
+Disallow: /channels.html
+Disallow: /groups.html
+Disallow: /verify.html
+Disallow: /admin.html
+Disallow: /features.html
+Disallow: /teachers.html
+
+Sitemap: https://modern-setu.github.io/Modern-Setu/sitemap.xml

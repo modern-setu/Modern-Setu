@@ -13,7 +13,12 @@
         { k: ["install", "app", "download", "play store", "home screen"], a: "On Android Chrome tap the menu and choose Install app. On iPhone Safari tap Share, then Add to Home Screen." },
         { k: ["goal", "history", "daily", "weekly", "monthly", "yearly", "lifetime"], a: "Today tasks move to History at midnight. Daily goals reset every midnight, weekly goals every Monday, monthly goals on the 1st and yearly goals on 1 January. Lifetime goals never reset." },
         { k: ["private", "privacy", "safe", "secure", "data", "delete"], a: "Profiles are public by default, and you can turn on Private account in Edit profile. Your goals are always visible only to you. We never show your email to other users. You can delete your account from My profile.", go: ["privacy.html", "Privacy policy"] },
-        { k: ["teacher", "mentor"], a: "Choose Teacher / Mentor while signing up. Teachers are verified before they can publish public tests.", go: ["signup.html?role=teacher", "Join as a teacher"] },
+        { k: ["teacher", "mentor"], a: "Choose Teacher, Creator, Institute or Mentor while signing up. These accounts are verified with documents before they can share videos, notes and courses or create channels.", go: ["signup.html?role=teacher", "Join as a teacher"] },
+        { k: ["verify", "verified", "verification", "document"], a: "Open Profile and tap Become a teacher or creator. Send your name and 1 to 3 documents (an ID or a certificate). We check them by hand and your documents stay private." },
+        { k: ["community", "video", "post", "upload"], a: "The Community tab has videos, notes and solved doubts. Only verified teachers and creators can upload videos or notes. Learners can ask questions, comment and like." },
+        { k: ["channel", "channels"], a: "Channels are created by verified teachers and creators. Follow a channel to see its lessons and courses in one place." },
+        { k: ["group", "groups"], a: "Anyone can create a group, chat and clear doubts together, and invite others with a link." },
+        { k: ["paid", "course", "courses"], a: "Teachers can share free or paid courses. Modern Setu does not take payments, so a paid course links to the seller's own page. Pay only on pages you trust." },
         { k: ["note", "test", "quiz", "exam"], a: "Notes and online tests are inside the app after you log in. You can also make your own tests." },
         { k: ["contact", "help", "problem", "bug", "feedback", "report", "team"], a: "Use the Contact page. Your message goes straight to the team.", go: ["contact.html", "Contact us"] }
     ];

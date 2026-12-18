@@ -5,8 +5,8 @@
     const nav = document.getElementById("nav");
     if (nav) nav.outerHTML = `<header><nav class="navbar wrap">
   <a href="index.html" class="logo"><img src="logo.png" alt="Modern Setu logo">Modern Setu</a>
-  <div class="nav-links" id="navLinks">${L.map(x => `<a href="${x[0]}" class="${x[0] === here ? "on" : ""}">${x[1]}</a>`).join("")}</div>
-  <div class="nav-buttons"><a href="login.html" class="btn btn-g" id="loginLink">Login</a><a href="signup.html" class="btn btn-p" id="signupLink">Get Started</a></div>
+  <div class="nav-links" id="navLinks">${L.map(x => `<a href="${x[0]}" class="${x[0] === here ? "on" : ""}">${x[1]}</a>`).join("")}<a href="login.html" class="mob-login" data-login>Login</a></div>
+  <div class="nav-buttons"><a href="login.html" class="btn btn-g" data-login>Login</a><a href="signup.html" class="btn btn-p" id="signupLink">Get Started</a></div>
   <button class="menu-btn" id="menuBtn" aria-label="Toggle navigation" aria-expanded="false"><span></span><span></span><span></span></button></nav></header>`;
     const foot = document.getElementById("foot");
     if (foot) foot.outerHTML = `<footer><div class="wrap"><div class="fcols">

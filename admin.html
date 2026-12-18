@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin | Modern Setu</title><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#29235c"><link rel="icon" type="image/png" href="logo.png">
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="app.css"><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://awfgunaujjkmufawnoxo.supabase.co" crossorigin>
+<script src="darkmode.js"></script>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-violet-100 via-white to-indigo-100 text-gray-800">
+<header class="max-w-3xl mx-auto flex items-center justify-between p-4"><a href="dashboard.html" class="flex items-center gap-2 font-bold text-violet-700 text-xl"><img src="logo.png" alt="" class="w-9 h-9"> Modern Setu</a><span class="font-semibold">Admin</span></header>
+<main class="max-w-3xl mx-auto p-4 space-y-4">
+  <section id="deny" class="hidden bg-white rounded-3xl shadow-xl p-5 space-y-2"><h2 class="font-bold text-lg">Admin only</h2><p class="text-sm text-gray-500">This page is only for the Modern Setu admin. If this is your account, ask the project owner to grant admin access using the private Supabase admin instructions, then log out and log in again.</p><a href="dashboard.html" class="text-violet-700 underline text-sm">← Back to Home</a></section>
+  <div id="panel" class="hidden space-y-4">
+    <div class="flex gap-2">
+      <button id="tabV" type="button" class="flex-1 p-3 rounded-xl font-semibold bg-violet-600 text-white">Verification <span id="cntV"></span></button>
+      <button id="tabR" type="button" class="flex-1 p-3 rounded-xl font-semibold border">Reports <span id="cntR"></span></button>
+    </div>
+    <p id="msg" aria-live="polite"></p>
+    <section id="secV" class="space-y-3"></section>
+    <section id="secR" class="hidden space-y-3"></section>
+  </div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="auth.js"></script>
+<script src="common.js"></script>
+<script>
+const LINK = { post: "community.html?p=", channel: "channels.html?c=", group: "groups.html?g=" };
+const ST = "px-4 py-2 rounded-xl font-semibold text-white ";
+let busyNow = false;
+function ageOf(d) { const b = new Date(d + "T00:00:00"), t = new Date(); let a = t.getFullYear() - b.getFullYear(); if (t.getMonth() < b.getMonth() || (t.getMonth() === b.getMonth() && t.getDate() < b.getDate())) a--; return a; }
+
+function show(which) {
+    const v = which === "v";
+    $("secV").classList.toggle("hidden", !v); $("secR").classList.toggle("hidden", v);
+    $("tabV").className = "flex-1 p-3 rounded-xl font-semibold " + (v ? "bg-violet-600 text-white" : "border");
+    $("tabR").className = "flex-1 p-3 rounded-xl font-semibold " + (v ? "border" : "bg-violet-600 text-white");
+}
+
+async function loadPending() {
+    const { data, error } = await db.rpc("admin_pending");
+    if (error) { $("secV").innerHTML = '<div class="bg-white rounded-3xl shadow-xl p-5 text-sm text-red-600">Could not load requests: ' + esc(error.message) + "</div>"; return; }
+    $("cntV").textContent = data.length ? "(" + data.length + ")" : "";
+    $("secV").innerHTML = data.length ? data.map(r => `<div class="bg-white rounded-3xl shadow-xl p-5 space-y-2" data-req="${esc(r.request_id)}">
+      <div class="flex flex-wrap items-center gap-2"><b>${esc(r.full_name || "Learner")}</b><small class="text-gray-500">@${esc(r.username)}</small><span class="text-xs bg-violet-100 text-violet-700 px-2 py-0.5 rounded-full">${esc(ROLE_NAME[r.account_type] || r.account_type)}</span><small class="text-gray-500 ml-auto">${ago(r.created_at)}</small></div>
+      <p class="text-sm"><b>Legal name:</b> ${esc(r.legal_name)}</p>
+      <p class="text-sm"><b>Date of birth:</b> ${r.date_of_birth ? esc(r.date_of_birth) + " (age " + ageOf(r.date_of_birth) + ")" : "not given"}</p>
+      ${r.about ? `<p class="text-sm whitespace-pre-wrap break-words"><b>About:</b> ${esc(r.about)}</p>` : ""}
+      <div class="flex flex-wrap gap-2">${(r.doc_paths || []).map((p, i) => `<button type="button" data-doc="${esc(p)}" class="px-3 py-1 rounded-lg border text-sm">📄 Document ${i + 1}</button>`).join("")}<a href="profile.html?u=${encodeURIComponent(r.username)}" class="px-3 py-1 rounded-lg border text-sm">👤 Profile</a></div>
+      <input maxlength="300" class="w-full p-3 border rounded-xl text-sm" placeholder="Note for the user (shown if rejected)" aria-label="Note">
+      <div class="flex gap-2"><button type="button" data-ok="1" class="${ST}bg-green-600 hover:bg-green-700">Approve</button><button type="button" data-ok="0" class="${ST}bg-red-500">Reject</button></div></div>`).join("")
+      : '<div class="bg-white rounded-3xl shadow-xl p-5 text-sm text-gray-500">No pending requests. 🎉</div>';
+}
+
+async function loadReports() {
+    const { data, error } = await db.rpc("admin_reports");
+    if (error) { $("secR").innerHTML = '<div class="bg-white rounded-3xl shadow-xl p-5 text-sm text-red-600">Could not load reports: ' + esc(error.message) + "</div>"; return; }
+    $("cntR").textContent = data.length ? "(" + data.length + ")" : "";
+    $("secR").innerHTML = data.length ? data.map(r => `<div class="bg-white rounded-3xl shadow-xl p-5 space-y-2">
+      <div class="flex flex-wrap items-center gap-2"><span class="text-xs bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full">${esc(r.target_type)}</span>${r.target_hidden ? '<span class="text-xs bg-red-50 text-red-600 px-2 py-0.5 rounded-full">Hidden</span>' : ""}<small class="text-gray-500 ml-auto">${ago(r.created_at)}</small></div>
+      <p class="font-semibold break-words">${esc(r.target_text || "(deleted or empty)")}</p>
+      <p class="text-sm break-words"><b>Reason:</b> ${esc(r.reason)}</p>
+      <div class="flex flex-wrap gap-2">${LINK[r.target_type] ? `<a href="${LINK[r.target_type]}${encodeURIComponent(r.target_id)}" class="px-3 py-1 rounded-lg border text-sm">Open</a>` : ""}<button type="button" data-hide="${r.target_hidden ? "0" : "1"}" data-t="${esc(r.target_type)}" data-id="${esc(r.target_id)}" class="px-3 py-1 rounded-lg border text-sm ${r.target_hidden ? "" : "text-red-600"}">${r.target_hidden ? "Show again" : "Hide it"}</button></div></div>`).join("")
+      : '<div class="bg-white rounded-3xl shadow-xl p-5 text-sm text-gray-500">No reports.</div>';
+}
+
+$("tabV").addEventListener("click", () => show("v"));
+$("tabR").addEventListener("click", () => show("r"));
+
+$("secV").addEventListener("click", async e => {
+    const b = e.target.closest("button"); if (!b || busyNow) return;
+    if (b.dataset.doc) {                                  // open a private document through a short-lived link
+        const w = window.open("", "_blank");
+        const { data, error } = await db.storage.from("verification-docs").createSignedUrl(b.dataset.doc, 120);
+        if (error || !data) { if (w) w.close(); return note($("msg"), "Could not open the document: " + (error ? error.message : "")); }
+        if (w) w.location.href = data.signedUrl; else location.href = data.signedUrl;
+        return;
+    }
+    if (b.dataset.ok === undefined) return;
+    const card = b.closest("[data-req]"), approve = b.dataset.ok === "1", noteText = card.querySelector("input").value.trim();
+    if (!approve && noteText.length < 3) return note($("msg"), "Please write a short reason before rejecting.");
+    if (!confirm(approve ? "Approve this account?" : "Reject this request?")) return;
+    busyNow = true; b.disabled = true;
+    const { data, error } = await db.rpc("admin_review", { p_request: card.dataset.req, p_approve: approve, p_note: noteText || null });
+    busyNow = false; b.disabled = false;
+    if (error) return note($("msg"), error.message);
+    note($("msg"), data || "Done", true); loadPending();
+});
+
+$("secR").addEventListener("click", async e => {
+    const b = e.target.closest("button[data-hide]"); if (!b || busyNow) return;
+    busyNow = true; b.disabled = true;
+    const { error } = await db.rpc("admin_set_hidden", { p_type: b.dataset.t, p_id: b.dataset.id, p_hidden: b.dataset.hide === "1" });
+    busyNow = false; b.disabled = false;
+    if (error) return note($("msg"), error.message);
+    note($("msg"), b.dataset.hide === "1" ? "Hidden." : "Visible again.", true); loadReports();
+});
+
+(async () => {
+    const u = await requireLogin(); if (!u) return;
+    const { data } = await db.from("profiles").select("is_admin").eq("id", u.id).maybeSingle();
+    if (!data || !data.is_admin) { $("deny").classList.remove("hidden"); return; }
+    $("panel").classList.remove("hidden");
+    loadPending(); loadReports();
+})();
+</script>
+<script src="appnav.js"></script>
+</body></html>

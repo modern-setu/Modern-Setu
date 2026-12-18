@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Get verified | Modern Setu</title><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#29235c"><link rel="icon" type="image/png" href="logo.png">
+<link rel="stylesheet" href="app.css"><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://awfgunaujjkmufawnoxo.supabase.co" crossorigin>
+<script src="darkmode.js"></script>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-violet-100 via-white to-indigo-100 text-gray-800">
+<header class="max-w-3xl mx-auto flex items-center justify-between p-4"><a href="dashboard.html" class="flex items-center gap-2 font-bold text-violet-700 text-xl"><img src="logo.png" alt="" class="w-9 h-9"> Modern Setu</a><span class="font-semibold">Get verified</span></header>
+<main class="max-w-3xl mx-auto p-4 space-y-4">
+  <section class="bg-white rounded-3xl shadow-xl p-5 space-y-2">
+    <h2 class="text-xl font-bold">Get verified</h2>
+    <p class="text-sm text-gray-500">Learners can watch, like, comment and ask questions. <b>Verified</b> teachers, creators, institutes and mentors can also share videos, notes and courses, create channels and make public tests. We check every request by hand before approving it.</p>
+    <div id="status" aria-live="polite"></div>
+  </section>
+  <section id="formBox" class="hidden bg-white rounded-3xl shadow-xl p-5 space-y-3">
+    <h3 class="font-bold">Send your request</h3>
+    <div><label class="block mb-1 text-sm font-medium" for="vType">I am a</label><select id="vType" class="w-full p-3 border rounded-xl bg-white"><option value="teacher">Teacher</option><option value="creator">Creator</option><option value="institute">Institute / Coaching</option><option value="mentor">Mentor</option></select></div>
+    <input id="vName" maxlength="80" class="w-full p-3 border rounded-xl" placeholder="Your full legal name (not shown to anyone)" aria-label="Full legal name">
+    <div><label class="block mb-1 text-sm font-medium" for="vDob">Date of birth (only you and our admin can see it)</label><input id="vDob" type="date" class="w-full p-3 border rounded-xl bg-white"></div>
+    <textarea id="vAbout" rows="4" maxlength="1000" class="w-full p-3 border rounded-xl" placeholder="Tell us about yourself: subjects you teach, your YouTube channel or website link, your institute name..." aria-label="About you"></textarea>
+    <div><label class="block mb-1 text-sm font-medium" for="vFiles">Documents (1 to 3 files: PDF, JPG or PNG, up to 5 MB each)</label><input id="vFiles" type="file" multiple accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" class="text-sm"></div>
+    <div class="text-xs text-gray-500 space-y-1"><p><b>Teacher:</b> school or college ID, or a degree or teaching certificate.</p><p><b>Creator:</b> a photo ID and the link to your channel in the box above.</p><p><b>Institute:</b> registration certificate or a document that shows the institute name.</p><p><b>Mentor:</b> a photo ID and proof of your work or experience.</p></div>
+    <label class="flex items-start gap-2 text-sm p-3 border rounded-xl"><input id="vOk" type="checkbox" class="w-5 h-5 mt-0.5 accent-violet-600"><span>I agree that Modern Setu may look at these documents only to verify my account. They are kept private, and I can delete them at any time.</span></label>
+    <p id="vMsg" aria-live="polite"></p>
+    <button id="vSend" type="button" class="w-full bg-violet-600 text-white p-3 rounded-xl font-semibold disabled:opacity-50">Send for verification</button>
+  </section>
+  <section id="delBox" class="hidden bg-white rounded-3xl shadow-xl p-5 space-y-2"><p class="text-sm text-gray-500">Your uploaded documents are private. You can remove them from our storage whenever you like.</p><button id="delDocs" type="button" class="text-sm text-red-600 underline">Delete my uploaded documents</button></section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="auth.js"></script>
+<script src="common.js"></script>
+<script>
+let ME = null;
+const MIN_AGE = 18;   // change here AND in update-2.sql if you want a different minimum age
+function maxDob() { const t = new Date(); return (t.getFullYear() - MIN_AGE) + "-" + String(t.getMonth() + 1).padStart(2, "0") + "-" + String(t.getDate()).padStart(2, "0"); }
+const TYPES = { "application/pdf": "pdf", "image/jpeg": "jpg", "image/png": "png" };
+async function init() {
+    const u = await requireLogin(); if (!u) return; ME = u.id;
+    const [p, l] = await Promise.all([
+        db.from("profiles").select("role,teacher_verified").eq("id", ME).maybeSingle(),
+        db.from("verification_requests").select("status,account_type,admin_note,created_at").eq("user_id", ME).order("created_at", { ascending: false }).limit(1).maybeSingle()]);
+    const prof = p.data || { role: "student" }, last = l.data, verified = prof.teacher_verified && prof.role !== "student";
+    let html = "", showForm = true;
+    if (verified) { html = '<p class="p-3 rounded-xl bg-green-50 text-green-700 font-semibold">✅ You are verified as a ' + esc(ROLE_NAME[prof.role]) + ". You can share videos, notes and courses.</p>"; showForm = false; }
+    else if (last && last.status === "pending") { html = '<p class="p-3 rounded-xl bg-amber-100 text-amber-700 font-semibold">⏳ Your request is being reviewed. This can take a few days.</p>'; showForm = false; }
+    else if (last && last.status === "rejected") html = '<p class="p-3 rounded-xl bg-red-50 text-red-600">Your last request was not approved.' + (last.admin_note ? " Reason: " + esc(last.admin_note) : "") + " You can send a new request below.</p>";
+    $("status").innerHTML = html;
+    $("formBox").classList.toggle("hidden", !showForm);
+    $("delBox").classList.toggle("hidden", !last || last.status === "pending");
+    if (prof.role !== "student") $("vType").value = prof.role;
+}
+$("vSend").addEventListener("click", async () => {
+    const m = $("vMsg"), name = $("vName").value.trim(), files = Array.from($("vFiles").files);
+    if (name.length < 2) return note(m, "Please type your full name.");
+    const dob = $("vDob").value;
+    if (!dob) return note(m, "Please choose your date of birth.");
+    if (dob < "1900-01-01" || dob > maxDob()) return note(m, "You must be " + MIN_AGE + " or older to be verified. Please check your date of birth.");
+    if (files.length < 1 || files.length > 3) return note(m, "Please choose 1 to 3 documents.");
+    for (const f of files) { if (!TYPES[f.type]) return note(m, "Only PDF, JPG or PNG files are allowed."); if (f.size > 5 * 1024 * 1024) return note(m, "Each file must be 5 MB or smaller."); }
+    if (!$("vOk").checked) return note(m, "Please tick the box to agree.");
+    $("vSend").disabled = true; note(m, "Uploading...", true);
+    const paths = [];
+    try {
+        for (let i = 0; i < files.length; i++) {
+            const path = ME + "/" + Date.now() + "-" + i + "." + TYPES[files[i].type];
+            const up = await db.storage.from("verification-docs").upload(path, files[i], { contentType: files[i].type, upsert: false });
+            if (up.error) throw up.error; paths.push(path);
+        }
+        const { error } = await db.from("verification_requests").insert({ account_type: $("vType").value, legal_name: name, date_of_birth: dob, about: $("vAbout").value.trim() || null, doc_paths: paths });
+        if (error) throw error;
+        note(m, "Sent! We will check your documents soon.", true);
+        setTimeout(() => location.reload(), 1500);
+    } catch (err) {
+        if (paths.length) await db.storage.from("verification-docs").remove(paths);
+        $("vSend").disabled = false;
+        console.error("verify error", err);
+        const why = err && (err.message || err.error_description || err.error);
+        note(m, err && err.code === "23505" ? "You already have a request being reviewed." : "Could not send your request" + (why ? ": " + why : ". Please try again."));
+    }
+});
+$("delDocs").addEventListener("click", async () => {
+    if (!confirm("Delete all your uploaded documents?")) return;
+    const m = $("vMsg");
+    const l = await db.storage.from("verification-docs").list(ME);
+    if (l.error) return alert("Could not delete: " + l.error.message);
+    const paths = (l.data || []).map(f => ME + "/" + f.name);
+    if (!paths.length) return alert("You have no uploaded documents.");
+    const r = await db.storage.from("verification-docs").remove(paths);
+    alert(r.error ? "Could not delete: " + r.error.message : "Your documents were deleted.");
+});
+$("vDob").min = "1900-01-01"; $("vDob").max = maxDob();
+init();
+</script>
+<script src="appnav.js"></script>
+</body></html>

@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Community | Modern Setu</title><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#29235c"><link rel="icon" type="image/png" href="logo.png">
+<link rel="stylesheet" href="app.css"><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://awfgunaujjkmufawnoxo.supabase.co" crossorigin>
+<script src="darkmode.js"></script>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-violet-100 via-white to-indigo-100 text-gray-800">
+<header class="max-w-3xl mx-auto flex items-center justify-between p-4"><a href="dashboard.html" class="flex items-center gap-2 font-bold text-violet-700 text-xl"><img src="logo.png" alt="" class="w-9 h-9"> Modern Setu</a><span class="font-semibold">Community</span></header>
+<main class="max-w-3xl mx-auto p-4 space-y-4">
+  <section id="feedView" class="space-y-3">
+    <div class="bg-white rounded-3xl shadow-xl p-5 space-y-3">
+      <p class="text-sm text-gray-500">Watch lessons, read notes, ask your doubts and learn together. Explore <a href="channels.html" class="text-violet-700 underline">Channels</a> and <a href="groups.html" class="text-violet-700 underline">Groups</a>.</p>
+      <div class="flex gap-2"><input id="q" type="search" class="flex-1 min-w-0 p-3 border rounded-xl" placeholder="Search posts" aria-label="Search posts"><button id="newBtn" type="button" class="bg-violet-600 text-white px-5 rounded-xl font-semibold">+ Post</button></div>
+      <div id="tabs" class="flex flex-wrap gap-2"></div>
+    </div>
+    <ul id="feed" class="space-y-3"></ul>
+    <button id="more" type="button" class="hidden w-full p-3 border rounded-xl text-sm bg-white">Load more</button>
+  </section>
+
+  <section id="newView" class="hidden bg-white rounded-3xl shadow-xl p-5 space-y-3">
+    <h2 class="text-xl font-bold">New post</h2>
+    <p id="cInfo" class="text-sm text-gray-500"></p>
+    <div><label class="block mb-1 text-sm font-medium" for="cKind">What do you want to share?</label><select id="cKind" class="w-full p-3 border rounded-xl bg-white"></select></div>
+    <input id="cTitle" maxlength="150" class="w-full p-3 border rounded-xl font-semibold" placeholder="Title" aria-label="Title">
+    <input id="cSubject" maxlength="40" class="w-full p-3 border rounded-xl" placeholder="Subject (optional), for example Physics" aria-label="Subject">
+    <div id="rVideo" class="hidden"><input id="cVideo" maxlength="200" class="w-full p-3 border rounded-xl" placeholder="YouTube link (youtube.com/watch?v=... or youtu.be/...)" aria-label="YouTube link"><p class="text-xs text-gray-500 mt-1">Upload your video to YouTube first (you can choose Unlisted), then paste the link here.</p></div>
+    <div id="rCourse" class="hidden"><div class="grid grid-cols-2 gap-2"><input id="cPrice" type="number" min="0" max="100000" class="p-3 border rounded-xl" placeholder="Price in ₹ (0 = free)" aria-label="Price"><input id="cLink" maxlength="300" class="p-3 border rounded-xl" placeholder="Course page link (https://...)" aria-label="Course link"></div><p class="text-xs text-gray-500 mt-1">Payment happens on the page you link to. Modern Setu does not take payments.</p></div>
+    <textarea id="cBody" rows="8" maxlength="20000" class="w-full p-3 border rounded-xl" placeholder="Write here..." aria-label="Details"></textarea>
+    <div id="rChannel" class="hidden"><label class="block mb-1 text-sm font-medium" for="cChannel">Post inside a channel (optional)</label><select id="cChannel" class="w-full p-3 border rounded-xl bg-white"><option value="">Only on my profile</option></select></div>
+    <div id="rAud" class="hidden"><label class="block mb-1 text-sm font-medium" for="cAud">Who can see this question?</label><select id="cAud" class="w-full p-3 border rounded-xl bg-white"><option value="everyone">Everyone (anyone can answer, everyone can see the solution)</option><option value="direct">Only one teacher</option></select><select id="cTo" class="hidden w-full p-3 border rounded-xl bg-white mt-2" aria-label="Choose a teacher"></select></div>
+    <label class="flex items-start gap-2 text-sm p-3 border rounded-xl"><input id="cRules" type="checkbox" class="w-5 h-5 mt-0.5 accent-violet-600"><span>I confirm this is for education only. It has no sexual, violent, hateful or abusive content, and I follow the <a href="terms.html" class="text-violet-700 underline">community rules</a>.</span></label>
+    <p id="cMsg" aria-live="polite"></p>
+    <div class="flex gap-2"><button id="cPost" type="button" class="flex-1 bg-violet-600 text-white p-3 rounded-xl font-semibold disabled:opacity-50">Publish</button><button id="cCancel" type="button" class="px-5 border rounded-xl">Cancel</button></div>
+  </section>
+
+  <section id="postView" class="hidden space-y-3"></section>
+  <p id="msg" aria-live="polite"></p>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="auth.js"></script>
+<script src="common.js"></script>
+<script>
+let ME = null, prof = { role: "student" }, canPublish = false, tab = "all", page = 0, search = "", debounce = null;
+const params = new URLSearchParams(location.search), PID = params.get("p"), PAGE = 15;
+const TABS = [["all", "All"], ["video", "Videos"], ["note", "Notes"], ["question", "Questions"], ["course", "Courses"]];
+const EMPTY = { all: "Nothing here yet. Be the first to ask a question!", video: "No videos yet.", note: "No notes yet.", question: "No questions yet. Ask your first doubt!", course: "No courses yet." };
+function view(v) { ["feed", "new", "post"].forEach(k => $(k + "View").classList.toggle("hidden", k !== v)); window.scrollTo(0, 0); }
+function drawTabs() { $("tabs").innerHTML = TABS.map(([k, n]) => `<button type="button" data-k="${k}" class="px-4 py-2 rounded-full text-sm font-medium ${k === tab ? "bg-violet-600 text-white" : "bg-violet-50 text-violet-700"}">${n}</button>`).join(""); }
+
+async function loadFeed(reset) {
+    if (reset) { page = 0; $("feed").innerHTML = ""; }
+    let q = db.from("posts").select(POST_SEL).order("created_at", { ascending: false }).range(page * PAGE, page * PAGE + PAGE - 1);
+    if (tab !== "all") q = q.eq("kind", tab);
+    if (search) q = q.ilike("title", "%" + search.replace(/[\\%_]/g, "\\$&") + "%");
+    const { data, error } = await q;
+    if (error) return note($("msg"), "Could not load posts. Please try again.");
+    $("msg").textContent = "";
+    if (reset && !data.length) $("feed").innerHTML = '<li class="bg-white rounded-3xl shadow-xl p-5 text-sm text-gray-500">' + EMPTY[tab] + "</li>";
+    else $("feed").insertAdjacentHTML("beforeend", data.map(postCard).join(""));
+    $("more").classList.toggle("hidden", data.length < PAGE);
+}
+
+async function openPost(id) {
+    view("post"); $("postView").innerHTML = '<p class="text-center text-gray-500">Loading...</p>';
+    const { data: p } = await db.from("posts").select(POST_SEL).eq("id", id).maybeSingle();
+    if (!p) { $("postView").innerHTML = '<div class="bg-white rounded-3xl shadow-xl p-5 space-y-2"><p>This post was not found, or you cannot see it.</p><a href="community.html" class="text-violet-700 underline">← Back to Community</a></div>'; return; }
+    const mine = await db.from("likes").select("user_id").eq("post_id", id).eq("user_id", ME).maybeSingle();
+    let liked = !!mine.data, likes = countOf(p.likes);
+    const vid = p.kind === "video" ? ytId(p.video_url) : null, k = KIND[p.kind] || ["📄", "Post"];
+    document.title = p.title + " | Modern Setu";
+    const author = p.a ? `<a href="profile.html?u=${encodeURIComponent(p.a.username)}" class="flex items-center gap-2 min-w-0">${face(p.a)}<span class="min-w-0 text-sm"><b class="block truncate">${nameOf(p.a)}</b><small class="text-gray-500">${roleOf(p.a)} · ${ago(p.created_at)}</small></span></a>` : `<span class="flex items-center gap-2">${face(null)}<span class="text-sm"><b>Learner</b><br><small class="text-gray-500">${ago(p.created_at)}</small></span></span>`;
+    const course = p.kind === "course" ? `<div class="p-4 rounded-2xl bg-violet-50"><p class="font-semibold">${+p.price_inr ? "Price: ₹" + (+p.price_inr) : "Free course"}</p>${p.link_url ? `<a href="${esc(p.link_url)}" target="_blank" rel="noopener noreferrer nofollow ugc" class="inline-block mt-2 px-4 py-2 rounded-xl bg-violet-600 text-white font-semibold">Open course page ↗</a>` : ""}<p class="text-xs text-gray-500 mt-2">This link leaves Modern Setu. Modern Setu does not take payments or guarantee any course. Pay only on pages you trust, and report anything suspicious.</p></div>` : "";
+    const isQ = p.kind === "question";
+    $("postView").innerHTML = `<a href="community.html" class="text-sm text-violet-700 underline">← Back to Community</a>
+<article class="bg-white rounded-3xl shadow-xl p-5 space-y-3">
+  <div class="flex flex-wrap items-center gap-2 text-sm text-gray-500"><span>${k[0]} ${k[1]}</span>${p.subject ? `<span class="text-xs bg-violet-100 text-violet-700 px-2 py-0.5 rounded-full">${esc(p.subject)}</span>` : ""}${p.audience === "direct" ? '<span class="text-xs px-2 py-0.5 rounded-full bg-violet-100 text-violet-700">Private question</span>' : ""}</div>
+  <h1 class="text-2xl font-bold break-words">${esc(p.title)}</h1>
+  ${author}
+  ${vid ? `<iframe class="w-full aspect-video rounded-xl" src="https://www.youtube-nocookie.com/embed/${vid}" title="${esc(p.title)}" loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>` : ""}
+  ${p.body ? `<p class="whitespace-pre-wrap break-words">${esc(p.body)}</p>` : ""}
+  ${course}
+  <div class="flex flex-wrap items-center gap-3 pt-2 border-t">
+    <button type="button" data-act="like" class="px-4 py-2 rounded-xl border text-sm font-semibold"></button>
+    <button type="button" data-act="report" class="text-sm text-gray-500 underline">Report</button>
+    ${p.author === ME ? '<button type="button" data-act="del" class="text-sm text-red-600 underline">Delete</button>' : ""}
+  </div>
+</article>
+<section class="bg-white rounded-3xl shadow-xl p-5 space-y-3">
+  <h2 class="font-bold">${isQ ? "Answers" : "Comments"} <span id="cCount" class="text-gray-500 font-normal"></span></h2>
+  <p class="text-xs text-gray-500">${isQ ? "Anyone can answer. Explain the steps so others can learn too. " : ""}Be kind and respectful.</p>
+  <ul id="cList" class="space-y-3"></ul>
+  <form id="cForm" class="flex gap-2 items-end"><textarea id="cText" rows="2" maxlength="1000" class="flex-1 min-w-0 p-3 border rounded-xl resize-none" placeholder="${isQ ? "Write your answer..." : "Write a comment..."}" aria-label="Your comment"></textarea><button id="cSend" type="submit" class="bg-violet-600 text-white px-5 py-3 rounded-xl font-semibold disabled:opacity-50">Send</button></form>
+  <p id="cNote" aria-live="polite"></p>
+</section>`;
+    const paintLike = () => { const b = $("postView").querySelector('[data-act="like"]'); b.textContent = (liked ? "👍 Liked · " : "👍 Like · ") + likes; b.className = "px-4 py-2 rounded-xl border text-sm font-semibold " + (liked ? "bg-violet-100 text-violet-700" : ""); };
+    paintLike();
+    $("postView").onclick = async e => {
+        const b = e.target.closest("[data-act]"); if (!b) return;
+        const act = b.dataset.act;
+        if (act === "like") {
+            b.disabled = true;
+            const r = liked ? await db.from("likes").delete().eq("post_id", id).eq("user_id", ME) : await db.from("likes").insert({ post_id: id });
+            b.disabled = false;
+            if (r.error) return note($("msg"), friendlyErr(r.error));
+            liked = !liked; likes += liked ? 1 : -1; paintLike();
+        } else if (act === "report") sendReport("post", id);
+        else if (act === "del") { if (!confirm("Delete this post?")) return; const r = await db.from("posts").delete().eq("id", id); if (r.error) return note($("msg"), friendlyErr(r.error)); location.href = "community.html"; }
+        else if (act === "sol") { const r = await db.rpc("mark_solution", { p_comment: b.dataset.id }); if (r.error) return note($("cNote"), friendlyErr(r.error)); loadComments(p); }
+        else if (act === "rep-c") sendReport("comment", b.dataset.id);
+        else if (act === "del-c") { if (!confirm("Delete your comment?")) return; const r = await db.from("comments").delete().eq("id", b.dataset.id); if (r.error) return note($("cNote"), friendlyErr(r.error)); loadComments(p); }
+    };
+    $("cForm").addEventListener("submit", async e => {
+        e.preventDefault(); const t = $("cText").value.trim(); if (!t) return;
+        $("cSend").disabled = true;
+        const { error } = await db.from("comments").insert({ post_id: id, body: t });
+        $("cSend").disabled = false;
+        if (error) return note($("cNote"), friendlyErr(error, "Could not send. Please try again."));
+        $("cText").value = ""; $("cNote").textContent = ""; loadComments(p);
+    });
+    loadComments(p);
+}
+
+async function loadComments(p) {
+    const { data, error } = await db.from("comments").select("id,body,is_solution,created_at,author,a:profiles!comments_author_fkey(" + PROFILE_COLS + ")").eq("post_id", p.id).order("created_at", { ascending: true }).limit(200);
+    if (error) return note($("cNote"), "Could not load comments.");
+    const rows = data.slice().sort((x, y) => (+y.is_solution) - (+x.is_solution));
+    $("cCount").textContent = "(" + rows.length + ")";
+    $("cList").innerHTML = rows.length ? rows.map(c => `<li class="p-3 rounded-2xl border ${c.is_solution ? "bg-green-50" : ""}"><div class="flex items-center gap-2">${face(c.a)}<span class="min-w-0 text-sm"><b class="block truncate">${nameOf(c.a)}</b><small class="text-gray-500">${roleOf(c.a)} · ${ago(c.created_at)}</small></span>${c.is_solution ? '<span class="ml-auto text-xs px-2 py-0.5 rounded-full bg-green-50 text-green-700">✓ Solution</span>' : ""}</div><p class="mt-2 whitespace-pre-wrap break-words">${esc(c.body)}</p><div class="flex gap-3 mt-2 text-xs text-gray-500">${p.kind === "question" && p.author === ME && !c.is_solution ? `<button type="button" data-act="sol" data-id="${esc(c.id)}" class="underline">Mark as solution</button>` : ""}${c.author === ME ? `<button type="button" data-act="del-c" data-id="${esc(c.id)}" class="underline">Delete</button>` : `<button type="button" data-act="rep-c" data-id="${esc(c.id)}" class="underline">Report</button>`}</div></li>`).join("") : '<li class="text-sm text-gray-500">No ' + (p.kind === "question" ? "answers" : "comments") + " yet. Be the first!</li>";
+}
+
+// ---------- composer ----------
+const KIND_LABEL = { question: "❓ Ask a question", video: "🎬 Video lesson (YouTube link)", note: "📝 Notes", course: "🎓 Course (free or paid)" };
+function syncComposer() {
+    const k = $("cKind").value;
+    $("rVideo").classList.toggle("hidden", k !== "video");
+    $("rCourse").classList.toggle("hidden", k !== "course");
+    $("rChannel").classList.toggle("hidden", !(canPublish && k !== "question"));
+    $("rAud").classList.toggle("hidden", k !== "question");
+    $("cBody").placeholder = { question: "Describe your doubt. What have you tried?", video: "What will students learn in this video?", note: "Write your notes here...", course: "What is this course about? Who is it for?" }[k];
+}
+async function openComposer(channelId) {
+    view("new"); $("cMsg").textContent = "";
+    const kinds = canPublish ? ["video", "note", "course", "question"] : ["question"];
+    $("cKind").innerHTML = kinds.map(k => `<option value="${k}">${KIND_LABEL[k]}</option>`).join("");
+    $("cInfo").innerHTML = canPublish ? "You are a verified " + roleOf(prof).toLowerCase() + ", so you can share videos, notes and courses."
+        : (prof.role !== "student" ? 'Your account is waiting for verification. Until then you can ask questions. <a href="verify.html" class="text-violet-700 underline">Check verification</a>'
+        : 'Learners can ask questions. Want to teach or share lessons? <a href="verify.html" class="text-violet-700 underline">Get verified</a>');
+    syncComposer();
+    if (canPublish) {
+        const [own, joined] = await Promise.all([
+            db.from("channels").select("id,name").eq("owner", ME),
+            db.from("channel_members").select("channels(id,name)").eq("user_id", ME).eq("role", "teacher").eq("status", "active")]);
+        const list = [...(own.data || []), ...(joined.data || []).map(r => r.channels).filter(Boolean)];
+        $("cChannel").innerHTML = '<option value="">Only on my profile</option>' + list.map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join("");
+        if (channelId) $("cChannel").value = channelId;
+    }
+}
+async function loadTeachers() {
+    if ($("cTo").dataset.ready) return;
+    const { data } = await db.from("profiles").select("id,full_name,username,role").in("role", PUBLISHER_ROLES).eq("teacher_verified", true).eq("is_public", true).limit(100);
+    $("cTo").innerHTML = '<option value="">Choose a teacher...</option>' + (data || []).map(t => `<option value="${esc(t.id)}">${esc(t.full_name || t.username)} (@${esc(t.username)})</option>`).join("");
+    $("cTo").dataset.ready = "1";
+}
+$("cKind").addEventListener("change", syncComposer);
+$("cAud").addEventListener("change", () => { const d = $("cAud").value === "direct"; $("cTo").classList.toggle("hidden", !d); if (d) loadTeachers(); });
+$("cCancel").addEventListener("click", () => { view("feed"); });
+$("cPost").addEventListener("click", async () => {
+    const kind = $("cKind").value, title = $("cTitle").value.trim(), body = $("cBody").value.trim(), m = $("cMsg");
+    if (title.length < 3) return note(m, "Please write a title (at least 3 letters).");
+    const row = { kind, title, body: body || null, subject: $("cSubject").value.trim() || null };
+    if (kind === "video") { const v = $("cVideo").value.trim(); if (!ytId(v)) return note(m, "Paste a YouTube video link, like youtube.com/watch?v=... or youtu.be/..."); row.video_url = v; }
+    if (kind === "note" && body.length < 10) return note(m, "Please write your note.");
+    if (kind === "question" && body.length < 5) return note(m, "Please describe your doubt.");
+    if (kind === "course") {
+        const price = parseInt($("cPrice").value || "0", 10);
+        if (!(price >= 0 && price <= 100000)) return note(m, "Price must be between 0 and 100000.");
+        row.price_inr = price;
+        const l = $("cLink").value.trim();
+        if (l) { if (!/^https:\/\/\S+$/.test(l)) return note(m, "The course link must start with https://"); row.link_url = l; }
+    }
+    if (kind === "question" && $("cAud").value === "direct") { if (!$("cTo").value) return note(m, "Please choose a teacher."); row.audience = "direct"; row.to_user = $("cTo").value; }
+    if (kind !== "question" && $("cChannel").value) row.channel_id = $("cChannel").value;
+    if (!$("cRules").checked) return note(m, "Please confirm the community rules.");
+    $("cPost").disabled = true; note(m, "Publishing...", true);
+    const { data, error } = await db.from("posts").insert(row).select("id").single();
+    $("cPost").disabled = false;
+    if (error) return note(m, error.code === "42501" ? "Only verified teachers, creators, institutes and mentors can share this. You can still ask questions." : friendlyErr(error, "Could not publish. Please try again."));
+    location.href = "community.html?p=" + encodeURIComponent(data.id);
+});
+
+// ---------- page events ----------
+$("tabs").addEventListener("click", e => { const k = e.target.dataset.k; if (k) { tab = k; drawTabs(); loadFeed(true); } });
+$("more").addEventListener("click", () => { page++; loadFeed(false); });
+$("q").addEventListener("input", () => { clearTimeout(debounce); debounce = setTimeout(() => { search = $("q").value.trim(); loadFeed(true); }, 400); });
+$("newBtn").addEventListener("click", () => openComposer(null));
+
+(async () => {
+    const u = await requireLogin(); if (!u) return; ME = u.id;
+    const r = await db.from("profiles").select("role,teacher_verified").eq("id", ME).maybeSingle();
+    if (r.data) prof = r.data; canPublish = prof.role !== "student" && !!prof.teacher_verified;
+    drawTabs();
+    if (PID) return openPost(PID);
+    if (params.get("new")) { await openComposer(params.get("c")); return; }
+    loadFeed(true);
+})();
+</script>
+<script src="appnav.js"></script>
+</body></html>

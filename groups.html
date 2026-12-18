@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Groups | Modern Setu</title><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#29235c"><link rel="icon" type="image/png" href="logo.png">
+<link rel="stylesheet" href="app.css"><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://awfgunaujjkmufawnoxo.supabase.co" crossorigin>
+<script src="darkmode.js"></script>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-violet-100 via-white to-indigo-100 text-gray-800">
+<header class="max-w-3xl mx-auto flex items-center justify-between p-4"><a href="dashboard.html" class="flex items-center gap-2 font-bold text-violet-700 text-xl"><img src="logo.png" alt="" class="w-9 h-9"> Modern Setu</a><span class="font-semibold">Groups</span></header>
+<main class="max-w-3xl mx-auto p-4 space-y-4">
+  <section id="listView" class="space-y-3">
+    <div class="bg-white rounded-3xl shadow-xl p-5 space-y-3">
+      <h2 class="font-bold text-lg">Groups</h2>
+      <p class="text-sm text-gray-500">Study with friends, classmates or a teacher. Anyone can create a group and invite others. Chat, clear doubts and learn together.</p>
+      <button id="newBtn" type="button" class="bg-violet-600 text-white px-5 py-3 rounded-xl font-semibold">+ Create a group</button>
+    </div>
+    <section id="createBox" class="hidden bg-white rounded-3xl shadow-xl p-5 space-y-3">
+      <h3 class="font-bold">Create a group</h3>
+      <input id="gName" maxlength="60" class="w-full p-3 border rounded-xl font-semibold" placeholder="Group name" aria-label="Group name">
+      <textarea id="gDesc" rows="2" maxlength="300" class="w-full p-3 border rounded-xl" placeholder="What is this group for?" aria-label="Description"></textarea>
+      <label class="flex items-start gap-2 text-sm p-3 border rounded-xl"><input id="gPrivate" type="checkbox" class="w-5 h-5 mt-0.5 accent-violet-600"><span><b>Private group</b><br><span class="text-gray-500">Only people with your invite link can find and join it. Public groups are listed for everyone.</span></span></label>
+      <p id="gMsg" aria-live="polite"></p>
+      <div class="flex gap-2"><button id="gSave" type="button" class="flex-1 bg-violet-600 text-white p-3 rounded-xl font-semibold disabled:opacity-50">Create group</button><button id="gCancel" type="button" class="px-5 border rounded-xl">Cancel</button></div>
+    </section>
+    <div class="bg-white rounded-3xl shadow-xl p-5"><h3 class="font-bold mb-2">My groups</h3><ul id="myList" class="space-y-2"></ul></div>
+    <div class="bg-white rounded-3xl shadow-xl p-5"><h3 class="font-bold mb-2">Public groups to join</h3><ul id="pubList" class="space-y-2"></ul></div>
+  </section>
+
+  <section id="joinView" class="hidden bg-white rounded-3xl shadow-xl p-6 text-center space-y-3"></section>
+
+  <section id="chatView" class="hidden space-y-3">
+    <a href="groups.html" class="text-sm text-violet-700 underline">← Back to Groups</a>
+    <div class="bg-white rounded-3xl shadow-xl p-4">
+      <h1 id="gTitle" class="text-xl font-bold break-words"></h1><p id="gAbout" class="text-sm text-gray-500 break-words"></p>
+      <div id="msgs" class="h-[50vh] overflow-y-auto py-3 space-y-2" aria-live="polite"></div>
+      <form id="sendForm" class="flex gap-2 pt-3 border-t"><input id="msgIn" maxlength="1000" autocomplete="off" class="flex-1 min-w-0 p-3 border rounded-xl" placeholder="Type a message" aria-label="Message"><button id="sendBtn" class="bg-violet-600 text-white px-5 rounded-xl font-semibold disabled:opacity-50">Send</button></form>
+    </div>
+    <div id="inviteCard" class="bg-white rounded-3xl shadow-xl p-5 space-y-2"></div>
+    <div class="bg-white rounded-3xl shadow-xl p-5 space-y-3"><h3 class="font-bold">Members <span id="mCount" class="text-gray-500 font-normal"></span></h3><ul id="mList" class="space-y-2"></ul><div class="flex gap-4 pt-2 border-t"><button id="leaveBtn" type="button" class="text-sm text-red-600 underline">Leave group</button><button id="delBtn" type="button" class="hidden text-sm text-red-600 underline">Delete group</button><button id="repBtn" type="button" class="text-sm text-gray-500 underline">Report</button></div></div>
+  </section>
+  <p id="msg" aria-live="polite"></p>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="auth.js"></script>
+<script src="common.js"></script>
+<script>
+let ME = null, timer = null, group = null;
+const params = new URLSearchParams(location.search), GID = params.get("g"), CODE = params.get("code");
+const row = (g, btn) => `<li class="flex items-center gap-3 p-3 border rounded-xl"><a href="groups.html?g=${esc(g.id)}" class="flex-1 min-w-0"><b class="block truncate">${esc(g.name)}${g.is_private ? " 🔒" : ""}</b>${g.description ? `<small class="block truncate text-gray-500">${esc(g.description)}</small>` : ""}</a>${btn || ""}</li>`;
+
+async function loadList() {
+    const [mine, pub] = await Promise.all([
+        db.from("group_members").select("groups(id,name,description,is_private)").eq("user_id", ME),
+        db.from("groups").select("id,name,description,group_members(count)").eq("is_private", false).order("created_at", { ascending: false }).limit(40)]);
+    if (mine.error || pub.error) return note($("msg"), "Could not load groups. Please try again.");
+    const my = (mine.data || []).map(r => r.groups).filter(Boolean), mySet = new Set(my.map(g => g.id));
+    $("myList").innerHTML = my.length ? my.map(g => row(g)).join("") : '<li class="text-sm text-gray-500">You have not joined any group yet.</li>';
+    const others = (pub.data || []).filter(g => !mySet.has(g.id));
+    $("pubList").innerHTML = others.length ? others.map(g => row(g, `<button type="button" data-join="${esc(g.id)}" class="px-4 py-2 rounded-xl bg-violet-600 text-white text-sm font-semibold">Join · 👥 ${countOf(g.group_members)}</button>`)).join("") : '<li class="text-sm text-gray-500">No public groups to join right now.</li>';
+}
+$("pubList").addEventListener("click", async e => {
+    const id = e.target.dataset.join; if (!id) return;
+    e.target.disabled = true;
+    const { error } = await db.rpc("join_group", { p_group: id });
+    if (error) { e.target.disabled = false; return note($("msg"), friendlyErr(error)); }
+    location.href = "groups.html?g=" + encodeURIComponent(id);
+});
+$("newBtn").addEventListener("click", () => $("createBox").classList.toggle("hidden"));
+$("gCancel").addEventListener("click", () => $("createBox").classList.add("hidden"));
+$("gSave").addEventListener("click", async () => {
+    const name = $("gName").value.trim(), m = $("gMsg");
+    if (name.length < 3) return note(m, "Please give your group a name (at least 3 letters).");
+    $("gSave").disabled = true;
+    const { data, error } = await db.from("groups").insert({ name, description: $("gDesc").value.trim() || null, is_private: $("gPrivate").checked }).select("id").single();
+    $("gSave").disabled = false;
+    if (error) return note(m, friendlyErr(error, "Could not create the group."));
+    location.href = "groups.html?g=" + encodeURIComponent(data.id);
+});
+
+async function joinPrompt(id) {
+    $("listView").classList.add("hidden"); $("joinView").classList.remove("hidden");
+    const { data: g } = await db.from("groups").select("id,name,description,is_private").eq("id", id).maybeSingle();
+    const canJoin = g ? (!g.is_private || !!CODE) : !!CODE;
+    $("joinView").innerHTML = `<h2 class="text-xl font-bold break-words">${g ? esc(g.name) : "Private group"}</h2>${g && g.description ? `<p class="text-gray-500 break-words">${esc(g.description)}</p>` : ""}` +
+        (canJoin ? '<button id="joinBtn" type="button" class="px-6 py-3 rounded-xl bg-violet-600 text-white font-semibold">Join this group</button>' : "<p>This group is private. Ask a member for the invite link.</p>") +
+        '<p id="jMsg" aria-live="polite"></p><a href="groups.html" class="block text-sm text-violet-700 underline">← Back to Groups</a>';
+    const b = $("joinBtn");
+    if (b) b.addEventListener("click", async () => {
+        b.disabled = true;
+        const { error } = await db.rpc("join_group", { p_group: id, p_code: CODE || null });
+        if (error) { b.disabled = false; return note($("jMsg"), friendlyErr(error)); }
+        location.href = "groups.html?g=" + encodeURIComponent(id);
+    });
+}
+
+async function loadMsgs(first) {
+    const { data: rows, error } = await db.from("group_messages").select("id,body,created_at,sender,a:profiles!group_messages_sender_fkey(full_name,username)").eq("group_id", GID).order("created_at", { ascending: false }).limit(200);
+    if (error) return;
+    const data = rows.reverse();
+    const box = $("msgs"), near = first || box.scrollHeight - box.scrollTop - box.clientHeight < 80;
+    box.innerHTML = data.length ? data.map(m => `<div class="flex ${m.sender === ME ? "justify-end" : ""}"><div class="max-w-[80%] px-3 py-2 rounded-2xl ${m.sender === ME ? "bg-violet-600 text-white" : "bg-gray-100"}">${m.sender === ME ? "" : `<small class="block font-semibold opacity-80">${esc((m.a && (m.a.full_name || m.a.username)) || "Member")}</small>`}<p class="whitespace-pre-wrap break-words">${esc(m.body)}</p><small class="opacity-70 text-xs">${ago(m.created_at)}</small></div></div>`).join("") : '<p class="text-sm text-gray-500 text-center">No messages yet. Say hello 👋</p>';
+    if (near) box.scrollTop = box.scrollHeight;
+}
+async function loadMembers() {
+    const { data } = await db.from("group_members").select("user_id,role,a:profiles!group_members_user_id_fkey(" + PROFILE_COLS + ")").eq("group_id", GID);
+    const rows = data || [], isOwner = group.owner === ME;
+    $("mCount").textContent = "(" + rows.length + ")";
+    $("mList").innerHTML = rows.map(m => `<li class="flex items-center gap-2">${face(m.a)}<span class="min-w-0 text-sm flex-1"><b class="block truncate">${nameOf(m.a)}</b><small class="text-gray-500">${m.role === "owner" ? "Owner" : roleOf(m.a)}</small></span>${isOwner && m.role !== "owner" ? `<button type="button" data-rm="${esc(m.user_id)}" class="text-xs text-red-600 underline">Remove</button>` : ""}</li>`).join("");
+}
+async function openGroup(id) {
+    const mem = await db.from("group_members").select("user_id").eq("group_id", id).eq("user_id", ME).maybeSingle();
+    if (!mem.data) return joinPrompt(id);
+    const { data: g } = await db.from("groups").select("id,name,description,is_private,owner").eq("id", id).maybeSingle();
+    if (!g) return joinPrompt(id);
+    group = g;
+    $("listView").classList.add("hidden"); $("chatView").classList.remove("hidden");
+    $("gTitle").textContent = g.name + (g.is_private ? " 🔒" : ""); $("gAbout").textContent = g.description || "";
+    document.title = g.name + " | Modern Setu";
+    $("delBtn").classList.toggle("hidden", g.owner !== ME); $("leaveBtn").classList.toggle("hidden", g.owner === ME);
+    let link = location.origin + location.pathname + "?g=" + encodeURIComponent(id);
+    if (g.is_private) { const s = await db.from("group_secrets").select("code").eq("group_id", id).maybeSingle(); if (s.data) link += "&code=" + encodeURIComponent(s.data.code); }
+    $("inviteCard").innerHTML = `<h3 class="font-bold">Invite people</h3><p class="text-sm text-gray-500">${g.is_private ? "Anyone with this link can join, so share it only with people you trust." : "Share this link. Anyone can join this public group."}</p><div class="flex gap-2"><input id="invLink" readonly class="flex-1 min-w-0 p-3 border rounded-xl text-sm" value="${esc(link)}" aria-label="Invite link"><button id="copyBtn" type="button" class="px-4 border rounded-xl">Copy</button></div>`;
+    $("copyBtn").addEventListener("click", async () => { try { await navigator.clipboard.writeText(link); $("copyBtn").textContent = "Copied ✓"; } catch (e) { $("invLink").select(); } });
+    await Promise.all([loadMsgs(true), loadMembers()]);
+    timer = setInterval(() => loadMsgs(false), 5000);
+}
+document.addEventListener("visibilitychange", () => { if (!group) return; clearInterval(timer); if (!document.hidden) { loadMsgs(false); timer = setInterval(() => loadMsgs(false), 5000); } });
+$("sendForm").addEventListener("submit", async e => {
+    e.preventDefault(); const body = $("msgIn").value.trim(); if (!body) return;
+    $("sendBtn").disabled = true;
+    const { error } = await db.from("group_messages").insert({ group_id: GID, body });
+    $("sendBtn").disabled = false;
+    if (error) return note($("msg"), friendlyErr(error, "Could not send. Please try again."));
+    $("msg").textContent = ""; $("msgIn").value = ""; loadMsgs(true);
+});
+$("mList").addEventListener("click", async e => {
+    const u = e.target.dataset.rm; if (!u || !confirm("Remove this member?")) return;
+    const { error } = await db.from("group_members").delete().eq("group_id", GID).eq("user_id", u);
+    if (error) return note($("msg"), friendlyErr(error)); loadMembers();
+});
+$("leaveBtn").addEventListener("click", async () => { if (!confirm("Leave this group?")) return; const { error } = await db.from("group_members").delete().eq("group_id", GID).eq("user_id", ME); if (error) return note($("msg"), friendlyErr(error)); location.href = "groups.html"; });
+$("delBtn").addEventListener("click", async () => { if (!confirm("Delete this group and all its messages?")) return; const { error } = await db.from("groups").delete().eq("id", GID); if (error) return note($("msg"), friendlyErr(error)); location.href = "groups.html"; });
+$("repBtn").addEventListener("click", () => sendReport("group", GID));
+(async () => {
+    const u = await requireLogin(); if (!u) return; ME = u.id;
+    if (GID) return openGroup(GID);
+    loadList();
+})();
+</script>
+<script src="appnav.js"></script>
+</body></html>
