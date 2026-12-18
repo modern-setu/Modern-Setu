@@ -7,17 +7,17 @@
 <script src="darkmode.js"></script>
 <link rel="preload" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" as="script">
 </head>
-<body class="page">
-<div class="shell col" style="height:calc(100dvh - 76px)">
-  <header class="topbar noshrink"><a href="dashboard.html" class="brand"><img src="logo.png" alt="" class="brand-logo"> Modern Setu</a><span class="semibold">Ask AI</span></header>
-  <div class="toolrow"><button id="newChat" type="button" class="btn line mini violet">New chat</button></div>
-  <main id="chat" class="chatlog" aria-live="polite"></main>
-  <p id="note" class="center t-xs bad noteline noshrink" aria-live="assertive"></p>
-  <form id="form" class="composer">
-    <textarea id="q" rows="1" maxlength="2000" aria-label="Type your doubt" placeholder="Type your doubt here..." class="input chatbox" style="max-height:8rem"></textarea>
-    <button id="send" type="submit" class="btn solid send semibold">Send</button>
+<body class="bg-gradient-to-br from-violet-100 via-white to-indigo-100 text-gray-800">
+<div class="max-w-3xl mx-auto flex flex-col" style="height:calc(100dvh - 76px)">
+  <header class="flex items-center justify-between p-4 shrink-0"><a href="dashboard.html" class="flex items-center gap-2 font-bold text-violet-700 text-xl"><img src="logo.png" alt="" class="w-9 h-9"> Modern Setu</a><span class="font-semibold">Ask AI</span></header>
+  <div class="px-4 pb-2 flex justify-end shrink-0"><button id="newChat" type="button" class="text-sm px-3 py-1 border rounded-xl text-violet-700">New chat</button></div>
+  <main id="chat" class="flex-1 min-h-0 overflow-y-auto px-4 space-y-3 pb-2" aria-live="polite"></main>
+  <p id="note" class="text-center text-xs px-4 pt-1 text-red-600 shrink-0" aria-live="assertive"></p>
+  <form id="form" class="shrink-0 p-3 flex gap-2 items-end">
+    <textarea id="q" rows="1" maxlength="2000" aria-label="Type your doubt" placeholder="Type your doubt here..." class="flex-1 min-w-0 p-3 border rounded-2xl resize-none outline-none focus:ring-2 focus:ring-violet-500" style="max-height:8rem"></textarea>
+    <button id="send" type="submit" class="bg-violet-600 text-white px-5 py-3 rounded-2xl font-semibold disabled:opacity-50">Send</button>
   </form>
-  <p class="center t-xs faint footnote noshrink">AI can make mistakes. Check important answers with your book or teacher.</p>
+  <p class="text-center text-xs text-gray-400 pb-1 shrink-0">AI can make mistakes. Check important answers with your book or teacher.</p>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="auth.js"></script>
@@ -32,20 +32,20 @@ function fill(el, text) {          // safe renderer: builds DOM nodes, never inn
     String(text).split("```").forEach((part, i) => {
         if (i % 2) {
             const pre = document.createElement("pre"), code = document.createElement("code");
-            pre.className = "codeblock";
+            pre.className = "bg-gray-900 text-gray-100 rounded-xl p-3 my-2 overflow-x-auto text-xs";
             code.textContent = part.replace(/^[a-zA-Z0-9+#-]*\n/, ""); pre.appendChild(code); el.appendChild(pre);
         } else part.split(/(\*\*[^*]+\*\*|`[^`]+`)/).forEach(seg => {
             if (!seg) return;
             if (seg.length > 4 && seg.startsWith("**") && seg.endsWith("**")) { const b = document.createElement("b"); b.textContent = seg.slice(2, -2); el.appendChild(b); }
-            else if (seg.length > 2 && seg.startsWith("`") && seg.endsWith("`")) { const c = document.createElement("code"); c.className = "inline-code"; c.textContent = seg.slice(1, -1); el.appendChild(c); }
+            else if (seg.length > 2 && seg.startsWith("`") && seg.endsWith("`")) { const c = document.createElement("code"); c.className = "bg-gray-100 px-1 rounded"; c.textContent = seg.slice(1, -1); el.appendChild(c); }
             else el.appendChild(document.createTextNode(seg));
         });
     });
 }
 function add(role, text) {
     const d = document.createElement("div");
-    d.className = "bubble " +
-        (role === "user" ? "me" : "bot");
+    d.className = "max-w-[88%] px-4 py-2 rounded-2xl whitespace-pre-wrap break-words text-[15px] leading-relaxed " +
+        (role === "user" ? "ml-auto bg-violet-600 text-white rounded-br-md" : "mr-auto bg-white border shadow-sm rounded-bl-md");
     fill(d, text); $("chat").appendChild(d); $("chat").scrollTop = $("chat").scrollHeight; return d;
 }
 function draw() { $("chat").textContent = ""; add("assistant", GREETING); msgs.forEach(m => add(m.role, m.content)); }

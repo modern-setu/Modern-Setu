@@ -11,8 +11,8 @@ if (!window.supabase) {
 }
 const db = window.supabase.createClient(supabaseUrl, supabaseKey);
 
-const MSG_BASE = "formmsg ";
-const MSG_CLS = { ok: "ok", bad: "bad", info: "soft" };
+const MSG_BASE = "text-center text-sm mt-4 ";
+const MSG_CLS = { ok: "text-green-600", bad: "text-red-600", info: "text-gray-600" };
 function authSay(el, text, kind) {
     if (!el) return;
     el.textContent = text;

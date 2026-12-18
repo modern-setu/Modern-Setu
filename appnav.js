@@ -6,9 +6,9 @@
     const esc = t => String(t).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
     window.okAv = function (u) { return typeof supabaseUrl !== "undefined" && typeof u === "string" && u.indexOf(supabaseUrl + "/storage/v1/object/public/avatars/") === 0; };
     window.peopleHtml = function (rows) {
-        return '<ul class="stack s2">' + rows.map(function (p) {
-            const av = window.okAv(p.avatar_url) ? '<img src="' + esc(p.avatar_url) + '" alt="" class="cover">' : esc((p.full_name || "?").charAt(0).toUpperCase());
-            return '<li><a href="profile.html?u=' + encodeURIComponent(p.username) + '" class="person"><span class="avatar">' + av + '</span><span class="minw0"><b class="block truncate">' + esc(p.full_name || "Learner") + '</b><small class="muted">@' + esc(p.username) + (p.role === "teacher" ? " · Teacher" + (p.teacher_verified ? " ✓ Verified" : "") : "") + "</small></span></a></li>";
+        return '<ul class="space-y-2">' + rows.map(function (p) {
+            const av = window.okAv(p.avatar_url) ? '<img src="' + esc(p.avatar_url) + '" alt="" class="w-full h-full object-cover">' : esc((p.full_name || "?").charAt(0).toUpperCase());
+            return '<li><a href="profile.html?u=' + encodeURIComponent(p.username) + '" class="flex items-center gap-3 p-2 border rounded-xl hover:bg-violet-50"><span class="w-10 h-10 shrink-0 rounded-full bg-violet-100 text-violet-700 flex items-center justify-center font-bold overflow-hidden">' + av + '</span><span class="min-w-0"><b class="block truncate">' + esc(p.full_name || "Learner") + '</b><small class="text-gray-500">@' + esc(p.username) + (p.role === "teacher" ? " · Teacher" : "") + "</small></span></a></li>";
         }).join("") + "</ul>";
     };
     // ---- bottom bar styles (the theme itself is handled by darkmode.js) ----
@@ -31,15 +31,15 @@
     // ---- header: dark toggle + settings ----
     const h = document.querySelector("header");
     if (h) {
-        const box = document.createElement("div"); box.className = "navtools";
-        box.innerHTML = '<button type="button" id="dmBtn" class="roundbtn" aria-label="Toggle dark mode"></button>' +
-            '<button type="button" id="stBtn" class="pillbtn" aria-haspopup="true" aria-expanded="false">⚙️ Settings</button>' +
-            '<div id="stMenu" class="hidden menu">' +
-            '<a class="menu-item" href="profile.html">👤 My profile</a>' +
-            '<button type="button" id="dmBtn2" class="menu-item"></button>' +
-            '<a class="menu-item" href="contact.html">✉️ Help &amp; contact</a>' +
-            '<a class="menu-item" href="privacy.html">🔒 Privacy policy</a>' +
-            '<button type="button" id="lgBtn" class="menu-item danger">Log out</button></div>';
+        const box = document.createElement("div"); box.className = "relative flex items-center gap-2";
+        box.innerHTML = '<button type="button" id="dmBtn" class="w-10 h-10 rounded-full border bg-white" aria-label="Toggle dark mode"></button>' +
+            '<button type="button" id="stBtn" class="px-3 h-10 rounded-full border bg-white text-sm font-medium" aria-haspopup="true" aria-expanded="false">⚙️ Settings</button>' +
+            '<div id="stMenu" class="hidden absolute right-0 top-12 w-56 bg-white border rounded-2xl shadow-xl p-2 z-50 text-sm">' +
+            '<a class="block p-2 rounded-lg hover:bg-violet-50" href="profile.html">👤 My profile</a>' +
+            '<button type="button" id="dmBtn2" class="block w-full text-left p-2 rounded-lg hover:bg-violet-50"></button>' +
+            '<a class="block p-2 rounded-lg hover:bg-violet-50" href="contact.html">✉️ Help &amp; contact</a>' +
+            '<a class="block p-2 rounded-lg hover:bg-violet-50" href="privacy.html">🔒 Privacy policy</a>' +
+            '<button type="button" id="lgBtn" class="block w-full text-left p-2 rounded-lg hover:bg-red-50 text-red-600 font-semibold">Log out</button></div>';
         h.appendChild(box);
         const isDark = () => document.documentElement.classList.contains("dark");
         const label = () => { document.getElementById("dmBtn").textContent = isDark() ? "☀️" : "🌙"; document.getElementById("dmBtn2").textContent = isDark() ? "☀️ Light mode" : "🌙 Dark mode"; };
