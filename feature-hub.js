@@ -1,0 +1,29 @@
+/* Modern Setu feature shortcuts. Pins are saved on this device per account. */
+(function(){'use strict';
+const CATALOG=[
+{id:'ask',title:'Ask AI',desc:'Get step-by-step help with study doubts.',icon:'🤖',href:'ask.html',group:'Learn',tone:'violet'},
+{id:'notes',title:'Notes',desc:'Write, pin and search your learning notes.',icon:'📝',href:'notes.html',group:'Learn',tone:'blue'},
+{id:'tests',title:'Tests & Practice',desc:'Attempt timed tests and practise topics.',icon:'🧪',href:'tests.html',group:'Learn',tone:'green'},
+{id:'study',title:'Study Hub',desc:'Pomodoro timer, study analytics and planner.',icon:'⏱️',href:'study.html',group:'Study',tone:'indigo'},
+{id:'community',title:'Community',desc:'Share learning resources and discuss doubts.',icon:'🌐',href:'community.html',group:'Connect',tone:'sky'},
+{id:'channels',title:'Channels',desc:'Follow teachers and educational creators.',icon:'📺',href:'channels.html',group:'Connect',tone:'pink'},
+{id:'groups',title:'Study Groups',desc:'Create or join learner groups.',icon:'👥',href:'groups.html',group:'Connect',tone:'emerald'},
+{id:'chat',title:'Messages',desc:'Chat with learners and teachers.',icon:'💬',href:'chat.html',group:'Connect',tone:'cyan'},
+{id:'teachers',title:'Find Teachers',desc:'Discover mentors and educators.',icon:'🎓',href:'teachers.html',group:'Connect',tone:'purple'},
+{id:'goals',title:'Goals & Tasks',desc:'Track daily, weekly and long-term goals.',icon:'🎯',href:'dashboard.html#goalsSec',group:'Plan',tone:'orange'},
+{id:'profile',title:'My Profile',desc:'Manage your profile and share your learning journey.',icon:'👤',href:'profile.html',group:'Account',tone:'fuchsia'},
+{id:'verify',title:'Creator Verification',desc:'Apply for teacher or creator verification.',icon:'🏅',href:'verify.html',group:'Account',tone:'amber'}
+];
+const key=u=>'modernsetu:home-shortcuts:'+u;
+function userId(){try{return JSON.parse(localStorage.getItem('sb-awfgunaujjkmufawnoxo-auth-token')||'{}')?.user?.id||'local'}catch(e){return 'local'}}
+function get(){try{const a=JSON.parse(localStorage.getItem(key(userId()))||'[]');return Array.isArray(a)?a.filter(id=>CATALOG.some(x=>x.id===id)):[]}catch(e){return []}}
+function set(a){localStorage.setItem(key(userId()),JSON.stringify([...new Set(a)].filter(id=>CATALOG.some(x=>x.id===id))));}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const tone={violet:'from-violet-500 to-indigo-600',blue:'from-sky-500 to-blue-600',green:'from-emerald-500 to-teal-600',indigo:'from-indigo-600 to-blue-800',sky:'from-sky-500 to-cyan-600',pink:'from-pink-500 to-rose-600',emerald:'from-emerald-500 to-green-700',cyan:'from-cyan-500 to-sky-600',purple:'from-purple-500 to-violet-700',orange:'from-orange-500 to-amber-600',fuchsia:'from-fuchsia-500 to-purple-700',amber:'from-amber-500 to-orange-600'};
+function card(x,pinned,compact){const pin=compact?'':('<button type="button" data-pin="'+x.id+'" class="rounded-xl border px-3 py-2.5 text-sm font-semibold '+(pinned?'text-red-600 border-red-200':'text-violet-700 border-violet-200')+'">'+(pinned?'− Remove':'+ Add to Home')+'</button>');return '<article class="fh-card rounded-3xl p-4 sm:p-5 bg-white border border-violet-100 shadow-sm flex flex-col min-h-full"><div class="flex items-start justify-between gap-3"><span class="fh-icon w-12 h-12 rounded-2xl grid place-items-center text-2xl text-white bg-gradient-to-br '+tone[x.tone]+'">'+x.icon+'</span><span class="text-xs rounded-full bg-violet-50 text-violet-700 px-2 py-1">'+x.group+'</span></div><h3 class="font-bold text-lg mt-4">'+esc(x.title)+'</h3><p class="text-sm text-gray-500 mt-1 flex-1">'+esc(x.desc)+'</p><div class="flex items-center gap-2 mt-4"><a href="'+x.href+'" class="flex-1 text-center rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-semibold text-sm px-3 py-2.5">Open <span aria-hidden="true">→</span></a>'+pin+'</div></article>';}
+function bindPins(container){container.querySelectorAll('[data-pin]').forEach(b=>b.addEventListener('click',()=>{const id=b.dataset.pin,a=get();set(a.includes(id)?a.filter(x=>x!==id):[...a,id]);renderFeatures();}));}
+function renderFeatures(){const host=document.getElementById('featureGrid');if(!host)return;const selected=get(),q=(document.getElementById('featureSearch')?.value||'').trim().toLowerCase(),group=document.getElementById('featureFilter')?.value||'All';const list=CATALOG.filter(x=>(group==='All'||x.group===group)&&(!q||(x.title+' '+x.desc+' '+x.group).toLowerCase().includes(q)));host.innerHTML=list.map(x=>card(x,selected.includes(x.id),false)).join('')||'<p class="text-gray-500 col-span-full p-6 text-center">No features match your search.</p>';bindPins(host);const count=document.getElementById('pinCount');if(count)count.textContent=selected.length+' added to Home';}
+function renderHome(){const host=document.getElementById('homeShortcuts');if(!host)return;const selected=get(),items=selected.map(id=>CATALOG.find(x=>x.id===id)).filter(Boolean);if(items.length){host.innerHTML='<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">'+items.map(x=>card(x,true,true)).join('')+'</div>';}else{host.innerHTML='<div class="rounded-2xl border border-dashed border-violet-200 p-5 text-center"><div class="text-3xl">✨</div><p class="font-semibold mt-2">Make Home yours</p><p class="text-sm text-gray-500 mt-1">Add your favourite tools from Features. They will appear here.</p><a href="features.html" class="inline-block mt-3 rounded-xl bg-violet-600 text-white px-4 py-2 font-semibold">Explore Features</a></div>';}}
+window.ModernSetuFeatures={catalog:CATALOG,get,set,renderHome};
+document.addEventListener('DOMContentLoaded',()=>{renderHome();if(document.getElementById('featureGrid')){renderFeatures();document.getElementById('featureSearch')?.addEventListener('input',renderFeatures);document.getElementById('featureFilter')?.addEventListener('change',renderFeatures);}});
+})();

@@ -1,7 +1,7 @@
 // Bottom app bar + dark mode + settings menu + account box for logged-in pages
 (function () {
     const page = location.pathname.split("/").pop() || "index.html";
-    const GROUP = {"dashboard.html": "dashboard.html", "features.html": "features.html", "ask.html": "features.html", "notes.html": "features.html", "tests.html": "features.html", "teachers.html": "features.html", "community.html": "community.html", "channels.html": "community.html", "groups.html": "community.html", "verify.html": "profile.html", "chat.html": "chat.html", "profile.html": "profile.html"};
+    const GROUP = {"dashboard.html": "dashboard.html", "features.html": "features.html", "ask.html": "features.html", "notes.html": "features.html", "tests.html": "features.html", "study.html": "features.html", "teachers.html": "features.html", "community.html": "community.html", "channels.html": "community.html", "groups.html": "community.html", "verify.html": "profile.html", "chat.html": "chat.html", "profile.html": "profile.html"};
     // ---- real (SVG) icons: they take the colour of the text around them ----
     const PATHS = {
         home: '<path d="M3 11.5 12 4l9 7.5"/><path d="M5 10v10h5v-6h4v6h5V10"/>',
@@ -78,6 +78,8 @@
             '<a class="' + row + '" href="profile.html">' + ic("user", 18) + " My profile</a>" +
             '<button type="button" id="acBtn" class="' + row + '">' + ic("key", 18) + " Account &amp; password</button>" +
             '<button type="button" id="thBtn" class="' + row + '">' + ic("palette", 18) + " Theme</button>" +
+            '<button type="button" id="blBtn" class="' + row + '">' + ic("lock", 18) + " Blocked users</button>" +
+            '<button type="button" id="delAccountBtn" class="flex items-center gap-2 w-full text-left p-2 rounded-lg hover:bg-red-50 text-red-600">' + ic("out", 18) + " Delete my account</button>" +
             '<a class="' + row + '" href="contact.html">' + ic("mail", 18) + " Help &amp; contact</a>" +
             '<a class="' + row + '" href="privacy.html">' + ic("lock", 18) + " Privacy policy</a>" +
             '<button type="button" id="lgBtn" class="flex items-center gap-2 w-full text-left p-2 rounded-lg hover:bg-red-50 text-red-600 font-semibold">' + ic("out", 18) + " Log out</button></div>";
@@ -94,6 +96,14 @@
         btn.onclick = e => { e.stopPropagation(); const open = menu.classList.toggle("hidden") === false; btn.setAttribute("aria-expanded", open); };
         document.addEventListener("click", e => { if (!menu.contains(e.target)) { menu.classList.add("hidden"); btn.setAttribute("aria-expanded", "false"); } });
         g("lgBtn").onclick = async () => { try { localStorage.removeItem(AVKEY); } catch (e) {} try { await db.auth.signOut(); } catch (e) {} location.href = "index.html"; };
+
+        // ---- Privacy controls: blocked users + account deletion live only in Settings ----
+        const blockedKey = uid => "modernsetu:blocked-users:" + uid;
+        async function currentUser(){const r=await db.auth.getSession();return r.data.session&&r.data.session.user;}
+        g("blBtn").onclick=async()=>{menu.classList.add("hidden");btn.setAttribute("aria-expanded","false");let d=g("blockedDlg");if(!d){d=document.createElement("dialog");d.id="blockedDlg";d.style.cssText="border:0;border-radius:22px;padding:20px;width:min(92vw,480px);max-height:80vh;overflow:auto;background:white;color:#1f2937;box-shadow:0 20px 50px #0003";d.innerHTML='<h3 class="font-bold text-lg">Blocked users</h3><p class="text-sm text-gray-500 mt-1">People you block on this device. Unblock them here.</p><div id="blockedList" class="space-y-2 my-4"></div><button id="blockedClose" class="w-full p-3 border rounded-xl">Close</button>';document.body.appendChild(d);g("blockedClose").onclick=()=>d.close();}
+          const u=await currentUser();if(!u)return;let rows=[];try{rows=JSON.parse(localStorage.getItem(blockedKey(u.id))||"[]")}catch(e){}const host=g("blockedList");host.innerHTML=rows.length?rows.map(x=>'<div class="flex items-center gap-3 border rounded-xl p-3"><span class="min-w-0 flex-1"><b class="block truncate">'+String(x.name||"User").replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))+'</b><small class="text-gray-500">@'+String(x.username||"").replace(/[&<>"']/g,'')+'</small></span><button data-unblock="'+String(x.id).replace(/[^a-zA-Z0-9-]/g,'')+'" class="text-sm font-semibold text-violet-700">Unblock</button></div>').join(""):'<p class="text-sm text-gray-500 rounded-xl bg-gray-50 p-4">You have not blocked anyone.</p>';
+          host.querySelectorAll('[data-unblock]').forEach(b=>b.onclick=()=>{const next=rows.filter(x=>x.id!==b.dataset.unblock);localStorage.setItem(blockedKey(u.id),JSON.stringify(next));b.closest('div').remove();if(!next.length)host.innerHTML='<p class="text-sm text-gray-500 rounded-xl bg-gray-50 p-4">You have not blocked anyone.</p>';});d.showModal();};
+        g("delAccountBtn").onclick=async()=>{menu.classList.add("hidden");btn.setAttribute("aria-expanded","false");if(!confirm("Permanently delete your Modern Setu account and associated data? This cannot be undone."))return;if(!confirm("Final confirmation: delete this account now?"))return;const u=await currentUser();if(!u)return alert("Please sign in again.");try{const {error}=await db.rpc("delete_my_account");if(error)throw error;try{localStorage.removeItem(blockedKey(u.id));localStorage.removeItem("modernsetu:home-shortcuts:"+u.id);}catch(e){}await db.auth.signOut();location.href="index.html";}catch(e){alert("Account deletion could not be completed: "+(e.message||"Please contact support."));}};
 
         // ---- Account box: the email used to log in, level, change password ----
         const errText = (er, fb) => (typeof friendly === "function" ? friendly(er) : (er && er.message) || fb);

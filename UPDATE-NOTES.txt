@@ -1,0 +1,17 @@
+MODERN SETU UPDATE NOTES
+
+Changes in this build:
+- Direct-message conversation now uses the full available screen on mobile and desktop.
+- Message history scrolls independently; the composer stays at the bottom.
+- Mobile conversation hides the bottom app bar to avoid reducing the message area.
+- Safe-area spacing and dark-theme colors are supported in the chat view.
+- Mobile floating helper chat opens as a full-screen panel; desktop remains a compact popup.
+- Study timer now uses an absolute deadline so background-tab throttling does not make the countdown drift.
+- Study date calculations use the device's local calendar date rather than UTC date slicing.
+- Service worker cache bumped to setu-v24 to replace older cached pages/scripts.
+
+Important:
+- This is a static code review and syntax check, not a live deployment test.
+- Direct messaging and cloud Study Hub still depend on the existing Supabase schema, RLS policies and correct project configuration.
+- Study Hub cloud sync requires the private package's sql/05-study-hub.sql migration.
+- Shared live Pomodoro timers/presence inside Study Groups are not implemented in this build.

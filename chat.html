@@ -3,18 +3,41 @@
 <title>Chat | Modern Setu</title><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#29235c"><link rel="icon" type="image/png" href="logo.png">
 <link rel="stylesheet" href="app.css"><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://awfgunaujjkmufawnoxo.supabase.co" crossorigin>
 <script src="darkmode.js"></script>
+<style>
+html,body{min-height:100%;margin:0}body.chat-page{min-height:100dvh}
+.chat-header{max-width:1100px;margin:0 auto;padding:12px 18px;min-height:64px;box-sizing:border-box}
+.chat-main{width:min(1100px,100%);margin:0 auto;padding:12px 18px 100px;box-sizing:border-box}
+#listView{min-height:55vh}
+#threadView{display:flex;flex-direction:column;min-height:560px;height:calc(100dvh - 100px);max-height:900px;padding:0;overflow:hidden}
+#threadView.hidden{display:none}
+.thread-head{display:flex;align-items:center;gap:12px;flex:0 0 auto;padding:14px 18px;border-bottom:1px solid #e5e7eb;background:rgba(255,255,255,.96)}
+#msgs{flex:1 1 auto;min-height:0;height:auto;overflow-y:auto;overscroll-behavior:contain;padding:18px;scroll-behavior:smooth}
+#sendForm{flex:0 0 auto;padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));background:rgba(255,255,255,.98)}#msgIn{font-size:16px}
+body.chat-thread-mode{height:100dvh;min-height:0;overflow:hidden;padding-bottom:0!important;background:#f5f3ff}
+body.chat-thread-mode .chat-header{max-width:none;width:100%;min-height:62px;padding:8px 14px;background:#fff;border-bottom:1px solid #e5e7eb}
+body.chat-thread-mode .chat-main{width:100%;max-width:none;height:calc(100dvh - 62px);padding:0}
+body.chat-thread-mode #threadView{height:100%;min-height:0;max-height:none;border-radius:0;box-shadow:none;border:0;background:#fff}
+body.chat-thread-mode .thread-head{padding:12px max(16px,env(safe-area-inset-left,0px))}
+body.chat-thread-mode #msgs{padding:16px max(16px,env(safe-area-inset-left,0px))}
+body.chat-thread-mode #sendForm{padding-left:max(14px,env(safe-area-inset-left,0px));padding-right:max(14px,env(safe-area-inset-right,0px))}
+body.chat-thread-mode #appnav{display:none}
+html.dark body.chat-page{background:#100e24;color:#f3f0ff}
+html.dark body.chat-thread-mode .chat-header,html.dark body.chat-thread-mode #threadView,html.dark body.chat-thread-mode .thread-head,html.dark body.chat-thread-mode #sendForm{background:#17142f;color:#f3f0ff;border-color:#37315f}
+html.dark #listView{background:#1c1940;color:#f3f0ff}html.dark #msgs .bg-gray-100{background:#302b50;color:#f3f0ff}html.dark #msgIn{background:#211d3e;color:#f3f0ff;border-color:#514a78}
+@media(max-width:640px){.chat-header{padding:8px 12px;min-height:58px}.chat-main{padding:8px 10px 90px}#threadView{height:calc(100dvh - 58px);min-height:0}body.chat-thread-mode .chat-header{min-height:58px}body.chat-thread-mode .chat-main{height:calc(100dvh - 58px)}#msgs{padding:12px}}
+</style>
 </head>
-<body class="min-h-screen bg-gradient-to-br from-violet-100 via-white to-indigo-100 text-gray-800">
-<header class="max-w-3xl mx-auto flex items-center justify-between p-4"><a href="dashboard.html" class="flex items-center gap-2 font-bold text-violet-700 text-xl"><img src="logo.png" alt="" class="w-9 h-9"> Modern Setu</a><span class="font-semibold">Chat</span></header>
-<main class="max-w-3xl mx-auto p-4">
+<body class="chat-page min-h-screen bg-gradient-to-br from-violet-100 via-white to-indigo-100 text-gray-800">
+<header class="chat-header flex items-center justify-between gap-3"><a href="dashboard.html" class="flex items-center gap-2 font-bold text-violet-700 text-xl shrink-0"><img src="logo.png" alt="" class="w-9 h-9"> Modern Setu</a><span class="font-semibold">Messages</span></header>
+<main class="chat-main">
   <section id="listView" class="bg-white rounded-3xl shadow-xl p-5">
     <h2 class="font-bold mb-1">Your chats</h2><p class="text-sm text-gray-500 mb-3">To start a new chat, open someone's public profile and tap Message.</p>
     <div id="chatList" class="space-y-2"></div>
   </section>
-  <section id="threadView" class="hidden bg-white rounded-3xl shadow-xl p-4">
-    <div class="flex items-center gap-3 pb-3 border-b"><a href="chat.html" class="text-violet-700 font-semibold">←</a><a id="tHead" class="flex items-center gap-3 min-w-0"></a></div>
-    <div id="msgs" class="h-[55vh] overflow-y-auto py-3 space-y-2"></div>
-    <form id="sendForm" class="flex gap-2 pt-3 border-t"><input id="msgIn" maxlength="1000" autocomplete="off" class="flex-1 min-w-0 p-3 border rounded-xl outline-none focus:ring-2 focus:ring-violet-500" placeholder="Type a message"><button class="bg-violet-600 text-white px-5 rounded-xl font-semibold">Send</button></form>
+  <section id="threadView" class="hidden bg-white rounded-3xl shadow-xl">
+    <div class="thread-head"><a href="chat.html" class="text-violet-700 font-semibold text-2xl px-1" aria-label="Back to chats">←</a><a id="tHead" class="flex items-center gap-3 min-w-0 flex-1"></a><span class="text-xs text-gray-500 hidden sm:block">Private conversation</span></div>
+    <div id="msgs" class="space-y-3" role="log" aria-live="polite" aria-relevant="additions"></div>
+    <form id="sendForm" class="flex gap-2 border-t"><input id="msgIn" maxlength="1000" autocomplete="off" class="flex-1 min-w-0 p-3 border rounded-xl outline-none focus:ring-2 focus:ring-violet-500" placeholder="Write a message…" aria-label="Write a message"><button type="submit" class="bg-violet-600 hover:bg-violet-700 text-white px-5 rounded-xl font-semibold">Send</button></form>
   </section>
   <p id="msg" class="text-center text-sm text-red-600 mt-3" aria-live="polite"></p>
 </main>
@@ -25,6 +48,9 @@ const $ = id => document.getElementById(id), esc = t => String(t).replace(/[&<>"
 const WITH = new URLSearchParams(location.search).get("u");
 let me, other = null, contacts = new Map(), timer, sending = false;
 const say = t => $("msg").textContent = t;
+const blockedKey=()=>"modernsetu:blocked-users:"+(me||"guest");
+function blockedRows(){try{return JSON.parse(localStorage.getItem(blockedKey())||"[]")}catch(e){return []}}
+function isBlocked(id){return blockedRows().some(x=>x.id===id)}
 const okAv = u => typeof u === "string" && u.indexOf(supabaseUrl + "/storage/v1/object/public/avatars/") === 0;
 const face = p => `<span class="w-10 h-10 shrink-0 rounded-full bg-violet-100 text-violet-700 flex items-center justify-center font-bold overflow-hidden">${okAv(p.avatar_url) ? `<img src="${esc(p.avatar_url)}" alt="" class="w-full h-full object-cover">` : esc((p.full_name || "?").charAt(0).toUpperCase())}</span>`;
 const hm = d => new Date(d).toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"});
@@ -35,7 +61,9 @@ async function showList() {
     await loadContacts();
     const { data, error } = await db.rpc("chat_threads");
     if (error) { $("chatList").innerHTML = '<p class="text-sm text-red-600">Error: ' + esc(error.message) + '</p>'; return; }
-    $("chatList").innerHTML = data.length ? data.map(t => {
+    const blockedIds = new Set(blockedRows().map(x => x.id));
+    const threads = (Array.isArray(data) ? data : []).filter(t => !blockedIds.has(t.other_id));
+    $("chatList").innerHTML = threads.length ? threads.map(t => {
       const p = contacts.get(t.other_id) || {username: "", full_name: "User"};
       return `<a href="chat.html?u=${encodeURIComponent(p.username)}" class="flex items-center gap-3 p-3 border rounded-xl hover:bg-violet-50">${face(p)}<span class="flex-1 min-w-0"><b class="block truncate">${esc(p.full_name || "User")}</b><small class="block truncate text-gray-500">${t.last_sender === me ? (t.last_read_at ? "✓✓ " : "✓ ") + "You: " : ""}${esc(t.last_body)}</small></span>${t.unread > 0 ? `<span class="bg-red-500 text-white text-xs rounded-full px-2 py-0.5">${t.unread}</span>` : ""}</a>`;
     }).join("") : '<p class="text-sm text-gray-500">No chats yet. Find someone from Teachers or the search bar on Home.</p>';
@@ -59,18 +87,29 @@ async function openThread() {
     other = [...contacts.values()].find(p => p.username.toLowerCase() === WITH.toLowerCase());
     if (!other) { const { data } = await db.from("profiles").select("id, username, full_name, avatar_url, role").eq("username", WITH.toLowerCase()).maybeSingle(); other = data; }
     if (!other || other.id === me) { $("listView").classList.remove("hidden"); say("This user was not found, or their profile is private."); return showList(); }
+    if(isBlocked(other.id)){other=null;$("listView").classList.remove("hidden");$("threadView").classList.add("hidden");say("This user is in your blocked list. Manage blocked users in Settings.");return showList();}
     $("listView").classList.add("hidden"); $("threadView").classList.remove("hidden");
+    document.body.classList.add("chat-thread-mode");
+    clearInterval(timer);
     $("tHead").href = "profile.html?u=" + encodeURIComponent(other.username);
     $("tHead").innerHTML = face(other) + `<span class="min-w-0"><b class="block truncate">${esc(other.full_name || "User")}</b><small class="text-gray-500">@${esc(other.username)}</small></span>`;
     await loadThread(true); timer = setInterval(() => loadThread(false), 5000);
 }
 $("sendForm").addEventListener("submit", async e => {
     e.preventDefault(); const body = $("msgIn").value.trim(); if (!body || sending) return;
-    sending = true; const { error } = await db.from("messages").insert({receiver: other.id, body}); sending = false;
-    if (error) return say(error.message.includes("row-level") ? "You can only message people with a public profile." : error.message);
+    if (!other) return say("Open a conversation before sending a message.");
+    if(isBlocked(other.id)) return say("This user is blocked. Unblock them in Settings to message again.");
+    sending = true; $("sendForm").querySelector("button").disabled = true;
+    let result;
+    try { result = await db.from("messages").insert({receiver: other.id, body}); }
+    catch (err) { result = {error: err}; }
+    sending = false; $("sendForm").querySelector("button").disabled = false;
+    const error = result.error;
+    if (error) return say(error.message && error.message.toLowerCase().includes("row-level") ? "You can only message people with a public profile." : (error.message || "Message could not be sent. Please try again."));
     say(""); $("msgIn").value = ""; loadThread(true);
 });
-document.addEventListener("visibilitychange", () => { if (!other) return; clearInterval(timer); if (!document.hidden) { loadThread(false); timer = setInterval(() => loadThread(false), 5000); } });
+document.addEventListener("visibilitychange", () => { if (!other) return; clearInterval(timer); if (!document.hidden) { loadThread(false); timer = setInterval(() => loadThread(false), 7000); } });
+window.addEventListener("pagehide", () => clearInterval(timer));
 (async () => {
     const { data } = await db.auth.getSession(); if (!data.session) { location.href = "login.html"; return; }
     me = data.session.user.id;

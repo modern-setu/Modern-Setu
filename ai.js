@@ -54,6 +54,7 @@
         'html.dark #aiMsgs a.go{color:#c4b5fd}',
         'html.dark #aiForm{border-top-color:#322e5e}',
         'html.dark #aiIn{background:#12102a;color:#f1eefc;border-color:#3a3566}',
+        '@media(max-width:600px){#aiWidget{right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px))}#aiPanel{position:fixed;inset:10px;width:auto;max-height:none;height:calc(100dvh - 20px);border-radius:18px;z-index:81}#aiPanel.open{display:flex}#aiMsgs{min-height:0}#aiFab{width:52px;height:52px}}',
         '@media (prefers-reduced-motion:no-preference){#aiPanel.open{animation:aiPop .18s ease-out}@keyframes aiPop{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}}'
     ].join("\n");
     var st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
