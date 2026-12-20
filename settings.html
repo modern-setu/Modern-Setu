@@ -35,6 +35,9 @@
   <div class="s-card">
     <button class="s-row" id="rowGoal" type="button"><span class="s-ic t-orange">🎯</span><span class="s-t"><b>Daily study goal</b><small id="goalSub">Minutes you want to study each day</small></span><span class="s-go">›</span></button>
     <div class="s-row"><span class="s-ic t-blue">🔔</span><span class="s-t"><b>Timer sound</b><small>Play a sound when a focus session ends</small></span><button type="button" id="swSound" class="s-switch" role="switch" aria-checked="true" aria-label="Timer sound"></button></div>
+    <div class="s-row"><span class="s-ic t-green">📡</span><span class="s-t"><b>Show me in Study Live</b><small>Let others see when you are studying and your rank</small></span><button type="button" id="swLive" class="s-switch" role="switch" aria-checked="true" aria-label="Show me in Study Live"></button></div>
+    <button class="s-row" id="rowXp" type="button"><span class="s-ic t-orange">⭐</span><span class="s-t"><b>My XP and level</b><small id="xpSub">See how to earn XP</small></span><span class="s-go">›</span></button>
+    <a class="s-row" href="shared.html"><span class="s-ic t-pink">📎</span><span class="s-t"><b>Shared with me</b><small>Notes, decks and tests friends sent you</small></span><span class="s-go">›</span></a>
     <a class="s-row" href="features.html"><span class="s-ic t-cyan">⚡</span><span class="s-t"><b>Home quick tools</b><small>Choose which tools show on Home</small></span><span class="s-go">›</span></a>
   </div>
 
@@ -56,13 +59,13 @@
 
   <div class="s-card" style="margin-top:20px">
     <button class="s-row danger" id="rowLogout" type="button"><span class="s-ic t-red">↪️</span><span class="s-t"><b>Log out</b></span></button>
-    <button class="s-row danger" id="rowDelete" type="button"><span class="s-ic t-red">🗑️</span><span class="s-t"><b>Delete my account</b><small>Permanently removes your account and data</small></span></button>
+<button class="s-row" id="rowAdvanced" type="button"><span class="s-ic t-slate">⚙️</span><span class="s-t"><b>Advanced</b><small>Rarely needed account options</small></span><span class="s-go">›</span></button>
   </div>
   <p class="text-center text-xs text-gray-500 mt-6">Modern Setu · version 2.0</p>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="auth.js"></script>
-<script src="store.js"></script>
+<script src="store.js"></script><script src="xp.js"></script>
 <script>
 const $ = id => document.getElementById(id), esc = t => String(t == null ? "" : t).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let me = null, prof = null, installEvt = null;
@@ -164,7 +167,7 @@ $("rowLogout").onclick = async () => {
     if (!(await SetuUI.confirm("Log out?", "You can log back in any time with your email and password.", { ok: "Log out" }))) return;
     try { localStorage.removeItem("setu-nav-av"); } catch (e) {} try { await db.auth.signOut(); } catch (e) {} location.href = "index.html";
 };
-$("rowDelete").onclick = async () => {
+async function deleteAccount() {
     if (!(await SetuUI.confirm("Delete your account?", "Your account, notes, goals and other data will be permanently deleted. This cannot be undone.", { ok: "Continue", danger: true }))) return;
     const word = await SetuUI.prompt("Type DELETE to confirm", { text: "This is the final step.", placeholder: "DELETE", ok: "Delete forever", max: 10 });
     if (word === null) return; if (word.trim().toUpperCase() !== "DELETE") return SetuUI.toast("You did not type DELETE. Nothing was deleted.", "bad");
@@ -173,8 +176,27 @@ $("rowDelete").onclick = async () => {
         Object.keys(localStorage).filter(k => /^(setu-|modernsetu:)/.test(k)).forEach(k => localStorage.removeItem(k));
         await db.auth.signOut(); location.href = "index.html";
     } catch (e) { SetuUI.toast("Account deletion could not be completed: " + (e.message || "please contact support."), "bad"); }
+}
+// Delete account is intentionally two taps deep, inside Advanced.
+$("rowAdvanced").onclick = () => {
+    const s = SetuUI.sheet('<h3>Advanced</h3><p class="sub">Options most people never need.</p><div class="s-card"><button type="button" class="s-row danger" id="advDel"><span class="s-ic t-red">🗑️</span><span class="s-t"><b>Delete my account</b><small>Permanently removes your account and data</small></span><span class="s-go">›</span></button></div><div class="acts"><button type="button" id="advX">Close</button></div>', { label: "Advanced" });
+    s.el.querySelector("#advX").onclick = () => s.close();
+    s.el.querySelector("#advDel").onclick = () => { s.close(); deleteAccount(); };
 };
-init();
+/* ---- Study Live visibility + XP ---- */
+$("swLive").onclick = async () => {
+    const on = $("swLive").getAttribute("aria-checked") !== "true"; setSw($("swLive"), on);
+    const { error } = await db.from("study_prefs").upsert({ user_id: me.id, visible: on }, { onConflict: "user_id" });
+    if (error) { setSw($("swLive"), !on); return SetuUI.toast("Study Live is not switched on yet.", "bad"); }
+    SetuUI.toast(on ? "Others can see you in Study Live" : "You are hidden from Study Live", "ok");
+};
+let myXP = null;
+$("rowXp").onclick = () => SetuXP.guide(myXP);
+async function loadLive() {
+    try { const r = await db.from("study_prefs").select("visible").eq("user_id", me.id).maybeSingle(); if (r.data) setSw($("swLive"), r.data.visible !== false); } catch (e) {}
+    const o = await SetuXP.sync(); if (o) { myXP = o; $("xpSub").textContent = "Level " + o.level + " · " + o.xp + " XP"; }
+}
+init().then(loadLive);
 </script>
 <script src="appnav.js"></script>
 </body></html>

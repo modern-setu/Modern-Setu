@@ -34,7 +34,7 @@
   <p id="msg" class="text-center text-xs text-gray-500"></p>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="auth.js"></script><script src="store.js"></script>
+<script src="auth.js"></script><script src="store.js"></script><script src="share.js"></script>
 <script>
 const $ = id => document.getElementById(id), esc = t => String(t == null ? "" : t).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const INT = [0, 1, 3, 7, 14, 30], MAXD = 50, MAXC = 1000;
@@ -90,7 +90,8 @@ $("cardList").onclick = async e => {
     s.el.querySelector("#es").onclick = () => { const a = s.el.querySelector("#eq").value.trim(), b = s.el.querySelector("#ea").value.trim(); if (!a || !b) return SetuUI.toast("Both sides are needed.", "bad"); c.q = a; c.a = b; save(); drawDeck(); s.close(); }; }
 };
 $("dMenu").onclick = () => {
-  const s = SetuUI.sheet('<h3>' + esc(cur.name) + '</h3><div class="s-card" style="margin-top:10px"><button type="button" class="s-row" id="mRen"><span class="s-ic t-blue">✏️</span><span class="s-t"><b>Rename deck</b></span></button><button type="button" class="s-row" id="mRes"><span class="s-ic t-orange">↺</span><span class="s-t"><b>Reset progress</b><small>All cards become new again</small></span></button><button type="button" class="s-row danger" id="mDel"><span class="s-ic t-red">🗑️</span><span class="s-t"><b>Delete deck</b></span></button></div>', { label: "Deck options" });
+  const s = SetuUI.sheet('<h3>' + esc(cur.name) + '</h3><div class="s-card" style="margin-top:10px"><button type="button" class="s-row" id="mShare"><span class="s-ic t-violet">📤</span><span class="s-t"><b>Share privately</b><small>Send this deck to one person</small></span></button><button type="button" class="s-row" id="mRen"><span class="s-ic t-blue">✏️</span><span class="s-t"><b>Rename deck</b></span></button><button type="button" class="s-row" id="mRes"><span class="s-ic t-orange">↺</span><span class="s-t"><b>Reset progress</b><small>All cards become new again</small></span></button><button type="button" class="s-row danger" id="mDel"><span class="s-ic t-red">🗑️</span><span class="s-t"><b>Delete deck</b></span></button></div>', { label: "Deck options" });
+  s.el.querySelector("#mShare").onclick = () => { s.close(); if (!cur.cards.length) return SetuUI.toast("Add some cards first.", "bad"); SetuShare.open({kind: "deck", title: cur.name, payload: {name: cur.name, cards: cur.cards.map(c => ({q: c.q, a: c.a}))}}); };
   s.el.querySelector("#mRen").onclick = async () => { s.close(); const n = await SetuUI.prompt("Rename deck", { value: cur.name, ok: "Save", max: 60, min: 2 }); if (n) { cur.name = n; save(); drawDeck(); } };
   s.el.querySelector("#mRes").onclick = () => { cur.cards.forEach(c => { c.box = 0; c.due = today(); }); save(); drawDeck(); s.close(); SetuUI.toast("Progress reset", "ok"); };
   s.el.querySelector("#mDel").onclick = async () => { s.close(); if (!(await SetuUI.confirm("Delete this deck?", "All " + cur.cards.length + " cards in it will be deleted.", { ok: "Delete", danger: true }))) return; data.decks = data.decks.filter(d => d !== cur); save(); drawDecks(); view("Decks"); SetuUI.toast("Deck deleted", "ok"); };

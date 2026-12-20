@@ -8,6 +8,8 @@
         { id: 'tests', title: 'Tests & Practice', desc: 'Timed tests with scores and answer review.', icon: '🧪', href: 'tests.html', group: 'Learn', tone: 't-green' },
         { id: 'flashcards', title: 'Flashcards', desc: 'Make cards and remember faster with smart review.', icon: '🃏', href: 'flashcards.html', group: 'Study', tone: 't-pink' },
         { id: 'study', title: 'Study Hub', desc: 'Focus timer, daily goal, streak and planner.', icon: '⏱️', href: 'study.html', group: 'Study', tone: 't-indigo' },
+        { id: 'live', title: 'Study Live', desc: 'See who is studying now and the weekly leaderboard.', icon: '📡', href: 'study.html#live', group: 'Study', tone: 't-green' },
+        { id: 'shared', title: 'Shared with me', desc: 'Notes, decks and tests friends sent only to you.', icon: '📎', href: 'shared.html', group: 'Social', tone: 't-pink' },
         { id: 'goals', title: 'Goals & Tasks', desc: 'Daily, weekly and lifetime goals with history.', icon: '🎯', href: 'dashboard.html#goalsSec', group: 'Plan', tone: 't-orange' },
         { id: 'community', title: 'Community', desc: 'Watch lessons, read notes and ask doubts.', icon: '🌐', href: 'community.html', group: 'Social', tone: 't-cyan' },
         { id: 'channels', title: 'Channels', desc: 'Follow teachers and see all their lessons.', icon: '📺', href: 'channels.html', group: 'Social', tone: 't-red' },

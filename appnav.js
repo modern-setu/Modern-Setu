@@ -19,11 +19,12 @@
     window.setuIcon = ic;
     const esc = t => String(t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
     const BADGE = '<span title="Verified account" aria-label="Verified" style="display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;background:#6d28d9;color:#fff;font-size:11px;font-weight:700;line-height:1;vertical-align:middle;margin-left:3px">✓</span>';
+    function vtick(p) { if (!p.teacher_verified) return ""; const stu = !p.role || p.role === "student", t = stu ? "Verified student" : "Verified account"; return BADGE.replace('title="Verified account" aria-label="Verified"', 'title="' + t + '" aria-label="' + t + '"').replace("#6d28d9", stu ? "#16a34a" : "#6d28d9"); }
     window.okAv = function (u) { return typeof supabaseUrl !== "undefined" && typeof u === "string" && u.indexOf(supabaseUrl + "/storage/v1/object/public/avatars/") === 0; };
     window.peopleHtml = function (rows) {
         return '<ul class="space-y-2">' + rows.map(function (p) {
             const av = window.okAv(p.avatar_url) ? '<img src="' + esc(p.avatar_url) + '" alt="" class="w-full h-full object-cover">' : esc((p.full_name || "?").charAt(0).toUpperCase());
-            return '<li><a href="profile.html?u=' + encodeURIComponent(p.username) + '" class="flex items-center gap-3 p-2 border rounded-xl hover:bg-violet-50"><span class="w-10 h-10 shrink-0 rounded-full bg-violet-100 text-violet-700 flex items-center justify-center font-bold overflow-hidden">' + av + '</span><span class="min-w-0"><b class="block truncate">' + esc(p.full_name || "Learner") + (p.teacher_verified && p.role && p.role !== "student" ? BADGE : "") + '</b><small class="text-gray-500">@' + esc(p.username) + (p.role && p.role !== "student" ? " · " + ({ teacher: "Teacher", creator: "Creator", institute: "Institute", mentor: "Mentor" }[p.role] || "") : "") + "</small></span></a></li>";
+            return '<li><a href="profile.html?u=' + encodeURIComponent(p.username) + '" class="flex items-center gap-3 p-2 border rounded-xl hover:bg-violet-50"><span class="w-10 h-10 shrink-0 rounded-full bg-violet-100 text-violet-700 flex items-center justify-center font-bold overflow-hidden">' + av + '</span><span class="min-w-0"><b class="block truncate">' + esc(p.full_name || "Learner") + vtick(p) + '</b><small class="text-gray-500">@' + esc(p.username) + (p.role && p.role !== "student" ? " · " + ({ teacher: "Teacher", creator: "Creator", institute: "Institute", mentor: "Mentor" }[p.role] || "") : "") + "</small></span></a></li>";
         }).join("") + "</ul>";
     };
 

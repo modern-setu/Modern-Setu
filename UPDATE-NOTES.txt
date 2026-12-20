@@ -27,3 +27,12 @@ UPDATE 2
 UPDATE 3
 - Home order: Search, Quick tools, Good morning/afternoon card, Goals, Focus + Exam tiles, Getting started, Ask AI.
 - Profile: Level on top (needs sql/04-profile-level.sql), Posts / Followers / Following on one line, blue verified tick after the username.
+
+UPDATE 4
+- XP + levels (needs private sql/07): XP bar on Home, level on profile, rules sheet.
+- Study Live in Study Hub: who is studying now + leaderboard (Following / Everyone, Day / Week / Month), hide-yourself switch.
+- Private sharing: Share a note, flashcard deck or test with ONE person. Inbox: shared.html (Chat > Shared). Save a copy / Unshare.
+- Verification: students can verify (green tick), verified people can re-verify. Students still cannot post public videos/notes/courses.
+- Delete account moved inside Settings > Advanced.
+- Chat: emoji picker, share cards, "Studying now" under a friend's name, long-press to copy.
+- Search by name or @username (Home, Chat, Share). Search results now show the verified tick.

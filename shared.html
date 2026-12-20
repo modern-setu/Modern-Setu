@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Shared with me | Modern Setu</title><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#29235c"><link rel="icon" type="image/png" href="logo.png">
+<link rel="stylesheet" href="app.css"><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://awfgunaujjkmufawnoxo.supabase.co" crossorigin>
+<script src="darkmode.js"></script><script src="ui.js"></script>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-violet-100 via-white to-indigo-100 text-gray-800">
+<header class="max-w-3xl mx-auto flex items-center justify-between p-4"><a href="dashboard.html" class="flex items-center gap-2 font-bold text-violet-700 text-xl"><img src="logo.png" alt="" class="w-9 h-9"> Modern Setu</a><span class="font-semibold">Shared</span></header>
+<main class="max-w-3xl mx-auto p-4 space-y-3">
+  <div><h1 class="text-xl font-bold">Shared privately</h1><p class="text-sm text-gray-500">Notes, flashcards and tests that friends sent only to you. Nobody else can see them.</p></div>
+  <div class="s-scroll"><button type="button" class="s-chip on" data-t="in">📥 Received</button><button type="button" class="s-chip" data-t="out">📤 Sent by me</button></div>
+  <div id="list" class="s-card"></div>
+  <p class="text-xs text-gray-500 text-center">To share something, open a note, a flashcard deck or one of your tests and tap <b>Share</b>.</p>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="auth.js"></script><script src="store.js"></script>
+<script>
+const $ = id => document.getElementById(id), esc = t => String(t == null ? "" : t).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ICON = {note: "📝", deck: "🃏", test: "🧪"}, NAME = {note: "Note", deck: "Flashcard deck", test: "Test"}, TONE = {note: "t-blue", deck: "t-pink", test: "t-green"};
+let me, tab = "in", rows = [], people = new Map();
+const ago = d => { const s = (Date.now() - new Date(d)) / 1000; return s < 60 ? "just now" : s < 3600 ? Math.floor(s / 60) + " min ago" : s < 86400 ? Math.floor(s / 3600) + " h ago" : new Date(d).toLocaleDateString([], {day: "numeric", month: "short"}); };
+async function load() {
+    $("list").innerHTML = '<p class="p-6 text-center text-sm text-gray-500">Loading…</p>';
+    const { data, error } = await db.from("shared_items").select("id,sender_id,recipient_id,kind,title,created_at,seen_at").order("created_at", {ascending: false}).limit(100);
+    if (error) { $("list").innerHTML = '<p class="p-6 text-center text-sm text-gray-500">Sharing is not switched on yet. Ask the app owner to finish the setup.</p>'; return; }
+    rows = data || [];
+    const ids = [...new Set(rows.map(r => r.sender_id === me ? r.recipient_id : r.sender_id))];
+    if (ids.length) { const p = await db.from("profiles").select("id,username,full_name").in("id", ids); (p.data || []).forEach(x => people.set(x.id, x)); }
+    draw();
+}
+function draw() {
+    const mine = r => tab === "in" ? r.recipient_id === me : r.sender_id === me, list = rows.filter(mine);
+    document.querySelectorAll("[data-t]").forEach(b => b.classList.toggle("on", b.dataset.t === tab));
+    $("list").innerHTML = list.length ? list.map(r => { const p = people.get(tab === "in" ? r.sender_id : r.recipient_id) || {};
+        return `<button type="button" class="s-row" data-id="${esc(r.id)}"><span class="s-ic ${TONE[r.kind]}">${ICON[r.kind]}</span><span class="s-t"><b>${esc(r.title)}</b><small>${NAME[r.kind]} · ${tab === "in" ? "from" : "to"} ${p.username ? "@" + esc(p.username) : "someone"} · ${ago(r.created_at)}</small></span>${tab === "in" && !r.seen_at ? '<span class="s-chip on">New</span>' : '<span class="s-go">›</span>'}</button>`; }).join("")
+        : `<div class="p-8 text-center"><div style="font-size:44px">${tab === "in" ? "📥" : "📤"}</div><b class="block mt-2">${tab === "in" ? "Nothing received yet" : "You have not shared anything"}</b><p class="text-sm text-gray-500 mt-1">${tab === "in" ? "When a friend shares a note or deck with you, it appears here." : "Open a note, deck or test and tap Share."}</p></div>`;
+}
+document.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { tab = b.dataset.t; draw(); });
+$("list").onclick = async e => {
+    const b = e.target.closest("[data-id]"); if (!b) return;
+    const r = rows.find(x => x.id === b.dataset.id); if (!r) return;
+    const { data, error } = await db.from("shared_items").select("payload").eq("id", r.id).maybeSingle();
+    if (error || !data) return SetuUI.toast("Could not open this item.", "bad");
+    if (r.recipient_id === me && !r.seen_at) { r.seen_at = new Date().toISOString(); db.from("shared_items").update({seen_at: r.seen_at}).eq("id", r.id).then(() => {}); draw(); }
+    view(r, data.payload || {});
+};
+function preview(r, p) {
+    if (r.kind === "note") return `<div style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:40vh;overflow:auto;padding:12px;border:1px solid var(--c-line);border-radius:14px">${esc(p.body || "")}</div>`;
+    if (r.kind === "deck") { const c = p.cards || []; return `<p class="sub">${c.length} cards</p><div class="s-card" style="max-height:40vh;overflow:auto">${c.slice(0, 50).map(x => `<div class="s-row" style="min-height:0"><span class="s-t"><b style="white-space:pre-wrap">${esc(x.q)}</b><small style="white-space:pre-wrap">${esc(x.a)}</small></span></div>`).join("")}</div>`; }
+    const q = p.questions || []; return `<p class="sub">${q.length} questions · ${+p.minutes || 10} minutes</p>`;
+}
+function view(r, p) {
+    const mineIn = r.recipient_id === me, who = people.get(mineIn ? r.sender_id : r.recipient_id) || {};
+    const s = SetuUI.sheet(`<h3>${ICON[r.kind]} ${esc(r.title)}</h3><p class="sub">${NAME[r.kind]} ${mineIn ? "from" : "sent to"} ${who.username ? "@" + esc(who.username) : "someone"}</p>${preview(r, p)}<div class="acts">${mineIn ? '<button type="button" class="pri" id="sv">Save a copy</button>' : ""}<button type="button" id="dl" style="color:#dc2626">${mineIn ? "Delete" : "Unshare"}</button></div>`, {label: r.title});
+    const sv = s.el.querySelector("#sv");
+    if (sv) sv.onclick = async () => { sv.disabled = true; const ok = await save(r, p); if (ok) { s.close(); SetuUI.toast(r.kind === "note" ? "Saved to your Notes ✓" : r.kind === "deck" ? "Saved to your Flashcards ✓" : "Saved to your Tests ✓", "ok"); } else sv.disabled = false; };
+    s.el.querySelector("#dl").onclick = async () => { if (!(await SetuUI.confirm(mineIn ? "Delete this item?" : "Unshare this item?", mineIn ? "It will be removed from your inbox." : "The other person will no longer see it.", {ok: mineIn ? "Delete" : "Unshare", danger: true}))) return; const { error } = await db.from("shared_items").delete().eq("id", r.id); if (error) return SetuUI.toast("Could not delete.", "bad"); rows = rows.filter(x => x.id !== r.id); s.close(); draw(); };
+}
+async function save(r, p) {
+    try {
+        if (r.kind === "note") { const { error } = await db.from("notes").insert({title: String(p.title || r.title).slice(0, 120), subject: p.subject || null, body: p.body || "", pinned: false, color: p.color || ""}); if (error) throw error; }
+        else if (r.kind === "deck") { const f = (await SetuStore.get("flashcards", null)) || {decks: []}; f.decks.unshift({id: (crypto.randomUUID ? crypto.randomUUID() : String(Date.now())), name: String(p.name || r.title).slice(0, 60), cards: (p.cards || []).slice(0, 1000).map(c => ({id: (crypto.randomUUID ? crypto.randomUUID() : String(Math.random())), q: String(c.q).slice(0, 300), a: String(c.a).slice(0, 600), box: 0, due: new Date().toISOString().slice(0, 10)}))}); await SetuStore.set("flashcards", f); }
+        else { const { error } = await db.from("tests").insert({title: String(p.title || r.title).slice(0, 120), minutes: Math.min(300, Math.max(1, +p.minutes || 10)), questions: p.questions || [], answer_key: p.answer_key || [], is_public: false}); if (error) throw error; }
+        return true;
+    } catch (e) { SetuUI.toast("Could not save a copy. Please try again.", "bad"); return false; }
+}
+(async () => { const { data } = await db.auth.getSession(); if (!data.session) { location.href = "login.html"; return; } me = data.session.user.id; load(); })();
+</script>
+<script src="appnav.js"></script>
+</body></html>

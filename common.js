@@ -21,10 +21,15 @@ function face(p) {
     return '<span class="w-10 h-10 shrink-0 rounded-full bg-violet-100 text-violet-700 flex items-center justify-center font-bold overflow-hidden">' +
         (avOk(p.avatar_url) ? '<img src="' + esc(p.avatar_url) + '" alt="" class="w-full h-full object-cover">' : esc((p.full_name || "?").trim().charAt(0).toUpperCase())) + "</span>";
 }
+// Blue-violet tick = verified teacher/creator/institute/mentor. Green tick = verified student.
+function verTick(p) {
+    p = p || {}; if (!p.teacher_verified) return "";
+    const stu = !p.role || p.role === "student", t = stu ? "Verified student" : "Verified " + ((ROLE_NAME && ROLE_NAME[p.role]) || "account");
+    return '<span title="' + t + '" aria-label="' + t + '" style="display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;background:' + (stu ? "#16a34a" : "#6d28d9") + ';color:#fff;font-size:11px;font-weight:700;line-height:1;vertical-align:middle;margin-left:3px">✓</span>';
+}
 function nameOf(p) {
     p = p || {};
-    const tick = p.teacher_verified && p.role && p.role !== "student" ? '<span title="Verified account" aria-label="Verified" style="display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;background:#6d28d9;color:#fff;font-size:11px;font-weight:700;line-height:1;vertical-align:middle;margin-left:3px">✓</span>' : "";
-    return esc(p.full_name || "Learner") + tick;
+    return esc(p.full_name || "Learner") + verTick(p);
 }
 const roleOf = p => ROLE_NAME[(p || {}).role] || "Learner";
 // Accepts watch?v=, youtu.be/, shorts/, live/, embed/ and m.youtube.com links (with extra ?si=, &t= etc.)

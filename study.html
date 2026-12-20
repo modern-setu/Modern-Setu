@@ -16,6 +16,14 @@
 <div class="flex justify-center flex-wrap gap-2 mt-5"><button class="study-btn preset" data-min="25">25 min</button><button class="study-btn preset" data-min="45">45 min</button><button class="study-btn preset" data-min="60">60 min</button><button class="study-btn" id="customBtn" type="button">Custom…</button><button class="study-btn" id="soundBtn" type="button" aria-pressed="true" title="Sound when the timer ends">🔔 Sound on</button></div>
 <p class="text-center text-xs study-muted mt-4">Finish a focus session to add it to your study history. The timer keeps running if you leave this page or close the app, and your phone screen stays awake while it runs.</p>
 </section>
+<section class="study-card" id="live">
+  <div class="flex items-center justify-between gap-2"><h2 class="font-bold text-lg">📡 Study Live</h2><button type="button" id="visBtn" class="s-chip" aria-pressed="true">👁️ Visible to others</button></div>
+  <p class="study-muted text-sm mt-1">See who is studying right now and who studied the most. Friends you follow come first.</p>
+  <div class="s-scroll mt-3"><button type="button" class="s-chip on" data-lt="now">🟢 Studying now</button><button type="button" class="s-chip" data-lt="board">🏆 Leaderboard</button></div>
+  <div class="s-scroll"><button type="button" class="s-chip on" data-ls="following">Following</button><button type="button" class="s-chip" data-ls="all">Everyone</button><span id="perChips" class="hidden" style="display:none;gap:8px"><button type="button" class="s-chip" data-lp="day">Today</button><button type="button" class="s-chip on" data-lp="week">This week</button><button type="button" class="s-chip" data-lp="month">This month</button></span></div>
+  <div id="liveList" class="s-card mt-2"></div>
+  <p class="text-xs study-muted mt-2">Only public profiles appear. Turn off “Visible to others” to hide yourself.</p>
+</section>
 <section class="study-card space-y-4"><div><h2 class="text-xl font-bold">📊 Your Study Stats</h2><p class="study-muted text-sm">Based on sessions recorded on this account.</p></div>
 <div class="grid grid-cols-2 gap-3"><div class="rounded-2xl p-3" style="background:#eeeefe;color:#40349c"><div class="text-xs">Today</div><div id="todayHours" class="stat-num">0m</div></div><div class="rounded-2xl p-3" style="background:#e0f2fe;color:#075985"><div class="text-xs">This week</div><div id="weekHours" class="stat-num">0m</div></div><div class="rounded-2xl p-3" style="background:#dcfce7;color:#166534"><div class="text-xs">Focus sessions</div><div id="sessionCount" class="stat-num">0</div></div><div class="rounded-2xl p-3" style="background:#fef3c7;color:#92400e"><div class="text-xs">Focus streak</div><div id="streakCount" class="stat-num">0 days</div></div></div>
 <div><div class="flex justify-between items-center mb-1"><h3 class="font-bold">Today's goal</h3><button id="goalBtn" type="button" class="text-sm font-semibold text-violet-700">Change</button></div><div class="goal-track"><div id="goalFill" class="goal-fill" style="width:0"></div></div><p id="goalText" class="text-xs study-muted mt-1">0m of 2h</p></div><div><div class="flex justify-between items-center"><h3 class="font-bold">Weekly study time</h3><span class="text-xs study-muted">Hours</span></div><div id="weekChart" class="bar-chart" aria-label="Weekly study time chart"></div></div>
@@ -31,7 +39,7 @@
 <section class="study-card"><div class="flex justify-between items-center gap-2"><h2 class="text-xl font-bold">🕘 Recent Focus Sessions</h2><button id="refreshStats" class="text-sm font-semibold text-violet-700">Refresh</button></div><div id="sessionHistory" class="mt-3"><p class="study-muted text-sm">No sessions yet. Complete your first focus session!</p></div></section>
 <p id="studyMessage" class="text-sm study-muted" aria-live="polite"></p>
 </main>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="auth.js"></script><script src="common.js"></script><script src="store.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="auth.js"></script><script src="common.js"></script><script src="store.js"></script><script src="xp.js"></script>
 <script>
 (()=>{
 'use strict';
@@ -80,7 +88,7 @@ async function keepAwake(on){try{if(on&&'wakeLock'in navigator){wake=await navig
 function pause(){
   if(tick)clearInterval(tick);tick=null;
   if(running&&deadlineAt)left=Math.max(0,Math.ceil((deadlineAt-Date.now())/1000));
-  running=false;deadlineAt=0;keepAwake(false);
+  running=false;deadlineAt=0;keepAwake(false);liveStop();
   if(left>0&&left<total)saveTimerPaused();else clearSaved();
 }
 function saveTimerPaused(){try{localStorage.setItem(timerKey(),JSON.stringify({mode,total,left,startedAt,paused:true}))}catch{}}
@@ -88,7 +96,7 @@ function start(){
   if(running){pause();renderTimer();return;}
   if(left<=0)left=total;
   if('Notification'in window&&Notification.permission==='default'){try{Notification.requestPermission()}catch{}}
-  running=true;if(!startedAt)startedAt=new Date().toISOString();deadlineAt=Date.now()+left*1000;saveTimer();keepAwake(true);
+  running=true;if(!startedAt)startedAt=new Date().toISOString();deadlineAt=Date.now()+left*1000;saveTimer();keepAwake(true);liveStart();
   const update=()=>{left=Math.max(0,Math.ceil((deadlineAt-Date.now())/1000));renderTimer();if(left===0){endTimer()}};
   tick=setInterval(update,250);update();
 }
@@ -105,7 +113,7 @@ async function finishSession(){
     const row={id:uuid(),minutes:mins,started_at:startedAt||new Date(Date.now()-total*1000).toISOString(),completed_at:new Date().toISOString(),mode:'focus'};
     startedAt=null;sessions.unshift(row);
     if(user){const {error}=await db.from('study_sessions').insert({minutes:row.minutes,started_at:row.started_at,completed_at:row.completed_at,mode:'focus'});if(error)say('Session completed, but cloud save failed. It is saved on this device.');}
-    saveLocal();renderStats();say(`Great work! ${mins} minutes added to your study history.`);
+    saveLocal();renderStats();say(`Great work! ${mins} minutes added to your study history.`);SetuXP.sync().then(o=>{if(o)SetuUI.toast(`+${mins} XP · Level ${o.level}`,'ok');drawLive()});
     SetuUI.toast(`${mins} min focus done 🎉`,'ok',{label:'Take a break',run:()=>{setMode('short');start()}});
     if('Notification'in window&&Notification.permission==='granted'){try{new Notification('Modern Setu',{body:'Focus session complete. Time for a short break!'})}catch{}}
   }else{
@@ -155,10 +163,53 @@ function renderTasks(){
   $('taskList').innerHTML=sorted.length?sorted.map(t=>{const late=!t.is_done&&t.due_date<today();return `<div class="task-row ${t.is_done?'done':''}"><input type="checkbox" data-check="${safe(t.id)}" ${t.is_done?'checked':''} aria-label="Mark task complete" style="width:20px;height:20px;accent-color:#6657e8"><span class="task-name"><b>${safe(t.title)}</b><small class="block ${late?'overdue':'study-muted'}">${late?'Overdue · ':''}${dueLabel(t.due_date)}</small></span><button data-delete="${safe(t.id)}" class="text-red-600 text-sm" aria-label="Delete task">Delete</button></div>`}).join(''):'<p class="study-muted text-sm py-4">No tasks yet. Add one small task to get started.</p>';
 }
 
+
+/* ---------- Study Live: who is studying + leaderboard ---------- */
+let lTab='now',lScope='following',lPer='week',vis=true,beat=null,liveOn=false,lt=null;
+const lvPill=p=>p.level!=null?`<span class="s-chip" style="padding:1px 8px;font-size:11px;margin-left:6px">Lv ${+p.level}</span>`:'';
+const lAv=p=>`<span class="s-av" style="width:42px;height:42px;font-size:17px">${okAv(p.avatar_url)?`<img src="${safe(p.avatar_url)}" alt="">`:safe((p.full_name||p.username||'?').charAt(0).toUpperCase())}</span>`;
+const okAv=u=>typeof u==='string'&&u.indexOf(supabaseUrl+'/storage/v1/object/public/avatars/')===0;
+const medal=r=>r===1?'🥇':r===2?'🥈':r===3?'🥉':'#'+r;
+async function liveUpsert(){if(!user||!vis)return;const m=Math.min(240,Math.max(1,Math.round(total/60)));await db.from('study_live').upsert({user_id:user.id,minutes:m,started_at:startedAt||new Date().toISOString(),updated_at:new Date().toISOString()})}
+function liveStart(){if(mode!=='focus'||!user||!vis)return;liveOn=true;liveUpsert();clearInterval(beat);beat=setInterval(liveUpsert,60000)}
+function liveStop(){clearInterval(beat);beat=null;if(liveOn&&user){liveOn=false;db.from('study_live').delete().eq('user_id',user.id).then(()=>{})}}
+async function drawLive(){
+  const box=$('liveList');if(!box)return;
+  document.querySelectorAll('[data-lt]').forEach(b=>b.classList.toggle('on',b.dataset.lt===lTab));
+  document.querySelectorAll('[data-ls]').forEach(b=>b.classList.toggle('on',b.dataset.ls===lScope));
+  document.querySelectorAll('[data-lp]').forEach(b=>b.classList.toggle('on',b.dataset.lp===lPer));
+  $('perChips').style.display=lTab==='board'?'flex':'none';
+  const tz=Intl.DateTimeFormat().resolvedOptions().timeZone||'Asia/Kolkata';
+  const r=lTab==='now'?await db.rpc('study_now',{p_scope:lScope}):await db.rpc('study_leaderboard',{p_period:lPer,p_scope:lScope,p_tz:tz});
+  if(r.error){box.innerHTML='<p class="p-5 text-sm text-center study-muted">Study Live is not switched on yet. Please tell the app owner to finish the setup.</p>';return}
+  const rows=r.data||[];
+  if(!rows.length){box.innerHTML=lTab==='now'?`<div class="p-6 text-center"><div style="font-size:38px">😴</div><b class="block mt-1">${lScope==='following'?'No one you follow is studying right now':'No one is studying right now'}</b><p class="text-sm study-muted mt-1">Start a focus session. You will show up here and friends can join you!</p>${lScope==='following'?'<button type="button" class="s-chip mt-3" data-ls="all">See everyone</button>':''}</div>`:`<div class="p-6 text-center"><div style="font-size:38px">🏆</div><b class="block mt-1">No study time yet</b><p class="text-sm study-muted mt-1">Finish a focus session to appear on the leaderboard.</p>${lScope==='following'?'<button type="button" class="s-chip mt-3" data-ls="all">See everyone</button>':''}</div>`;return}
+  box.innerHTML=rows.map(p=>{const href='profile.html?u='+encodeURIComponent(p.username);
+    const sub=lTab==='now'?`📚 Focusing · ${Math.max(0,Math.round((Date.now()-new Date(p.started_at))/60000))} min in${p.is_following?' · Following':''}`:`${fmt(+p.minutes)} studied${p.is_live?' · 🟢 studying now':''}${p.is_following&&!p.is_me?' · Following':''}`;
+    return `<a href="${href}" class="s-row" ${p.is_me?'style="background:var(--c-soft)"':''}>${lTab==='board'?`<b style="width:34px;text-align:center;font-size:${p.rank<=3?22:15}px">${medal(+p.rank)}</b>`:''}${lAv(p)}<span class="s-t"><b>${safe(p.full_name||p.username)}${p.is_me?' (You)':''}${verTick(p)}${lvPill(p)}</b><small>${sub}</small></span>${lTab==='now'?'<span style="width:10px;height:10px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 4px #22c55e33"></span>':''}</a>`}).join('');
+}
+function startLiveRefresh(){clearInterval(lt);lt=setInterval(()=>{if(!document.hidden)drawLive()},30000)}
+document.querySelectorAll('[data-lt]').forEach(b=>b.addEventListener('click',()=>{lTab=b.dataset.lt;drawLive()}));
+$('liveList').addEventListener('click',e=>{const b=e.target.closest('[data-ls]');if(b){lScope=b.dataset.ls;drawLive()}});
+document.querySelectorAll('#live [data-ls]').forEach(b=>b.addEventListener('click',()=>{lScope=b.dataset.ls;drawLive()}));
+document.querySelectorAll('[data-lp]').forEach(b=>b.addEventListener('click',()=>{lPer=b.dataset.lp;drawLive()}));
+$('visBtn').addEventListener('click',async()=>{
+  vis=!vis;paintVis();
+  const {error}=await db.from('study_prefs').upsert({user_id:user.id,visible:vis},{onConflict:'user_id'});
+  if(error){vis=!vis;paintVis();SetuUI.toast('Could not change that. Please try again.','bad');return}
+  if(!vis)liveStop();else if(running)liveStart();
+  SetuUI.toast(vis?'Others can now see you studying':'You are hidden from Study Live','ok');drawLive();
+});
+function paintVis(){$('visBtn').textContent=vis?'👁️ Visible to others':'🙈 Hidden';$('visBtn').setAttribute('aria-pressed',vis)}
+async function initLive(){
+  try{const r=await db.from('study_prefs').select('visible').eq('user_id',user.id).maybeSingle();if(r.data)vis=r.data.visible!==false}catch(e){}
+  paintVis();drawLive();startLiveRefresh();
+}
+
 /* ---------- events ---------- */
 $('startPause').addEventListener('click',start);
 $('resetTimer').addEventListener('click',()=>{pause();startedAt=null;left=total;clearSaved();renderTimer()});
-window.addEventListener('pagehide',()=>{if(running){saveTimer()}});          // keep it running: the saved deadline restores it
+window.addEventListener('pagehide',()=>{if(running){saveTimer()}clearInterval(beat)});          // keep it running: the saved deadline restores it
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&running){left=Math.max(0,Math.ceil((deadlineAt-Date.now())/1000));renderTimer();keepAwake(true)}});
 document.addEventListener('keydown',e=>{if(e.code==='Space'&&!/INPUT|TEXTAREA|BUTTON|SELECT/.test((e.target.tagName||''))){e.preventDefault();start()}});
 document.querySelectorAll('.mode-btn').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.mode)));
@@ -208,7 +259,7 @@ $('refreshStats').addEventListener('click',()=>{loadData();SetuUI.toast('Refresh
     if(!user){location.href='login.html';return;}
     goalMin=+(await SetuStore.get('study-goal',120))||120;soundOn=(await SetuStore.get('study-sound',true))!==false;
     $('soundBtn').textContent=soundOn?'🔔 Sound on':'🔕 Sound off';$('soundBtn').setAttribute('aria-pressed',soundOn);
-    await loadData();restoreTimer();
+    await loadData();restoreTimer();initLive();
   }catch(e){say('Could not load your study data. Check your connection and sign in again.')}
 })();
 })();

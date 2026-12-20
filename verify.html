@@ -19,7 +19,7 @@
     <div><label class="block mb-1 text-sm font-medium" for="vDob">Date of birth (only you and our admin can see it)</label><input id="vDob" type="date" class="w-full p-3 border rounded-xl bg-white"></div>
     <textarea id="vAbout" rows="4" maxlength="1000" class="w-full p-3 border rounded-xl" placeholder="Tell us about yourself: subjects you teach, your YouTube channel or website link, your institute name..." aria-label="About you"></textarea>
     <div><label class="block mb-1 text-sm font-medium" for="vFiles">Documents (1 to 3 files: PDF, JPG or PNG, up to 5 MB each)</label><input id="vFiles" type="file" multiple accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" class="text-sm"></div>
-    <div class="text-xs text-gray-500 space-y-1"><p><b>Student:</b> school or college ID showing your name and current enrolment.</p><p><b>Teacher:</b> school or college ID, or a degree or teaching certificate.</p><p><b>Creator:</b> a photo ID and the link to your channel in the box above.</p><p><b>Institute:</b> registration certificate or a document that shows the institute name.</p><p><b>Mentor:</b> a photo ID and proof of your work or experience.</p></div>
+    <div class="text-xs text-gray-500 space-y-1"><p class="text-violet-700"><b>Students:</b> you can verify for yourself (from age 10) to get a green tick. Students cannot post public videos, notes or courses.</p><p><b>Student:</b> school or college ID showing your name and current enrolment.</p><p><b>Teacher:</b> school or college ID, or a degree or teaching certificate.</p><p><b>Creator:</b> a photo ID and the link to your channel in the box above.</p><p><b>Institute:</b> registration certificate or a document that shows the institute name.</p><p><b>Mentor:</b> a photo ID and proof of your work or experience.</p></div>
     <label class="flex items-start gap-2 text-sm p-3 border rounded-xl"><input id="vOk" type="checkbox" class="w-5 h-5 mt-0.5 accent-violet-600"><span>I agree that Modern Setu may look at these documents only to verify my account. They are kept private, and I can delete them at any time.</span></label>
     <p id="vMsg" aria-live="polite"></p>
     <button id="vSend" type="button" class="w-full bg-violet-600 text-white p-3 rounded-xl font-semibold disabled:opacity-50">Send for verification</button>
@@ -31,30 +31,35 @@
 <script src="common.js"></script>
 <script>
 let ME = null;
-const MIN_AGE = 18;   // change here AND in update-2.sql if you want a different minimum age
-function maxDob() { const t = new Date(); return (t.getFullYear() - MIN_AGE) + "-" + String(t.getMonth() + 1).padStart(2, "0") + "-" + String(t.getDate()).padStart(2, "0"); }
+const minAge = () => $("vType").value === "student" ? 10 : 18;   // students 10+, everyone else 18+ (also enforced in sql/07)
+function maxDob() { const t = new Date(); return (t.getFullYear() - minAge()) + "-" + String(t.getMonth() + 1).padStart(2, "0") + "-" + String(t.getDate()).padStart(2, "0"); }
 const TYPES = { "application/pdf": "pdf", "image/jpeg": "jpg", "image/png": "png" };
 async function init() {
     const u = await requireLogin(); if (!u) return; ME = u.id;
     const [p, l] = await Promise.all([
         db.from("profiles").select("role,teacher_verified").eq("id", ME).maybeSingle(),
         db.from("verification_requests").select("status,account_type,admin_note,created_at").eq("user_id", ME).order("created_at", { ascending: false }).limit(1).maybeSingle()]);
-    const prof = p.data || { role: "student" }, last = l.data, verified = prof.teacher_verified && prof.role !== "student";
+    const prof = p.data || { role: "student" }, last = l.data, verified = !!prof.teacher_verified, isStu = prof.role === "student";
     let html = "", showForm = true;
-    if (verified) { html = '<p class="p-3 rounded-xl bg-green-50 text-green-700 font-semibold">✅ You are verified as a ' + esc(ROLE_NAME[prof.role]) + ". You can share videos, notes and courses.</p>"; showForm = false; }
-    else if (last && last.status === "pending") { html = '<p class="p-3 rounded-xl bg-amber-100 text-amber-700 font-semibold">⏳ Your request is being reviewed. This can take a few days.</p>'; showForm = false; }
+    if (last && last.status === "pending") { html = '<p class="p-3 rounded-xl bg-amber-100 text-amber-700 font-semibold">⏳ Your request is being reviewed. This can take a few days.</p>'; showForm = false; }
+    else if (verified) {
+        html = '<p class="p-3 rounded-xl bg-green-50 text-green-700 font-semibold">✅ You are a verified ' + esc((ROLE_NAME[prof.role] || "student").toLowerCase()) + ". " + (isStu ? "Your green tick shows on your profile. Students can learn, ask and share privately, but cannot upload public videos, notes or courses." : "You can share videos, notes and courses.") + '</p><button type="button" id="reBtn" class="mt-3 px-4 py-3 rounded-xl border font-semibold">🔄 Re-verify or change account type</button><p class="text-xs text-gray-500 mt-1">Use this if your details changed, you became a teacher, or we asked you to verify again. You stay verified while we review.</p>';
+        showForm = false;
+    }
     else if (last && last.status === "rejected") html = '<p class="p-3 rounded-xl bg-red-50 text-red-600">Your last request was not approved.' + (last.admin_note ? " Reason: " + esc(last.admin_note) : "") + " You can send a new request below.</p>";
     $("status").innerHTML = html;
+    const re = $("reBtn"); if (re) re.onclick = () => { $("formBox").classList.remove("hidden"); re.classList.add("hidden"); $("formBox").scrollIntoView({behavior: "smooth"}); };
     $("formBox").classList.toggle("hidden", !showForm);
     $("delBox").classList.toggle("hidden", !last || last.status === "pending");
-    if (prof.role !== "student") $("vType").value = prof.role;
+    $("vType").value = prof.role || "student"; $("vDob").max = maxDob();
 }
+$("vType").addEventListener("change", () => { $("vDob").max = maxDob(); });
 $("vSend").addEventListener("click", async () => {
     const m = $("vMsg"), name = $("vName").value.trim(), files = Array.from($("vFiles").files);
     if (name.length < 2) return note(m, "Please type your full name.");
     const dob = $("vDob").value;
     if (!dob) return note(m, "Please choose your date of birth.");
-    if (dob < "1900-01-01" || dob > maxDob()) return note(m, "You must be " + MIN_AGE + " or older to be verified. Please check your date of birth.");
+    if (dob < "1900-01-01" || dob > maxDob()) return note(m, "You must be " + minAge() + " or older to be verified. Please check your date of birth.");
     if (files.length < 1 || files.length > 3) return note(m, "Please choose 1 to 3 documents.");
     for (const f of files) { if (!TYPES[f.type]) return note(m, "Only PDF, JPG or PNG files are allowed."); if (f.size > 5 * 1024 * 1024) return note(m, "Each file must be 5 MB or smaller."); }
     if (!$("vOk").checked) return note(m, "Please tick the box to agree.");

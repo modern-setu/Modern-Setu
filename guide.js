@@ -30,9 +30,12 @@
             ["⏱️", "Focus timer", "Press Start. When time ends, the session is saved in your history."],
             ["🎯", "Daily goal", "Set how many minutes you want to study today and watch the bar fill."],
             ["📅", "Planner", "Add small tasks with a date and tick them when done."],
-            ["🔥", "Streak", "Study every day to keep your streak going."]]],
+            ["🔥", "Streak", "Study every day to keep your streak going."],
+            ["📡", "Study Live", "See who is studying now and the leaderboard. Turn off Visible to others to hide yourself."],
+            ["⭐", "XP", "Every focus minute earns XP and raises your level."]]],
         "flashcards.html": ["Flashcards", "Make cards with a question and an answer, then practise until you remember.", [
             ["🗂️", "Deck", "A deck is a set of cards, like 'Physics formulas'. Tap + New deck."],
+            ["📤", "Share", "Tap ⋮ on a deck, then Share privately to send it to one friend."],
             ["🃏", "Practise", "Tap Study. Read the question, think, tap the card to see the answer, then choose Got it or Again."],
             ["🧠", "Smart review", "Cards you miss come back sooner. Cards you know come back later."]]],
         "community.html": ["Community", "Watch lessons, read notes and ask doubts. Learn together.", [
@@ -53,7 +56,13 @@
         "profile.html": ["Profile", "Your public face. Add a photo and bio so people know you.", [
             ["✏️", "Edit", "Tap Edit profile to change your photo, name, bio and links."],
             ["🔒", "Private account", "Turn this on to hide your profile from search."],
-            ["🎓", "Stream", "Pin your stream (NEET, JEE...) to get the right notes and tests."]]],
+            ["🎓", "Stream", "Pin your stream (NEET, JEE...) to get the right notes and tests."],
+            ["⭐", "Level", "Your level is shown at the top. Earn XP by studying, finishing goals and taking tests."],
+            ["✓", "Verified tick", "Green tick = verified student. Purple tick = verified teacher or creator. Apply from Verification."]]],
+        "shared.html": ["Shared privately", "Things friends sent only to you. Nobody else can see them.", [
+            ["📥", "Received", "Tap an item to open it. Tap Save a copy to keep it in your own Notes, Flashcards or Tests."],
+            ["📤", "Sent by me", "See what you shared. Tap an item and choose Unshare to take it back."],
+            ["📎", "How to share", "Open a note, a flashcard deck or one of your tests and tap Share. Choose one person."]]],
         "settings.html": ["Settings", "Control your account, privacy, look and help from one place.", [
             ["🎨", "Appearance", "Switch between Day and Dark, or pick a colour theme."],
             ["🔐", "Privacy", "Make your account private and manage blocked people."],

@@ -42,6 +42,7 @@
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="auth.js"></script>
+<script src="share.js"></script>
 <script>
 const $ = id => document.getElementById(id), esc = t => String(t).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const TABS = [["practice", "Practice"], ["mine", "My tests"], ["public", "Public tests"], ["hist", "History"], ["create", "+ Create"]];
@@ -115,7 +116,7 @@ function show(v) {
     $("tabs").innerHTML = TABS.map(([k, n]) => `<button data-k="${k}" class="px-4 py-2 rounded-full text-sm font-medium ${k === v ? "bg-violet-600 text-white" : "bg-violet-50 text-violet-700"}">${n}</button>`).join("");
     $("tabs").classList.toggle("hidden", ["setup", "take", "result"].includes(v));
 }
-const card = (t, own) => `<li class="p-3 border rounded-xl flex items-center gap-3"><div class="flex-1 min-w-0"><b>${esc(t.title)}</b><p class="text-sm text-gray-500">${t.questions.length} questions · ${+t.minutes} min${t.owner_name && !own ? " · by " + esc(t.owner_name) : ""}${t.is_public ? " · public" : ""}</p></div><button data-start="${esc(t.id)}" class="bg-violet-600 text-white px-4 py-2 rounded-xl text-sm">Start</button>${own ? `<button data-del="${esc(t.id)}" class="text-sm text-gray-400 hover:text-red-600">Delete</button>` : ""}</li>`;
+const card = (t, own) => `<li class="p-3 border rounded-xl flex items-center gap-3"><div class="flex-1 min-w-0"><b>${esc(t.title)}</b><p class="text-sm text-gray-500">${t.questions.length} questions · ${+t.minutes} min${t.owner_name && !own ? " · by " + esc(t.owner_name) : ""}${t.is_public ? " · public" : ""}</p></div><button data-start="${esc(t.id)}" class="bg-violet-600 text-white px-4 py-2 rounded-xl text-sm">Start</button>${own ? `<button data-share="${esc(t.id)}" class="text-sm text-violet-700">Share</button><button data-del="${esc(t.id)}" class="text-sm text-gray-400 hover:text-red-600">Delete</button>` : ""}</li>`;
 async function load() {
     const [a, b] = await Promise.all([db.from("tests").select(COLS).order("created_at", {ascending: false}), db.from("test_attempts").select("test_title,score,total,taken_at").order("taken_at", {ascending: false}).limit(50)]);
     if (a.error) return say("Could not load tests. Please try again later.");
@@ -176,6 +177,11 @@ function drawReview() {
 }
 $("tabs").onclick = e => e.target.dataset.k && (say(""), show(e.target.dataset.k));
 document.addEventListener("click", async e => {
+    if (e.target.dataset.share) {
+        const { data: full, error } = await db.from("tests").select("title,minutes,questions,answer_key").eq("id", e.target.dataset.share).maybeSingle();
+        if (error || !full) return SetuUI.toast("Could not read this test to share it.", "bad");
+        SetuShare.open({kind: "test", title: full.title, payload: full}); return;
+    }
     if (e.target.dataset.start) { const t = tests.find(t => t.id === e.target.dataset.start) || SAMPLES.find(t => t.id === e.target.dataset.start); if (t) setup(t); }
     if (e.target.dataset.del && await SetuUI.confirm("Delete this test?", "This cannot be undone.", { ok: "Delete", danger: true })) { const { error } = await db.from("tests").delete().eq("id", e.target.dataset.del); if (error) say(error.message); else SetuUI.toast("Test deleted", "ok"); load(); }
 });

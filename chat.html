@@ -18,6 +18,11 @@ html,body{min-height:100%;margin:0}body.chat-page{min-height:100dvh}
 .bub.me>div{background:var(--c-p);color:var(--c-onp);border-bottom-left-radius:16px;border-bottom-right-radius:5px}
 .bub p{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.4}
 .bub small{display:block;text-align:right;font-size:10.5px;opacity:.7;margin-top:1px}
+.bub.me>div{background:linear-gradient(135deg,var(--c-p),#4f46e5)}
+.shr{display:block;text-decoration:none;color:inherit}.shr b{display:block}.shr small{text-align:left!important;opacity:.85!important}
+#emojiPanel{display:none;flex:0 0 auto;grid-template-columns:repeat(8,1fr);gap:2px;padding:8px 10px;border-top:1px solid var(--c-line);background:var(--c-card)}#emojiPanel.on{display:grid}#emojiPanel button{font-size:24px;padding:4px;border-radius:10px;background:none;border:0}#emojiPanel button:active{background:var(--c-soft)}
+#emojiBtn{width:42px;height:46px;font-size:24px;background:none;border:0;flex:none}
+.live-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#22c55e;margin-right:4px}
 .bub.fail>div{outline:2px solid #dc2626}.bub .retry{color:#fecaca;font-weight:700;text-decoration:underline;background:none;border:0;padding:0;font-size:11px}
 #sendForm{flex:0 0 auto;display:flex;gap:8px;align-items:flex-end;padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--c-line);background:var(--c-card)}
 #msgIn{flex:1;min-width:0;max-height:120px;resize:none;font-size:16px;padding:11px 14px;border:1px solid var(--c-line);border-radius:22px;background:var(--c-input);color:var(--c-ink);outline:none}
@@ -43,7 +48,7 @@ body.chat-thread-mode .thread-head{padding-top:max(10px,env(safe-area-inset-top,
   <section id="listView" class="space-y-3">
     <div class="flex items-center gap-2">
       <input id="chatSearch" type="search" autocomplete="off" class="flex-1 min-w-0 p-3 border rounded-xl outline-none focus:ring-2 focus:ring-violet-500" placeholder="🔍 Search chats" aria-label="Search chats">
-      <a href="groups.html" class="s-chip" style="padding:11px 14px;border-radius:12px">👥 Groups</a>
+      <a href="shared.html" class="s-chip" style="padding:11px 12px;border-radius:12px">📎 Shared</a><a href="groups.html" class="s-chip" style="padding:11px 12px;border-radius:12px">👥 Groups</a>
     </div>
     <div class="s-card" id="chatList"></div>
     <p id="chatHint" class="text-center text-xs text-gray-500">Tap the + button to start a new chat.</p>
@@ -52,7 +57,8 @@ body.chat-thread-mode .thread-head{padding-top:max(10px,env(safe-area-inset-top,
     <div class="thread-head"><a href="chat.html" class="bk" aria-label="Back to chats">←</a><a id="tHead" class="flex items-center gap-3 min-w-0 flex-1"></a><button type="button" id="tMenu" class="hdr-btn" aria-label="Chat options" style="font-size:22px">⋮</button></div>
     <div id="msgs" role="log" aria-live="polite" aria-relevant="additions"></div>
     <button id="jump" type="button" aria-label="Jump to latest message">↓</button>
-    <form id="sendForm"><textarea id="msgIn" rows="1" maxlength="1000" autocomplete="off" placeholder="Message" aria-label="Write a message"></textarea><button id="sendBtn" type="submit" aria-label="Send">➤</button></form>
+    <div id="emojiPanel" aria-label="Emoji"></div>
+    <form id="sendForm"><button type="button" id="emojiBtn" aria-label="Add emoji">😊</button><textarea id="msgIn" rows="1" maxlength="1000" autocomplete="off" placeholder="Message" aria-label="Write a message"></textarea><button id="sendBtn" type="submit" aria-label="Send">➤</button></form>
   </section>
   <p id="msg" class="text-center text-sm text-red-600 mt-3" aria-live="polite"></p>
 </main>
@@ -150,6 +156,7 @@ $("newChat").addEventListener("click", openNew);
 /* ---------------- conversation ---------------- */
 function bubble(m) {
     const mine = m.sender === me;
+    if (/^📎 Shared a /.test(m.body || "")) return `<div class="bub ${mine ? "me" : ""}"><div><a href="shared.html" class="shr"><b>${esc(m.body)}</b><small>${mine ? "Only they can see it" : "Tap to open it"} →</small></a><small>${m.pending ? "Sending…" : hm(m.created_at)}</small></div></div>`;
     return `<div class="bub ${mine ? "me" : ""} ${m.failed ? "fail" : ""}"><div><p>${esc(m.body)}</p><small>${m.pending ? (m.failed ? `Not sent · <button class="retry" data-retry="${esc(m.tmp)}">Retry</button>` : "Sending…") : hm(m.created_at) + (mine ? (m.read_at ? " ✓✓" : " ✓") : "")}</small></div></div>`;
 }
 function drawMsgs(first) {
@@ -170,7 +177,15 @@ async function loadThread(first) {
     drawMsgs(first);
     if (!document.hidden && lastRows.some(m => m.receiver === me && !m.read_at)) db.from("messages").update({read_at: new Date().toISOString()}).eq("sender", other.id).eq("receiver", me).is("read_at", null).then(() => {});
 }
-function startPoll() { clearInterval(timer); if (other && !document.hidden) timer = setInterval(() => loadThread(false), 4000); }
+let pollN = 0;
+async function checkStudying() {
+    try {
+        const r = await db.rpc("study_now", {p_scope: "all"}); if (r.error || !other) return;
+        const on = (r.data || []).some(x => x.user_id === other.id), sm = document.querySelector("#tHead small");
+        if (sm) sm.innerHTML = on ? '<span class="live-dot"></span><b style="color:#16a34a">Studying now 📚</b>' : (other.username ? "@" + esc(other.username) : "");
+    } catch (e) {}
+}
+function startPoll() { clearInterval(timer); if (other && !document.hidden) timer = setInterval(() => { loadThread(false); if (++pollN % 15 === 0) checkStudying(); }, 4000); }
 async function openThread() {
     $("listView").classList.add("hidden"); $("newChat").style.display = "none";
     await loadContacts();
@@ -186,6 +201,7 @@ async function openThread() {
     $("tHead").href = other.username ? "profile.html?u=" + encodeURIComponent(other.username) : "#";
     $("tHead").innerHTML = face(other, 42) + `<span class="min-w-0"><b class="block truncate">${esc(other.full_name || other.username || "User")}</b><small class="text-gray-500">${other.username ? "@" + esc(other.username) : ""}</small></span>`;
     document.title = (other.full_name || other.username || "Chat") + " | Modern Setu";
+    checkStudying();
     await loadThread(true); startPoll(); $("msgIn").focus();
 }
 async function sendNow(body, tmp) {
@@ -211,6 +227,14 @@ $("msgs").addEventListener("click", e => {
     const r = e.target.dataset.retry; if (!r) return;
     const p = pending.find(x => x.tmp === r); if (!p) return; p.failed = false; drawMsgs(true); sendNow(p.body, r);
 });
+const EMO = "😀 😂 😍 🥰 😎 🤔 😢 😡 👍 👏 🙏 🔥 ❤️ 🎉 💯 ✅ 📚 ✏️ 🧠 ⏰ 🎯 ⭐ 💪 🙌 😅 🤝 👀 😴 🤯 😇 🥳 🍀".split(" ");
+$("emojiPanel").innerHTML = EMO.map(e => `<button type="button" data-e="${e}" aria-label="Emoji ${e}">${e}</button>`).join("");
+$("emojiBtn").onclick = () => $("emojiPanel").classList.toggle("on");
+$("emojiPanel").onclick = e => { const b = e.target.closest("[data-e]"); if (!b) return; const t = $("msgIn"), p = t.selectionStart || t.value.length; t.value = t.value.slice(0, p) + b.dataset.e + t.value.slice(t.selectionEnd || p); t.focus(); t.selectionStart = t.selectionEnd = p + b.dataset.e.length; t.dispatchEvent(new Event("input")); };
+function copyMenu(text) { const s = SetuUI.sheet('<h3>Message</h3><div class="s-card" style="margin-top:8px"><button type="button" class="s-row" id="cp"><span class="s-ic t-blue">📋</span><span class="s-t"><b>Copy text</b></span></button></div>', {label: "Message options"}); s.el.querySelector("#cp").onclick = async () => { try { await navigator.clipboard.writeText(text); SetuUI.toast("Copied", "ok"); } catch (e) { SetuUI.toast("Could not copy", "bad"); } s.close(); }; }
+let lp; $("msgs").addEventListener("touchstart", e => { const p = e.target.closest(".bub p"); if (!p) return; lp = setTimeout(() => copyMenu(p.textContent), 550); }, {passive: true});
+["touchend", "touchmove", "touchcancel"].forEach(ev => $("msgs").addEventListener(ev, () => clearTimeout(lp), {passive: true}));
+$("msgs").addEventListener("contextmenu", e => { const p = e.target.closest(".bub p"); if (p) { e.preventDefault(); copyMenu(p.textContent); } });
 $("msgIn").addEventListener("input", () => { const t = $("msgIn"); t.style.height = "auto"; t.style.height = Math.min(t.scrollHeight, 120) + "px"; });
 $("msgIn").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey && window.matchMedia("(pointer:fine)").matches) { e.preventDefault(); $("sendForm").requestSubmit(); } });
 $("msgs").addEventListener("scroll", () => { const b = $("msgs"); $("jump").style.display = b.scrollHeight - b.scrollTop - b.clientHeight > 220 ? "block" : "none"; });

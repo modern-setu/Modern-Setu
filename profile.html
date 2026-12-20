@@ -102,7 +102,7 @@ function render() {
     $("status").classList.add("hidden"); $("card").classList.remove("hidden");
     $("pName").textContent = profile.full_name || "Learner";
     $("pUser").textContent = "@" + profile.username;
-    if (profile.teacher_verified && profile.role && profile.role !== "student") { const t = document.createElement("span"); t.title = "Verified account"; t.setAttribute("aria-label", "Verified"); t.textContent = "✓"; t.style.cssText = "display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;background:#38bdf8;color:#fff;font-size:12px;font-weight:800;margin-left:6px;vertical-align:middle"; $("pUser").appendChild(t); }
+    if (profile.teacher_verified) { const stu = !profile.role || profile.role === "student"; const t = document.createElement("span"); t.title = stu ? "Verified student" : "Verified account"; t.setAttribute("aria-label", "Verified"); t.textContent = "✓"; t.style.cssText = "display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;background:" + (stu ? "#22c55e" : "#38bdf8") + ";color:#fff;font-size:12px;font-weight:800;margin-left:6px;vertical-align:middle"; $("pUser").appendChild(t); }
     if (profile.level != null) { $("pLevelTxt").textContent = "Level " + profile.level; $("pLevel").classList.remove("hidden"); }
     $("pMeta").textContent = (ROLE_LABEL[profile.role] ? (profile.teacher_verified ? "Verified " : "") + ROLE_LABEL[profile.role] : "Learner") + " · " + (profile.is_public ? "Public profile" : "Private profile") + (okStream(profile.stream) ? " · " + okStream(profile.stream) : "");
     $("pBio").textContent = profile.bio || (isSelf ? "Add a short bio below." : "");
