@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Notes | Modern Setu</title><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#29235c"><link rel="icon" type="image/png" href="logo.png">
 <link rel="stylesheet" href="app.css"><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://awfgunaujjkmufawnoxo.supabase.co" crossorigin>
-<script src="darkmode.js"></script>
+<script src="darkmode.js"></script><script src="ui.js"></script>
 </head>
 <body class="min-h-screen bg-gradient-to-br from-violet-100 via-white to-indigo-100 text-gray-800">
 <header class="max-w-3xl mx-auto flex items-center justify-between p-4"><a href="dashboard.html" class="flex items-center gap-2 font-bold text-violet-700 text-xl"><img src="logo.png" alt="" class="w-9 h-9"> Modern Setu</a><span class="font-semibold">Notes</span></header>
@@ -46,7 +46,7 @@ function render() {
 function words() { const t = $("nBody").value.trim(); $("count").textContent = (t ? t.split(/\s+/).length : 0) + " words · " + $("nBody").value.length + " characters"; }
 function openNote(n) { curId = n ? n.id : null; color = n ? n.color : null; $("nTitle").value = n ? n.title : ""; $("nSub").value = n ? n.subject || "" : subj; $("nBody").value = n ? n.body || "" : ""; $("nPin").checked = !!(n && n.pinned); $("delBtn").classList.toggle("hidden", !n); swatches(); words(); $("edSec").classList.remove("hidden"); $("edSec").scrollIntoView({behavior: "smooth"}); $("nTitle").focus(); }
 async function load() { const { data, error } = await db.from("notes").select("*").order("updated_at", {ascending: false}); if (error) return say("Could not load your notes. Please try again.", 1); notes = data; render(); }
-$("q").oninput = render; $("sort").onchange = render; $("nBody").oninput = words; $("newBtn").onclick = () => openNote(null); $("closeBtn").onclick = () => $("edSec").classList.add("hidden");
+$("q").oninput = render; $("sort").onchange = render; $("nBody").oninput = () => { words(); if (!curId) try { localStorage.setItem("setu-note-draft", JSON.stringify({t: $("nTitle").value, b: $("nBody").value})); } catch (e) {} }; $("newBtn").onclick = () => { openNote(null); try { const d = JSON.parse(localStorage.getItem("setu-note-draft") || "null"); if (d && (d.t || d.b)) { $("nTitle").value = d.t || ""; $("nBody").value = d.b || ""; words(); SetuUI.toast("Restored your unsaved draft"); } } catch (e) {} }; $("closeBtn").onclick = () => $("edSec").classList.add("hidden");
 $("chips").onclick = e => { if (e.target.dataset.s !== undefined) { subj = e.target.dataset.s; render(); } };
 $("sw").onclick = e => { if (e.target.dataset.c !== undefined) { color = e.target.dataset.c || null; swatches(); } };
 $("list").onclick = e => { const b = e.target.closest("button"); if (b) openNote(notes.find(n => n.id === b.dataset.id)); };
@@ -56,10 +56,10 @@ $("saveBtn").onclick = async () => {
     if (!curId && STREAM) row.stream = STREAM;
     const { error } = curId ? await db.from("notes").update(row).eq("id", curId) : await db.from("notes").insert(row);
     $("saveBtn").disabled = false;
-    if (error) return say(error.message, 1); say("Saved!"); $("edSec").classList.add("hidden"); load();
+    if (error) return say(error.message, 1); SetuUI.toast("Note saved", "ok"); try { localStorage.removeItem("setu-note-draft"); } catch (e) {} $("edSec").classList.add("hidden"); load();
 };
-$("delBtn").onclick = async () => { if (!confirm("Delete this note?")) return; const { error } = await db.from("notes").delete().eq("id", curId); if (error) return say(error.message, 1); $("edSec").classList.add("hidden"); load(); };
-db.auth.getSession().then(r => { if (!r.data.session) location.href = "login.html"; else load(); });
+$("delBtn").onclick = async () => { if (!(await SetuUI.confirm("Delete this note?", "This cannot be undone.", { ok: "Delete", danger: true }))) return;  const { error } = await db.from("notes").delete().eq("id", curId); if (error) return say(error.message, 1); $("edSec").classList.add("hidden"); load(); };
+db.auth.getSession().then(async r => { if (!r.data.session) { location.href = "login.html"; return; } await load(); if (new URLSearchParams(location.search).get("new")) openNote(null); });
 </script>
 <script src="appnav.js"></script>
 </body></html>

@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Online Tests | Modern Setu</title><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#29235c"><link rel="icon" type="image/png" href="logo.png">
 <link rel="stylesheet" href="app.css"><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://awfgunaujjkmufawnoxo.supabase.co" crossorigin>
-<script src="darkmode.js"></script>
+<script src="darkmode.js"></script><script src="ui.js"></script>
 </head>
 <body class="min-h-screen bg-gradient-to-br from-violet-100 via-white to-indigo-100 text-gray-800">
 <header class="max-w-3xl mx-auto flex items-center justify-between p-4"><a href="dashboard.html" class="flex items-center gap-2 font-bold text-violet-700 text-xl"><img src="logo.png" alt="" class="w-9 h-9"> Modern Setu</a><span class="font-semibold">Online Tests</span></header>
@@ -133,15 +133,23 @@ function setup(t) {
 }
 // qs items: {q, qi (original question number), o: [{t: text, i: original option number}], a (only built-in tests)}
 function begin(title, qs, min, neg, test) {
-    run = {title, qs, min, neg, test}; let left = min * 60; $("tTitle").textContent = title; show("take"); $("tSubmit").disabled = false;
+    run = {title, qs, min, neg, test}; $("tTitle").textContent = title; show("take"); $("tSubmit").disabled = false;
     $("tQs").innerHTML = qs.map((q, i) => `<div><p class="font-semibold mb-2">${i + 1}. ${esc(q.q)}</p>${q.o.map((o, j) => `<label class="flex items-center gap-2 p-2 border rounded-lg mb-1 cursor-pointer"><input type="radio" name="q${i}" value="${j}" class="accent-violet-600"> ${esc(o.t)}</label>`).join("")}</div>`).join("");
     const prog = () => $("tProg").textContent = document.querySelectorAll("#tQs input:checked").length + " of " + qs.length + " answered";
     $("tQs").onchange = prog; prog();
-    const tick = () => { $("tClock").textContent = String(Math.floor(left / 60)).padStart(2, "0") + ":" + String(Math.max(0, left % 60)).padStart(2, "0"); if (left-- <= 0) submit(); };
-    clearInterval(timer); tick(); timer = setInterval(tick, 1000);
+    const deadline = Date.now() + min * 60000;
+    const tick = () => {
+        const sec = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+        $("tClock").textContent = String(Math.floor(sec / 60)).padStart(2, "0") + ":" + String(sec % 60).padStart(2, "0");
+        $("tClock").style.color = sec <= 60 ? "#dc2626" : "";
+        if (sec <= 0) { SetuUI.toast("Time is up. Submitting your test.", "ok"); submit(); }
+    };
+    clearInterval(timer); tick(); timer = setInterval(tick, 500);
+    window.onbeforeunload = e => { if (run) { e.preventDefault(); e.returnValue = ""; return ""; } };
 }
 async function submit() {
-    clearInterval(timer); if (!run || sending) return;
+    if (!run || sending) return;
+    clearInterval(timer);
     const r = run; sending = true; $("tSubmit").disabled = true;
     const picks = r.qs.map((q, i) => { const p = document.querySelector(`input[name="q${i}"]:checked`); return {qi: q.qi, oi: p ? q.o[+p.value].i : -1, j: p ? +p.value : -1}; });
     let ok = 0, bad = 0, skip = 0, score = 0; const right = new Map();
@@ -156,7 +164,7 @@ async function submit() {
             ({score, ok, bad, skip} = data); data.review.forEach(x => right.set(x.qi, x.right));
         }
     } catch (err) { say("Could not submit: " + err.message + " Press Submit to try again."); sending = false; $("tSubmit").disabled = false; return; }
-    run = null; sending = false; say("");
+    run = null; window.onbeforeunload = null; sending = false; say("");
     r.review = r.qs.map((q, k) => ({q, got: picks[k].j, right: picks[k].oi >= 0 && picks[k].oi === right.get(q.qi), correct: right.get(q.qi)}));
     window.last = r; const total = r.qs.length;
     $("rBody").innerHTML = `<h2 class="text-xl font-bold mb-3">Your score: ${+score}/${total}</h2><div class="grid grid-cols-3 gap-2 text-center"><div class="p-3 rounded-xl bg-green-50"><b class="text-green-700 text-xl">${ok}</b><br><small>Correct</small></div><div class="p-3 rounded-xl bg-red-50"><b class="text-red-600 text-xl">${bad}</b><br><small>Wrong</small></div><div class="p-3 rounded-xl bg-gray-100"><b class="text-xl">${skip}</b><br><small>Skipped</small></div></div><p class="text-gray-500 mt-2 text-sm">${Math.round(ok / total * 100)}% correct${r.neg ? " · negative marking −" + r.neg + " per wrong answer" : ""}</p>`;
@@ -169,7 +177,7 @@ function drawReview() {
 $("tabs").onclick = e => e.target.dataset.k && (say(""), show(e.target.dataset.k));
 document.addEventListener("click", async e => {
     if (e.target.dataset.start) { const t = tests.find(t => t.id === e.target.dataset.start) || SAMPLES.find(t => t.id === e.target.dataset.start); if (t) setup(t); }
-    if (e.target.dataset.del && confirm("Delete this test?")) { const { error } = await db.from("tests").delete().eq("id", e.target.dataset.del); if (error) say(error.message); load(); }
+    if (e.target.dataset.del && await SetuUI.confirm("Delete this test?", "This cannot be undone.", { ok: "Delete", danger: true })) { const { error } = await db.from("tests").delete().eq("id", e.target.dataset.del); if (error) say(error.message); else SetuUI.toast("Test deleted", "ok"); load(); }
 });
 $("oCancel").onclick = () => show("practice");
 $("oGo").onclick = () => {
@@ -179,7 +187,12 @@ $("oGo").onclick = () => {
     if (shuf) qs = qs.map(q => ({...q, o: shuffle(q.o)}));
     begin(t.title, qs, Math.min(300, Math.max(1, +$("oMin").value || t.minutes)), +$("oNeg").value, t);
 };
-$("tSubmit").onclick = submit; $("rBack").onclick = () => show("practice");
+$("tSubmit").onclick = async () => {
+    if (!run) return;
+    const left = run.qs.length - document.querySelectorAll("#tQs input:checked").length;
+    if (left > 0 && !(await SetuUI.confirm("Submit the test?", left + " question" + (left === 1 ? " is" : "s are") + " not answered yet. You cannot change answers after submitting.", { ok: "Submit" }))) return;
+    submit();
+}; $("rBack").onclick = () => show("practice");
 $("rWrong").onclick = () => { onlyWrong = !onlyWrong; drawReview(); };
 $("rRetry").onclick = () => { const r = window.last, qs = r.review.filter(x => !x.right).map(x => x.q); begin(r.title + " (retry)", qs, Math.max(1, Math.round(r.min * qs.length / r.qs.length)), r.neg, r.test); };
 $("cSave").onclick = async () => {
@@ -195,14 +208,14 @@ $("cSave").onclick = async () => {
     const { error } = await db.from("tests").insert({title, minutes: Math.min(300, Math.max(1, +$("cMin").value || 10)), questions: qs, answer_key: key, is_public: $("cPub").checked});
     $("cSave").disabled = false;
     if (error) return say(error.code === "42501" ? "Only verified teachers can make a test public." : error.message);
-    say(""); $("cTitle").value = $("cQs").value = ""; $("cPub").checked = false; await load(); show("mine");
+    say(""); $("cTitle").value = $("cQs").value = ""; $("cPub").checked = false; await load(); show("mine"); SetuUI.toast("Test saved", "ok");
 };
 (async () => {
     const { data } = await db.auth.getSession(); if (!data.session) { location.href = "login.html"; return; }
     me = data.session.user.id;
     prof = (await db.from("profiles").select("full_name, role, teacher_verified").eq("id", me).maybeSingle()).data;
     if (prof && prof.teacher_verified) $("pubRow").classList.remove("hidden");
-    const ps = SAMPLES.filter(s => !STREAM || s.streams.includes(STREAM) || s.streams.includes("*")); $("practiceList").innerHTML = ps.length ? ps.map(s => card(s, 0)).join("") : '<li class="text-sm text-gray-500">No ready-made tests for this stream yet. Use + Create to add your own.</li>'; show("practice"); load();
+    const ps = SAMPLES.filter(s => !STREAM || s.streams.includes(STREAM) || s.streams.includes("*")); $("practiceList").innerHTML = ps.length ? ps.map(s => card(s, 0)).join("") : '<li class="text-sm text-gray-500">No ready-made tests for this stream yet. Use + Create to add your own.</li>'; show(new URLSearchParams(location.search).get("tab") === "create" ? "create" : "practice"); load();
 })();
 </script>
 <script src="appnav.js"></script>

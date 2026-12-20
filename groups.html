@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Groups | Modern Setu</title><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#29235c"><link rel="icon" type="image/png" href="logo.png">
 <link rel="stylesheet" href="app.css"><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://awfgunaujjkmufawnoxo.supabase.co" crossorigin>
-<script src="darkmode.js"></script>
+<script src="darkmode.js"></script><script src="ui.js"></script>
 </head>
 <body class="min-h-screen bg-gradient-to-br from-violet-100 via-white to-indigo-100 text-gray-800">
 <header class="max-w-3xl mx-auto flex items-center justify-between p-4"><a href="dashboard.html" class="flex items-center gap-2 font-bold text-violet-700 text-xl"><img src="logo.png" alt="" class="w-9 h-9"> Modern Setu</a><span class="font-semibold">Groups</span></header>
@@ -119,7 +119,7 @@ async function openGroup(id) {
     let link = location.origin + location.pathname + "?g=" + encodeURIComponent(id);
     if (g.is_private) { const s = await db.from("group_secrets").select("code").eq("group_id", id).maybeSingle(); if (s.data) link += "&code=" + encodeURIComponent(s.data.code); }
     $("inviteCard").innerHTML = `<h3 class="font-bold">Invite people</h3><p class="text-sm text-gray-500">${g.is_private ? "Anyone with this link can join, so share it only with people you trust." : "Share this link. Anyone can join this public group."}</p><div class="flex gap-2"><input id="invLink" readonly class="flex-1 min-w-0 p-3 border rounded-xl text-sm" value="${esc(link)}" aria-label="Invite link"><button id="copyBtn" type="button" class="px-4 border rounded-xl">Copy</button></div>`;
-    $("copyBtn").addEventListener("click", async () => { try { await navigator.clipboard.writeText(link); $("copyBtn").textContent = "Copied ✓"; } catch (e) { $("invLink").select(); } });
+    $("copyBtn").addEventListener("click", async () => { try { await navigator.clipboard.writeText(link); $("copyBtn").textContent = "Copied ✓"; SetuUI.toast("Invite link copied", "ok"); } catch (e) { $("invLink").select(); } });
     await Promise.all([loadMsgs(true), loadMembers()]);
     timer = setInterval(() => loadMsgs(false), 5000);
 }
@@ -133,17 +133,17 @@ $("sendForm").addEventListener("submit", async e => {
     $("msg").textContent = ""; $("msgIn").value = ""; loadMsgs(true);
 });
 $("mList").addEventListener("click", async e => {
-    const u = e.target.dataset.rm; if (!u || !confirm("Remove this member?")) return;
+    const u = e.target.dataset.rm; if (!u || !(await SetuUI.confirm("Remove this member?", "", { ok: "Remove", danger: true }))) return;
     const { error } = await db.from("group_members").delete().eq("group_id", GID).eq("user_id", u);
     if (error) return note($("msg"), friendlyErr(error)); loadMembers();
 });
-$("leaveBtn").addEventListener("click", async () => { if (!confirm("Leave this group?")) return; const { error } = await db.from("group_members").delete().eq("group_id", GID).eq("user_id", ME); if (error) return note($("msg"), friendlyErr(error)); location.href = "groups.html"; });
-$("delBtn").addEventListener("click", async () => { if (!confirm("Delete this group and all its messages?")) return; const { error } = await db.from("groups").delete().eq("id", GID); if (error) return note($("msg"), friendlyErr(error)); location.href = "groups.html"; });
+$("leaveBtn").addEventListener("click", async () => { if (!(await SetuUI.confirm("Leave this group?", "", { ok: "Leave", danger: true }))) return; const { error } = await db.from("group_members").delete().eq("group_id", GID).eq("user_id", ME); if (error) return note($("msg"), friendlyErr(error)); location.href = "groups.html"; });
+$("delBtn").addEventListener("click", async () => { if (!(await SetuUI.confirm("Delete this group?", "The group and all its messages will be deleted.", { ok: "Delete", danger: true }))) return; const { error } = await db.from("groups").delete().eq("id", GID); if (error) return note($("msg"), friendlyErr(error)); location.href = "groups.html"; });
 $("repBtn").addEventListener("click", () => sendReport("group", GID));
 (async () => {
     const u = await requireLogin(); if (!u) return; ME = u.id;
     if (GID) return openGroup(GID);
-    loadList();
+    loadList(); if (params.get("new")) $("createBox").classList.remove("hidden");
 })();
 </script>
 <script src="appnav.js"></script>

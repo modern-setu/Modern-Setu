@@ -1,7 +1,7 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Study Hub | Modern Setu</title><meta name="theme-color" content="#29235c"><link rel="manifest" href="manifest.json"><link rel="icon" href="logo.png"><link rel="stylesheet" href="app.css"><script src="darkmode.js"></script>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Study Hub | Modern Setu</title><meta name="theme-color" content="#29235c"><link rel="manifest" href="manifest.json"><link rel="icon" href="logo.png"><link rel="stylesheet" href="app.css"><script src="darkmode.js"></script><script src="ui.js"></script>
 <style>
-:root{--study-accent:#6657e8}.study-wrap{max-width:1180px;margin:auto;padding:20px 16px 100px}.study-card{background:var(--card-bg,#fff);border:1px solid var(--border-color,#e5e7eb);border-radius:22px;padding:20px;box-shadow:0 8px 28px #312e8110}.study-muted{color:var(--muted,#6b7280)}.study-grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(280px,.85fr);gap:18px}.study-timer{width:min(260px,70vw);aspect-ratio:1;border-radius:50%;border:12px solid #e5e7eb;border-top-color:var(--study-accent);display:grid;place-content:center;margin:18px auto;text-align:center}.study-time{font-size:clamp(42px,8vw,64px);font-weight:800;letter-spacing:-2px;font-variant-numeric:tabular-nums}.study-btn{padding:11px 16px;border-radius:12px;font-weight:700;border:1px solid var(--border-color,#ddd)}.study-primary{background:var(--study-accent);color:white;border-color:var(--study-accent)}.study-chip{padding:8px 12px;border-radius:999px;background:#eeeefe;color:#5144bd;font-weight:650;font-size:13px}.study-input{width:100%;padding:11px 12px;border:1px solid #d1d5db;border-radius:12px;background:transparent;color:inherit}.stat-num{font-size:25px;font-weight:800}.bar-chart{height:180px;display:flex;align-items:end;gap:10px;padding:12px 4px 0;border-bottom:1px solid #d1d5db}.bar-col{height:100%;flex:1;display:flex;flex-direction:column;justify-content:end;align-items:center;gap:7px;min-width:0}.bar{width:min(30px,75%);min-height:3px;border-radius:8px 8px 2px 2px;background:linear-gradient(180deg,#8b7cf6,#5145c9)}.bar-label{font-size:11px;color:var(--muted,#6b7280)}.task-row{display:flex;gap:10px;align-items:center;padding:11px 0;border-bottom:1px solid #e5e7eb}.task-row:last-child{border:0}.task-row.done .task-name{text-decoration:line-through;opacity:.55}.task-name{flex:1;min-width:0;overflow-wrap:anywhere}.study-badge{font-size:11px;border-radius:20px;padding:4px 8px;background:#dcfce7;color:#166534}.room-link{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:14px;border:1px solid #e5e7eb;border-radius:14px}.room-link:hover{background:#f5f3ff}html.dark .study-card{background:#1c1940;border-color:#37315f;color:#f3f0ff}html.dark .study-timer{border-color:#403b63;border-top-color:#a99cff}html.dark .study-chip{background:#30295d;color:#d9d3ff}html.dark .task-row,html.dark .room-link{border-color:#39345c}html.dark .room-link:hover{background:#29234f}html.dark .study-input{border-color:#514a78}html.dark .bar-chart{border-color:#514a78}@media(max-width:760px){.study-grid{grid-template-columns:1fr}.study-card{padding:16px}.study-wrap{padding:14px 12px 100px}}
+:root{--study-accent:#6657e8;--card-bg:#fff}html.dark{--card-bg:#1c1940}.goal-track{height:10px;border-radius:99px;background:#e5e7eb;overflow:hidden}.goal-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,#8b7cf6,#16a36a);transition:width .4s}.overdue{color:#dc2626}.study-wrap{max-width:1180px;margin:auto;padding:20px 16px 100px}.study-card{background:var(--card-bg,#fff);border:1px solid var(--border-color,#e5e7eb);border-radius:22px;padding:20px;box-shadow:0 8px 28px #312e8110}.study-muted{color:var(--muted,#6b7280)}.study-grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(280px,.85fr);gap:18px}.study-timer{--p:0;width:min(260px,70vw);aspect-ratio:1;border-radius:50%;background:conic-gradient(var(--ring,#6657e8) calc(var(--p)*1%),#e5e7eb 0);display:grid;place-content:center;margin:18px auto;text-align:center;position:relative}.study-timer::before{content:"";position:absolute;inset:12px;border-radius:50%;background:var(--card-bg,#fff)}.study-timer>*{position:relative}.study-time{font-size:clamp(42px,8vw,64px);font-weight:800;letter-spacing:-2px;font-variant-numeric:tabular-nums}.study-btn{padding:11px 16px;border-radius:12px;font-weight:700;border:1px solid var(--border-color,#ddd)}.study-primary{background:var(--study-accent);color:white;border-color:var(--study-accent)}.study-chip{padding:8px 12px;border-radius:999px;background:#eeeefe;color:#5144bd;font-weight:650;font-size:13px}.study-input{width:100%;padding:11px 12px;border:1px solid #d1d5db;border-radius:12px;background:transparent;color:inherit}.stat-num{font-size:25px;font-weight:800}.bar-chart{height:180px;display:flex;align-items:end;gap:10px;padding:12px 4px 0;border-bottom:1px solid #d1d5db}.bar-col{height:100%;flex:1;display:flex;flex-direction:column;justify-content:end;align-items:center;gap:7px;min-width:0}.bar{width:min(30px,75%);min-height:3px;border-radius:8px 8px 2px 2px;background:linear-gradient(180deg,#8b7cf6,#5145c9)}.bar-label{font-size:11px;color:var(--muted,#6b7280)}.task-row{display:flex;gap:10px;align-items:center;padding:11px 0;border-bottom:1px solid #e5e7eb}.task-row:last-child{border:0}.task-row.done .task-name{text-decoration:line-through;opacity:.55}.task-name{flex:1;min-width:0;overflow-wrap:anywhere}.study-badge{font-size:11px;border-radius:20px;padding:4px 8px;background:#dcfce7;color:#166534}.room-link{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:14px;border:1px solid #e5e7eb;border-radius:14px}.room-link:hover{background:#f5f3ff}html.dark .study-card{background:#1c1940;border-color:#37315f;color:#f3f0ff}html.dark .study-timer{background:conic-gradient(var(--ring,#a99cff) calc(var(--p)*1%),#403b63 0)}html.dark .study-timer::before{background:#1c1940}html.dark .study-chip{background:#30295d;color:#d9d3ff}html.dark .task-row,html.dark .room-link{border-color:#39345c}html.dark .room-link:hover{background:#29234f}html.dark .study-input{border-color:#514a78}html.dark .bar-chart{border-color:#514a78}@media(max-width:760px){.study-grid{grid-template-columns:1fr}.study-card{padding:16px}.study-wrap{padding:14px 12px 100px}}
 </style></head>
 <body class="min-h-screen bg-gradient-to-br from-violet-50 via-white to-indigo-50 text-gray-800">
 <header class="max-w-6xl mx-auto flex items-center justify-between p-4"><a href="dashboard.html" class="flex items-center gap-2 font-bold text-violet-700 text-xl"><img src="logo.png" alt="" class="w-9 h-9"> Modern Setu</a><span class="font-semibold">Study Hub</span></header>
@@ -13,56 +13,203 @@
 <div class="flex flex-wrap justify-center gap-2 mt-5"><button class="study-chip mode-btn" data-mode="focus">Focus</button><button class="study-chip mode-btn" data-mode="short">Short break</button><button class="study-chip mode-btn" data-mode="long">Long break</button></div>
 <div class="study-timer" id="timerRing"><div><div id="modeLabel" class="text-xs font-bold tracking-widest study-muted">FOCUS SESSION</div><div id="timerDisplay" class="study-time">25:00</div><div id="timerPct" class="text-sm study-muted">Ready when you are</div></div></div>
 <div class="flex justify-center gap-3"><button id="startPause" class="study-btn study-primary min-w-28">▶ Start</button><button id="resetTimer" class="study-btn">↻ Reset</button></div>
-<div class="flex justify-center flex-wrap gap-2 mt-5"><button class="study-btn preset" data-min="25">25 min</button><button class="study-btn preset" data-min="45">45 min</button><button class="study-btn preset" data-min="60">60 min</button></div>
-<p class="text-center text-xs study-muted mt-4">Complete a focus session to add it to your study history. Keep this tab open while the timer runs.</p>
+<div class="flex justify-center flex-wrap gap-2 mt-5"><button class="study-btn preset" data-min="25">25 min</button><button class="study-btn preset" data-min="45">45 min</button><button class="study-btn preset" data-min="60">60 min</button><button class="study-btn" id="customBtn" type="button">Custom…</button><button class="study-btn" id="soundBtn" type="button" aria-pressed="true" title="Sound when the timer ends">🔔 Sound on</button></div>
+<p class="text-center text-xs study-muted mt-4">Finish a focus session to add it to your study history. The timer keeps running if you leave this page or close the app, and your phone screen stays awake while it runs.</p>
 </section>
 <section class="study-card space-y-4"><div><h2 class="text-xl font-bold">📊 Your Study Stats</h2><p class="study-muted text-sm">Based on sessions recorded on this account.</p></div>
 <div class="grid grid-cols-2 gap-3"><div class="rounded-2xl p-3" style="background:#eeeefe;color:#40349c"><div class="text-xs">Today</div><div id="todayHours" class="stat-num">0m</div></div><div class="rounded-2xl p-3" style="background:#e0f2fe;color:#075985"><div class="text-xs">This week</div><div id="weekHours" class="stat-num">0m</div></div><div class="rounded-2xl p-3" style="background:#dcfce7;color:#166534"><div class="text-xs">Focus sessions</div><div id="sessionCount" class="stat-num">0</div></div><div class="rounded-2xl p-3" style="background:#fef3c7;color:#92400e"><div class="text-xs">Focus streak</div><div id="streakCount" class="stat-num">0 days</div></div></div>
-<div><div class="flex justify-between items-center"><h3 class="font-bold">Weekly study time</h3><span class="text-xs study-muted">Hours</span></div><div id="weekChart" class="bar-chart" aria-label="Weekly study time chart"></div></div>
+<div><div class="flex justify-between items-center mb-1"><h3 class="font-bold">Today's goal</h3><button id="goalBtn" type="button" class="text-sm font-semibold text-violet-700">Change</button></div><div class="goal-track"><div id="goalFill" class="goal-fill" style="width:0"></div></div><p id="goalText" class="text-xs study-muted mt-1">0m of 2h</p></div><div><div class="flex justify-between items-center"><h3 class="font-bold">Weekly study time</h3><span class="text-xs study-muted">Hours</span></div><div id="weekChart" class="bar-chart" aria-label="Weekly study time chart"></div></div>
 </section>
 </div>
 <div class="study-grid">
 <section class="study-card"><div class="flex justify-between items-center gap-2"><div><h2 class="text-xl font-bold">📅 Study Planner</h2><p class="study-muted text-sm">Plan small tasks for today.</p></div><span id="taskProgress" class="study-badge">0 done</span></div>
 <form id="taskForm" class="grid sm:grid-cols-[1fr_150px_auto] gap-2 mt-4"><input id="taskTitle" class="study-input" maxlength="120" placeholder="e.g. Revise Chemistry Unit 2" required><input id="taskDate" class="study-input" type="date" required><button class="study-btn study-primary" type="submit">+ Add task</button></form>
-<div id="taskList" class="mt-3"><p class="study-muted text-sm">Loading your tasks…</p></div>
+<div id="taskList" class="mt-3"><p class="study-muted text-sm">Loading your tasks…</p></div><button id="clearDone" type="button" class="hidden text-sm text-red-600 underline mt-2">Clear completed tasks</button>
 </section>
 <section class="study-card space-y-3"><h2 class="text-xl font-bold">👥 Collaborative Study</h2><p class="study-muted text-sm">Find classmates, create a group and discuss what you are learning.</p><a class="room-link" href="groups.html"><span><b class="block">Open Study Groups</b><small class="study-muted">Create or join a group and chat</small></span><span class="text-xl">→</span></a><div class="rounded-xl p-3 text-sm" style="background:#f5f3ff;color:#5144bd">Tip: Start your focus timer, then use your group to share the topic you are studying.</div><p class="text-xs study-muted">Group chat is available. Shared live room timers and real-time participant presence are not enabled yet.</p></section>
 </div>
 <section class="study-card"><div class="flex justify-between items-center gap-2"><h2 class="text-xl font-bold">🕘 Recent Focus Sessions</h2><button id="refreshStats" class="text-sm font-semibold text-violet-700">Refresh</button></div><div id="sessionHistory" class="mt-3"><p class="study-muted text-sm">No sessions yet. Complete your first focus session!</p></div></section>
 <p id="studyMessage" class="text-sm study-muted" aria-live="polite"></p>
 </main>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="auth.js"></script><script src="common.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="auth.js"></script><script src="common.js"></script><script src="store.js"></script>
 <script>
 (()=>{
 'use strict';
-const $=id=>document.getElementById(id), dateKey=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`, today=()=>dateKey(new Date()), fmt=m=>m<60?`${m}m`:`${Math.floor(m/60)}h ${m%60}m`;
-let user=null, sessions=[], tasks=[], mode='focus', total=1500, left=1500, tick=null, running=false, startedAt=null, deadlineAt=0;
-const say=(s)=>$('studyMessage').textContent=s;
-const localKey=()=>`setu-study-${user?.id||'guest'}`;
+const $=id=>document.getElementById(id), pad=n=>String(n).padStart(2,'0'), dateKey=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`, today=()=>dateKey(new Date()), fmt=m=>m<60?`${m}m`:`${Math.floor(m/60)}h ${m%60}m`;
+const safe=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let user=null, sessions=[], tasks=[], mode='focus', total=1500, left=1500, tick=null, running=false, startedAt=null, deadlineAt=0, goalMin=120, soundOn=true, wake=null;
+const say=s=>{$('studyMessage').textContent=s};
+const localKey=()=>`setu-study-${user?.id||'guest'}`, timerKey=()=>`setu-timer-${user?.id||'guest'}`;
 function loadLocal(){try{return JSON.parse(localStorage.getItem(localKey())||'{}')}catch{return {}}}
-function saveLocal(){const d=loadLocal();d.sessions=sessions;d.tasks=tasks;localStorage.setItem(localKey(),JSON.stringify(d))}
-async function loadData(){const d=loadLocal();sessions=d.sessions||[];tasks=d.tasks||[];
- if(user){const [s,t]=await Promise.all([db.from('study_sessions').select('id,minutes,started_at,completed_at,mode').order('completed_at',{ascending:false}).limit(200),db.from('study_tasks').select('id,title,due_date,is_done,created_at').order('due_date',{ascending:true}).limit(200)]);
- if(!s.error)sessions=s.data||[];else say('Cloud study history is not set up yet; using this device for now.');
- if(!t.error)tasks=t.data||[];else say('Cloud planner is not set up yet; using this device for now.');
- }renderStats();renderTasks();}
-function setMode(m,mins){pause();startedAt=null;mode=m;total=(mins||({focus:25,short:5,long:15}[m]))*60;left=total;$('modeLabel').textContent=({focus:'FOCUS SESSION',short:'SHORT BREAK',long:'LONG BREAK'})[m];document.querySelectorAll('.mode-btn').forEach(b=>b.style.outline=b.dataset.mode===m?'2px solid #8b7cf6':'none');renderTimer();}
-function renderTimer(){const mm=String(Math.floor(left/60)).padStart(2,'0'),ss=String(left%60).padStart(2,'0');$('timerDisplay').textContent=mm+':'+ss;$('timerPct').textContent=running?`${Math.round((1-left/total)*100)}% complete`:'Ready when you are';$('startPause').textContent=running?'Ⅱ Pause':'▶ Start';$('timerState').textContent=running?'Focusing':'Ready';$('timerRing').style.borderTopColor=mode==='focus'?'#6657e8':mode==='short'?'#16a36a':'#d69e2e';}
-function pause(){if(tick)clearInterval(tick);tick=null;if(running&&deadlineAt)left=Math.max(0,Math.ceil((deadlineAt-Date.now())/1000));running=false;deadlineAt=0;}
-function start(){if(running){pause();renderTimer();return;}if(left<=0)left=total;running=true;if(!startedAt)startedAt=new Date().toISOString();deadlineAt=Date.now()+left*1000;const update=()=>{left=Math.max(0,Math.ceil((deadlineAt-Date.now())/1000));renderTimer();if(left===0){pause();renderTimer();finishSession();}};tick=setInterval(update,250);update();}
-async function finishSession(){if(mode==='focus'){const row={id:crypto.randomUUID?crypto.randomUUID():String(Date.now()),minutes:Math.round(total/60),started_at:startedAt||new Date(Date.now()-total*1000).toISOString(),completed_at:new Date().toISOString(),mode:'focus'};startedAt=null;sessions.unshift(row);if(user){const {error}=await db.from('study_sessions').insert({minutes:row.minutes,started_at:row.started_at,completed_at:row.completed_at,mode:'focus'});if(error)say('Session completed, but cloud save failed. It is saved on this device.');}saveLocal();renderStats();say(`Great work! ${row.minutes} minutes added to your study history.`);}else say('Break completed. Ready for another focus session?');if('Notification'in window&&Notification.permission==='granted')new Notification('Modern Setu',{body:'Your timer is complete.'});}
-function dateOf(s){return dateKey(new Date(s.completed_at||s.started_at))}
-function renderStats(){const t=today(),day0=new Date();day0.setHours(0,0,0,0);const startWeek=new Date(day0);startWeek.setDate(day0.getDate()-((day0.getDay()+6)%7));const minsToday=sessions.filter(s=>dateOf(s)===t).reduce((a,s)=>a+(+s.minutes||0),0),week=sessions.filter(s=>new Date(s.completed_at||s.started_at)>=startWeek),minsWeek=week.reduce((a,s)=>a+(+s.minutes||0),0);$('todayHours').textContent=fmt(minsToday);$('weekHours').textContent=fmt(minsWeek);$('sessionCount').textContent=sessions.length;
- let streak=0,d=new Date(day0);while(sessions.some(s=>dateOf(s)===dateKey(d))){streak++;d.setDate(d.getDate()-1)}$('streakCount').textContent=streak+' days';
- const names=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],vals=names.map((_,i)=>{const dt=new Date(startWeek);dt.setDate(dt.getDate()+i);const k=dateKey(dt);return sessions.filter(s=>dateOf(s)===k).reduce((a,s)=>a+(+s.minutes||0),0)/60}),max=Math.max(1,...vals);
- $('weekChart').innerHTML=vals.map((v,i)=>`<div class="bar-col" title="${v.toFixed(1)} hours"><div class="bar" style="height:${Math.max(2,v/max*100)}%"></div><span class="bar-label">${names[i]}</span></div>`).join('');$('sessionHistory').innerHTML=sessions.slice(0,8).map(s=>`<div class="task-row"><span>🎯</span><span class="task-name"><b>${s.minutes} min focus</b><small class="block study-muted">${new Date(s.completed_at||s.started_at).toLocaleString()}</small></span><span class="study-badge">Completed</span></div>`).join('')||'<p class="study-muted text-sm">No sessions yet. Complete your first focus session!</p>';
+function saveLocal(){try{const d=loadLocal();d.sessions=sessions.slice(0,200);d.tasks=tasks;localStorage.setItem(localKey(),JSON.stringify(d))}catch{}}
+const uuid=()=>crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random().toString(16).slice(2);
+
+async function loadData(){
+  const d=loadLocal();sessions=d.sessions||[];tasks=d.tasks||[];
+  if(user){
+    const [s,t]=await Promise.all([
+      db.from('study_sessions').select('id,minutes,started_at,completed_at,mode').order('completed_at',{ascending:false}).limit(200),
+      db.from('study_tasks').select('id,title,due_date,is_done,created_at').order('due_date',{ascending:true}).limit(200)]);
+    if(!s.error)sessions=s.data||[];else say('Cloud study history is not set up yet. Your sessions are saved on this device.');
+    if(!t.error)tasks=t.data||[];else say('Cloud planner is not set up yet. Your tasks are saved on this device.');
+  }
+  renderStats();renderTasks();
 }
-function renderTasks(){const done=tasks.filter(t=>t.is_done).length;$('taskProgress').textContent=`${done}/${tasks.length} done`;$('taskList').innerHTML=tasks.length?tasks.map(t=>`<div class="task-row ${t.is_done?'done':''}"><input type="checkbox" data-check="${t.id}" ${t.is_done?'checked':''} aria-label="Mark task complete"><span class="task-name"><b>${safe(t.title)}</b><small class="block study-muted">Due ${new Date(t.due_date+'T00:00:00').toLocaleDateString()}</small></span><button data-delete="${t.id}" class="text-red-600 text-sm" aria-label="Delete task">Delete</button></div>`).join(''):'<p class="study-muted text-sm py-4">No tasks yet. Add one small task to get started.</p>';}
-function safe(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-$('startPause').addEventListener('click',start);$('resetTimer').addEventListener('click',()=>{pause();startedAt=null;left=total;renderTimer()});
-window.addEventListener('pagehide',()=>{if(running)pause()});document.querySelectorAll('.mode-btn').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.mode)));document.querySelectorAll('.preset').forEach(b=>b.addEventListener('click',()=>setMode('focus',+b.dataset.min)));
-$('taskDate').value=today();$('taskForm').addEventListener('submit',async e=>{e.preventDefault();const row={title:$('taskTitle').value.trim(),due_date:$('taskDate').value,is_done:false};if(!row.title)return;let saved={...row,id:crypto.randomUUID?crypto.randomUUID():String(Date.now()),created_at:new Date().toISOString()};if(user){const {data,error}=await db.from('study_tasks').insert(row).select('id,title,due_date,is_done,created_at').single();if(!error)saved=data;else say('Could not sync task; saved on this device.');}tasks.push(saved);saveLocal();renderTasks();$('taskTitle').value='';});
-$('taskList').addEventListener('change',async e=>{const id=e.target.dataset.check;if(!id)return;const task=tasks.find(t=>String(t.id)===id);if(!task)return;task.is_done=e.target.checked;if(user)await db.from('study_tasks').update({is_done:task.is_done}).eq('id',id);saveLocal();renderTasks();});$('taskList').addEventListener('click',async e=>{const id=e.target.dataset.delete;if(!id)return;if(user)await db.from('study_tasks').delete().eq('id',id);tasks=tasks.filter(t=>String(t.id)!==id);saveLocal();renderTasks();});$('refreshStats').addEventListener('click',loadData);
-(async()=>{setMode('focus');if('Notification'in window&&Notification.permission==='default'){}try{const {data}=await db.auth.getSession();user=data.session?.user||null;if(!user){location.href='login.html';return;}await loadData();}catch(e){say('Could not load your study data. Check your connection and sign in again.');}})();
+
+/* ---------- timer ---------- */
+const MODE_NAME={focus:'FOCUS SESSION',short:'SHORT BREAK',long:'LONG BREAK'};
+function setMode(m,mins,keepRunning){
+  pause();startedAt=null;clearSaved();mode=m;total=(mins||({focus:25,short:5,long:15}[m]))*60;left=total;
+  $('modeLabel').textContent=MODE_NAME[m];
+  document.querySelectorAll('.mode-btn').forEach(b=>b.style.outline=b.dataset.mode===m?'2px solid #8b7cf6':'none');
+  renderTimer();
+}
+function renderTimer(){
+  const mm=pad(Math.floor(left/60)),ss=pad(left%60), pct=total?Math.round((1-left/total)*100):0;
+  $('timerDisplay').textContent=mm+':'+ss;
+  $('timerRing').style.setProperty('--p',pct);
+  $('timerRing').style.setProperty('--ring',mode==='focus'?'#6657e8':mode==='short'?'#16a36a':'#d69e2e');
+  $('timerPct').textContent=running?`${pct}% complete`:(left<total?'Paused':'Ready when you are');
+  $('startPause').textContent=running?'Ⅱ Pause':(left<total&&left>0?'▶ Resume':'▶ Start');
+  $('timerState').textContent=running?(mode==='focus'?'Focusing':'On break'):(left<total&&left>0?'Paused':'Ready');
+  document.title=running?`${mm}:${ss} · ${mode==='focus'?'Focus':'Break'} | Modern Setu`:'Study Hub | Modern Setu';
+}
+function saveTimer(){try{localStorage.setItem(timerKey(),JSON.stringify({mode,total,deadlineAt,startedAt}))}catch{}}
+function clearSaved(){try{localStorage.removeItem(timerKey())}catch{}}
+async function keepAwake(on){try{if(on&&'wakeLock'in navigator){wake=await navigator.wakeLock.request('screen')}else if(wake){await wake.release();wake=null}}catch{}}
+function pause(){
+  if(tick)clearInterval(tick);tick=null;
+  if(running&&deadlineAt)left=Math.max(0,Math.ceil((deadlineAt-Date.now())/1000));
+  running=false;deadlineAt=0;keepAwake(false);
+  if(left>0&&left<total)saveTimerPaused();else clearSaved();
+}
+function saveTimerPaused(){try{localStorage.setItem(timerKey(),JSON.stringify({mode,total,left,startedAt,paused:true}))}catch{}}
+function start(){
+  if(running){pause();renderTimer();return;}
+  if(left<=0)left=total;
+  if('Notification'in window&&Notification.permission==='default'){try{Notification.requestPermission()}catch{}}
+  running=true;if(!startedAt)startedAt=new Date().toISOString();deadlineAt=Date.now()+left*1000;saveTimer();keepAwake(true);
+  const update=()=>{left=Math.max(0,Math.ceil((deadlineAt-Date.now())/1000));renderTimer();if(left===0){endTimer()}};
+  tick=setInterval(update,250);update();
+}
+function endTimer(){pause();clearSaved();renderTimer();finishSession()}
+function beep(){
+  if(!soundOn)return;
+  try{const C=window.AudioContext||window.webkitAudioContext,c=new C();[0,.28,.56].forEach((t,i)=>{const o=c.createOscillator(),g=c.createGain();o.frequency.value=[660,880,1040][i];o.connect(g);g.connect(c.destination);g.gain.setValueAtTime(.0001,c.currentTime+t);g.gain.exponentialRampToValueAtTime(.3,c.currentTime+t+.03);g.gain.exponentialRampToValueAtTime(.0001,c.currentTime+t+.26);o.start(c.currentTime+t);o.stop(c.currentTime+t+.3)});setTimeout(()=>c.close&&c.close(),1500)}catch{}
+  try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch{}
+}
+async function finishSession(){
+  beep();
+  if(mode==='focus'){
+    const mins=Math.max(1,Math.round(total/60));
+    const row={id:uuid(),minutes:mins,started_at:startedAt||new Date(Date.now()-total*1000).toISOString(),completed_at:new Date().toISOString(),mode:'focus'};
+    startedAt=null;sessions.unshift(row);
+    if(user){const {error}=await db.from('study_sessions').insert({minutes:row.minutes,started_at:row.started_at,completed_at:row.completed_at,mode:'focus'});if(error)say('Session completed, but cloud save failed. It is saved on this device.');}
+    saveLocal();renderStats();say(`Great work! ${mins} minutes added to your study history.`);
+    SetuUI.toast(`${mins} min focus done 🎉`,'ok',{label:'Take a break',run:()=>{setMode('short');start()}});
+    if('Notification'in window&&Notification.permission==='granted'){try{new Notification('Modern Setu',{body:'Focus session complete. Time for a short break!'})}catch{}}
+  }else{
+    startedAt=null;say('Break completed. Ready for another focus session?');
+    SetuUI.toast('Break over. Ready to focus?','ok',{label:'Start focus',run:()=>{setMode('focus');start()}});
+    if('Notification'in window&&Notification.permission==='granted'){try{new Notification('Modern Setu',{body:'Break is over.'})}catch{}}
+  }
+}
+/* restore a timer that was running when the page was closed */
+function restoreTimer(){
+  let t;try{t=JSON.parse(localStorage.getItem(timerKey())||'null')}catch{t=null}
+  if(!t||!t.mode)return;
+  mode=t.mode;total=t.total;startedAt=t.startedAt||null;$('modeLabel').textContent=MODE_NAME[mode];
+  if(t.paused){left=Math.min(t.left,total);renderTimer();return;}
+  if(t.deadlineAt&&t.deadlineAt>Date.now()){left=Math.ceil((t.deadlineAt-Date.now())/1000);start();say('Welcome back! Your timer kept running.');}
+  else if(t.deadlineAt&&Date.now()-t.deadlineAt<6*3600*1000){left=0;endTimer();}
+  else clearSaved();
+}
+
+/* ---------- stats ---------- */
+const dateOf=s=>dateKey(new Date(s.completed_at||s.started_at));
+function renderStats(){
+  const t=today(),day0=new Date();day0.setHours(0,0,0,0);
+  const startWeek=new Date(day0);startWeek.setDate(day0.getDate()-((day0.getDay()+6)%7));
+  const minsToday=sessions.filter(s=>dateOf(s)===t).reduce((a,s)=>a+(+s.minutes||0),0);
+  const minsWeek=sessions.filter(s=>new Date(s.completed_at||s.started_at)>=startWeek).reduce((a,s)=>a+(+s.minutes||0),0);
+  $('todayHours').textContent=fmt(minsToday);$('weekHours').textContent=fmt(minsWeek);$('sessionCount').textContent=sessions.length;
+  // streak: counts back from today, or from yesterday if you have not studied yet today
+  const days=new Set(sessions.map(dateOf));let streak=0,d=new Date(day0);
+  if(!days.has(dateKey(d)))d.setDate(d.getDate()-1);
+  while(days.has(dateKey(d))){streak++;d.setDate(d.getDate()-1)}
+  $('streakCount').textContent=streak+(streak===1?' day':' days');
+  $('goalFill').style.width=Math.min(100,Math.round(minsToday/goalMin*100))+'%';
+  $('goalText').textContent=minsToday>=goalMin?`Goal reached: ${fmt(minsToday)} 🎉`:`${fmt(minsToday)} of ${fmt(goalMin)}`;
+  const names=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  const vals=names.map((_,i)=>{const dt=new Date(startWeek);dt.setDate(dt.getDate()+i);const k=dateKey(dt);return sessions.filter(s=>dateOf(s)===k).reduce((a,s)=>a+(+s.minutes||0),0)/60}),max=Math.max(1,...vals);
+  $('weekChart').innerHTML=vals.map((v,i)=>`<div class="bar-col" title="${v.toFixed(1)} hours"><div class="bar" style="height:${Math.max(2,v/max*100)}%"></div><span class="bar-label">${names[i]}</span></div>`).join('');
+  $('sessionHistory').innerHTML=sessions.slice(0,8).map(s=>`<div class="task-row"><span>🎯</span><span class="task-name"><b>${+s.minutes} min focus</b><small class="block study-muted">${new Date(s.completed_at||s.started_at).toLocaleString()}</small></span><span class="study-badge">Completed</span></div>`).join('')||'<p class="study-muted text-sm">No sessions yet. Complete your first focus session!</p>';
+}
+
+/* ---------- planner ---------- */
+function dueLabel(d){const t=today();if(d===t)return 'Today';const tm=new Date();tm.setDate(tm.getDate()+1);if(d===dateKey(tm))return 'Tomorrow';return new Date(d+'T00:00:00').toLocaleDateString(undefined,{day:'numeric',month:'short'})}
+function renderTasks(){
+  const done=tasks.filter(t=>t.is_done).length;$('taskProgress').textContent=`${done}/${tasks.length} done`;
+  $('clearDone').classList.toggle('hidden',!done);
+  const sorted=tasks.slice().sort((a,b)=>(+a.is_done)-(+b.is_done)||String(a.due_date).localeCompare(String(b.due_date)));
+  $('taskList').innerHTML=sorted.length?sorted.map(t=>{const late=!t.is_done&&t.due_date<today();return `<div class="task-row ${t.is_done?'done':''}"><input type="checkbox" data-check="${safe(t.id)}" ${t.is_done?'checked':''} aria-label="Mark task complete" style="width:20px;height:20px;accent-color:#6657e8"><span class="task-name"><b>${safe(t.title)}</b><small class="block ${late?'overdue':'study-muted'}">${late?'Overdue · ':''}${dueLabel(t.due_date)}</small></span><button data-delete="${safe(t.id)}" class="text-red-600 text-sm" aria-label="Delete task">Delete</button></div>`}).join(''):'<p class="study-muted text-sm py-4">No tasks yet. Add one small task to get started.</p>';
+}
+
+/* ---------- events ---------- */
+$('startPause').addEventListener('click',start);
+$('resetTimer').addEventListener('click',()=>{pause();startedAt=null;left=total;clearSaved();renderTimer()});
+window.addEventListener('pagehide',()=>{if(running){saveTimer()}});          // keep it running: the saved deadline restores it
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&running){left=Math.max(0,Math.ceil((deadlineAt-Date.now())/1000));renderTimer();keepAwake(true)}});
+document.addEventListener('keydown',e=>{if(e.code==='Space'&&!/INPUT|TEXTAREA|BUTTON|SELECT/.test((e.target.tagName||''))){e.preventDefault();start()}});
+document.querySelectorAll('.mode-btn').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.mode)));
+document.querySelectorAll('.preset').forEach(b=>b.addEventListener('click',()=>setMode('focus',+b.dataset.min)));
+$('customBtn').addEventListener('click',async()=>{
+  const v=await SetuUI.prompt('Custom focus time',{text:'How many minutes do you want to focus? (1 to 180)',placeholder:'e.g. 50',ok:'Set',max:3});
+  if(v===null)return;const n=parseInt(v,10);
+  if(!(n>=1&&n<=180)){SetuUI.toast('Please type a number from 1 to 180.','bad');return}
+  setMode('focus',n);
+});
+$('soundBtn').addEventListener('click',async()=>{soundOn=!soundOn;$('soundBtn').textContent=soundOn?'🔔 Sound on':'🔕 Sound off';$('soundBtn').setAttribute('aria-pressed',soundOn);await SetuStore.set('study-sound',soundOn);if(soundOn)beep()});
+$('goalBtn').addEventListener('click',async()=>{
+  const v=await SetuUI.prompt('Daily study goal',{text:'How many minutes do you want to study each day?',placeholder:'e.g. 120',ok:'Save',max:4,value:String(goalMin)});
+  if(v===null)return;const n=parseInt(v,10);
+  if(!(n>=10&&n<=1440)){SetuUI.toast('Please type a number from 10 to 1440.','bad');return}
+  goalMin=n;await SetuStore.set('study-goal',n);renderStats();SetuUI.toast('Daily goal saved','ok');
+});
+$('taskDate').value=today();
+$('taskForm').addEventListener('submit',async e=>{
+  e.preventDefault();const row={title:$('taskTitle').value.trim(),due_date:$('taskDate').value,is_done:false};if(!row.title)return;
+  let saved={...row,id:uuid(),created_at:new Date().toISOString()};
+  if(user){const {data,error}=await db.from('study_tasks').insert(row).select('id,title,due_date,is_done,created_at').single();if(!error)saved=data;else say('Could not sync the task. It is saved on this device.');}
+  tasks.push(saved);saveLocal();renderTasks();$('taskTitle').value='';$('taskTitle').focus();
+});
+$('taskList').addEventListener('change',async e=>{
+  const id=e.target.dataset.check;if(!id)return;const task=tasks.find(t=>String(t.id)===id);if(!task)return;
+  task.is_done=e.target.checked;renderTasks();saveLocal();
+  if(user){const {error}=await db.from('study_tasks').update({is_done:task.is_done}).eq('id',id);if(error&&!/invalid input syntax/i.test(error.message||''))SetuUI.toast('Could not sync that change.','bad')}
+});
+$('taskList').addEventListener('click',async e=>{
+  const id=e.target.dataset.delete;if(!id)return;
+  const old=tasks.slice();tasks=tasks.filter(t=>String(t.id)!==id);saveLocal();renderTasks();
+  if(user)await db.from('study_tasks').delete().eq('id',id);
+  SetuUI.toast('Task deleted','ok');
+});
+$('clearDone').addEventListener('click',async()=>{
+  const ok=await SetuUI.confirm('Clear completed tasks?','All ticked tasks will be removed.',{ok:'Clear',danger:true});if(!ok)return;
+  const ids=tasks.filter(t=>t.is_done).map(t=>t.id);tasks=tasks.filter(t=>!t.is_done);saveLocal();renderTasks();
+  if(user&&ids.length)await db.from('study_tasks').delete().in('id',ids);
+});
+$('refreshStats').addEventListener('click',()=>{loadData();SetuUI.toast('Refreshed','ok')});
+
+(async()=>{
+  setMode('focus');
+  try{
+    const {data}=await db.auth.getSession();user=data.session?.user||null;
+    if(!user){location.href='login.html';return;}
+    goalMin=+(await SetuStore.get('study-goal',120))||120;soundOn=(await SetuStore.get('study-sound',true))!==false;
+    $('soundBtn').textContent=soundOn?'🔔 Sound on':'🔕 Sound off';$('soundBtn').setAttribute('aria-pressed',soundOn);
+    await loadData();restoreTimer();
+  }catch(e){say('Could not load your study data. Check your connection and sign in again.')}
+})();
 })();
 </script><script src="appnav.js"></script></body></html>

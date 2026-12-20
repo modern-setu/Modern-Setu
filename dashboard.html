@@ -10,7 +10,7 @@
     <link rel="stylesheet" href="app.css">
     
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://awfgunaujjkmufawnoxo.supabase.co" crossorigin>
-<script src="darkmode.js"></script>
+<script src="darkmode.js"></script><script src="ui.js"></script>
 </head>
 <body class="min-h-screen bg-gradient-to-br from-violet-100 via-white to-indigo-100 text-gray-800">
 
@@ -22,6 +22,13 @@
 </header>
 
 <main class="max-w-3xl mx-auto p-4 space-y-6">
+    <section class="bg-white rounded-3xl shadow-xl p-4" style="position:sticky;top:6px;z-index:30">
+        <input id="pq" type="search" autocomplete="off" class="w-full p-3 border rounded-xl outline-none focus:ring-2 focus:ring-violet-500" placeholder="🔍 Search people by username">
+        <div id="pRes" class="mt-3"></div>
+    </section>
+
+    <section class="bg-white rounded-3xl shadow-xl p-4 sm:p-5"><div class="flex items-center justify-between gap-3 mb-3 px-1"><div><h2 class="text-lg font-bold">Quick tools</h2><p class="text-xs text-gray-500">Your favourites. Tap Edit to choose which ones show here.</p></div><a href="features.html" class="text-sm font-semibold text-violet-700 whitespace-nowrap">Edit</a></div><div id="homeShortcuts"></div></section>
+
     <section class="bg-white rounded-3xl shadow-xl p-6">
         <p class="text-gray-500 text-sm" id="roleLabel"></p>
         <h1 class="text-2xl font-bold" id="welcome">Welcome</h1>
@@ -34,26 +41,6 @@
                 <div id="progressBar" class="h-full bg-violet-600 transition-all" style="width:0%"></div>
             </div>
         </div>
-    </section>
-
-    
-
-    <section id="onboard" class="hidden bg-white rounded-3xl shadow-xl p-6">
-        <div class="flex items-start justify-between gap-3"><div><h2 class="text-xl font-bold">Getting started</h2><p class="text-sm text-gray-500">Five easy steps. Tap any step to begin.</p></div><button id="obHide" type="button" class="text-xs text-gray-500 underline shrink-0">Hide</button></div>
-        <div class="flex justify-between text-sm mt-3 mb-1"><span id="obCount"></span></div>
-        <div class="h-3 bg-violet-100 rounded-full overflow-hidden mb-4"><div id="obBar" class="h-full bg-violet-600 transition-all" style="width:0%"></div></div>
-        <ul id="obList" class="space-y-2"></ul>
-    </section>
-
-    <a href="ask.html" class="flex items-center gap-4 rounded-3xl p-5 text-white bg-gradient-to-br from-indigo-500 to-violet-700 shadow-lg hover:-translate-y-1 transition"><span class="text-4xl">🤖</span><span><b class="block text-lg">Ask AI</b><span class="text-sm opacity-90">Stuck on a doubt? Type it and get a step-by-step answer.</span></span></a>
-
-    <a href="community.html" class="flex items-center gap-4 rounded-3xl p-5 text-white bg-gradient-to-br from-sky-500 to-blue-600 shadow-lg hover:-translate-y-1 transition"><span class="text-4xl">🌐</span><span><b class="block text-lg">Community</b><span class="text-sm opacity-90">Watch lessons, read notes and see solved doubts.</span></span></a>
-
-    <section class="bg-white rounded-3xl shadow-xl p-5 sm:p-6"><div class="flex items-center justify-between gap-3 mb-4"><div><h2 class="text-xl font-bold">Your Quick Access</h2><p class="text-sm text-gray-500">Your favourite tools, picked from Features.</p></div><a href="features.html" class="text-sm font-semibold text-violet-700 whitespace-nowrap">Manage →</a></div><div id="homeShortcuts"></div></section>
-
-    <section class="bg-white rounded-3xl shadow-xl p-5">
-        <input id="pq" type="search" autocomplete="off" class="w-full p-3 border rounded-xl outline-none focus:ring-2 focus:ring-violet-500" placeholder="🔍 Search people by username">
-        <div id="pRes" class="mt-3"></div>
     </section>
 
     <section id="goalsSec" class="bg-white rounded-3xl shadow-xl p-6">
@@ -69,15 +56,27 @@
         <p id="msg" class="text-sm text-red-600 mt-3" aria-live="polite"></p>
     </section>
 
-    
+    <section class="grid grid-cols-2 gap-3">
+        <a href="study.html" class="t-indigo rounded-3xl p-4 text-white shadow-lg block" aria-label="Open Study Hub"><small class="opacity-85">⏱️ Focus today</small><b id="focusToday" class="block text-2xl mt-1">0m</b><small id="focusGoal" class="opacity-85">Tap to start a session</small><span class="block h-2 rounded-full mt-2" style="background:rgba(255,255,255,.25)"><span id="focusBar" class="block h-2 rounded-full" style="width:0;background:#fff;transition:width .4s"></span></span></a>
+        <button type="button" id="examTile" class="t-orange rounded-3xl p-4 text-white shadow-lg block text-left" aria-label="Set exam countdown"><small class="opacity-85">📅 Exam countdown</small><b id="examDays" class="block text-2xl mt-1">Set date</b><small id="examName" class="opacity-85">Tap to add your exam</small></button>
+    </section>
 
-    
+    <section id="onboard" class="hidden bg-white rounded-3xl shadow-xl p-6">
+        <div class="flex items-start justify-between gap-3"><div><h2 class="text-xl font-bold">Getting started</h2><p class="text-sm text-gray-500">Five easy steps. Tap any step to begin.</p></div><button id="obHide" type="button" class="text-xs text-gray-500 underline shrink-0">Hide</button></div>
+        <div class="flex justify-between text-sm mt-3 mb-1"><span id="obCount"></span></div>
+        <div class="h-3 bg-violet-100 rounded-full overflow-hidden mb-4"><div id="obBar" class="h-full bg-violet-600 transition-all" style="width:0%"></div></div>
+        <ul id="obList" class="space-y-2"></ul>
+    </section>
+
+    <a href="ask.html" class="flex items-center gap-4 rounded-3xl p-5 text-white bg-gradient-to-br from-indigo-500 to-violet-700 shadow-lg hover:-translate-y-1 transition"><span class="text-4xl">🤖</span><span><b class="block text-lg">Ask AI</b><span class="text-sm opacity-90">Stuck on a doubt? Type it and get a step-by-step answer.</span></span></a>
+
 </main>
 
 
 <script src="site.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="auth.js"></script>
+<script src="store.js"></script>
 <script>
 const TABS = ["today","daily","weekly","monthly","yearly","lifetime","history"];
 const NAME = {today:"Today",daily:"Daily",weekly:"Weekly",monthly:"Monthly",yearly:"Yearly",lifetime:"Lifetime",history:"History"};
@@ -267,17 +266,23 @@ $("goalList").addEventListener("click", async e => {
     if (!e.target.dataset.del) return;
     if (fail((await db.from("goals").update({archived_at: new Date().toISOString()}).eq("id", e.target.dataset.del)).error)) return;
     load(); // removed from the list; its past history stays saved
+    SetuUI.toast("Goal removed. Its history is kept.", "ok");
 });
 $("goalList").addEventListener("change", async e => {
     const id = e.target.dataset.id; if (!id) return; e.target.disabled = true;
-    const g = goals.find(x => x.id === id), key = curKey(g);
+    const g = goals.find(x => x.id === id); if (!g) return; const key = curKey(g);
     let res;
     if (e.target.checked) {
         let when = todayK;
         if (g.kind === "lifetime") { when = $("doneDate").value || todayK; if (when > todayK) when = todayK; }
+        logMap.set(id + "|" + key, {goal_id: id, period_key: key, done_on: when}); render();      // instant feedback
         res = await db.from("goal_logs").insert({goal_id: id, period_key: key, done_on: when});
-    } else res = await db.from("goal_logs").delete().eq("goal_id", id).eq("period_key", key);
-    fail(res.error); load();
+    } else {
+        logMap.delete(id + "|" + key); render();
+        res = await db.from("goal_logs").delete().eq("goal_id", id).eq("period_key", key);
+    }
+    if (res.error) { SetuUI.toast("Could not save that. Please try again.", "bad"); }
+    load();
 });
 // Reset at midnight even if the page stays open
 function checkDay() { const k = dkey(new Date()); if (k !== todayK) { todayK = k; $("doneDate").max = k; load(); } }
@@ -292,7 +297,42 @@ $("pq").addEventListener("input", () => {
         $("pRes").innerHTML = error ? '<p class="text-sm text-red-600">' + esc(error.message) + "</p>" : data.length ? peopleHtml(data) : '<p class="text-sm text-gray-500">No public profile found for "' + esc(q) + '".</p>';
     }, 300);
 });
-init();
+
+// ---------- Focus today + exam countdown ----------
+const dayStart = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
+const fmtMin = m => m < 60 ? m + "m" : Math.floor(m / 60) + "h " + (m % 60 ? (m % 60) + "m" : "");
+async function focusToday() {
+    let mins = 0, ok = false;
+    try {
+        const r = await db.from("study_sessions").select("minutes,completed_at").gte("completed_at", dayStart().toISOString()).limit(200);
+        if (!r.error) { ok = true; mins = (r.data || []).reduce((a, x) => a + (+x.minutes || 0), 0); }
+    } catch (e) {}
+    if (!ok) {
+        try { const d = JSON.parse(localStorage.getItem("setu-study-" + uid) || "{}"), k = todayK; mins = (d.sessions || []).filter(x => dkey(new Date(x.completed_at || x.started_at)) === k).reduce((a, x) => a + (+x.minutes || 0), 0); } catch (e) {}
+    }
+    const goal = +(await SetuStore.get("study-goal", 120)) || 120;
+    $("focusToday").textContent = fmtMin(mins);
+    $("focusGoal").textContent = mins >= goal ? "Daily goal reached 🎉" : "Goal " + fmtMin(goal) + " · tap to focus";
+    $("focusBar").style.width = Math.min(100, Math.round(mins / goal * 100)) + "%";
+}
+async function paintExam() {
+    const ex = await SetuStore.get("exam", null);
+    if (!ex || !ex.date) { $("examDays").textContent = "Set date"; $("examName").textContent = "Tap to add your exam"; return; }
+    const days = Math.round((pd(ex.date) - pd(todayK)) / 86400000);
+    $("examDays").textContent = days > 0 ? days + (days === 1 ? " day" : " days") : days === 0 ? "Today!" : "Done ✓";
+    $("examName").textContent = ex.name || "Your exam";
+}
+$("examTile").addEventListener("click", async () => {
+    const ex = await SetuStore.get("exam", null) || {};
+    const s = SetuUI.sheet('<h3>Exam countdown</h3><p class="sub">Add your next exam so you can see how many days are left.</p><label class="text-sm font-medium">Exam name</label><input id="exN" maxlength="40" placeholder="e.g. NEET 2027" style="margin:4px 0 12px" autofocus><label class="text-sm font-medium">Exam date</label><input id="exD" type="date" style="margin-top:4px"><div class="acts"><button type="button" id="exX">' + (ex.date ? "Remove" : "Cancel") + '</button><button type="button" class="pri" id="exS">Save</button></div>', { mid: true, label: "Exam countdown" });
+    s.el.querySelector("#exN").value = ex.name || ""; s.el.querySelector("#exD").value = ex.date || ""; s.el.querySelector("#exD").min = todayK;
+    s.el.querySelector("#exX").onclick = async () => { if (ex.date) { await SetuStore.set("exam", null); paintExam(); } s.close(); };
+    s.el.querySelector("#exS").onclick = async () => {
+        const d = s.el.querySelector("#exD").value; if (!d) { SetuUI.toast("Please choose the exam date.", "bad"); return; }
+        await SetuStore.set("exam", { name: s.el.querySelector("#exN").value.trim(), date: d }); paintExam(); s.close(); SetuUI.toast("Countdown saved", "ok");
+    };
+});
+init().then(() => { focusToday(); paintExam(); });
 </script>
 <script src="feature-hub.js"></script>
 <script src="appnav.js"></script>

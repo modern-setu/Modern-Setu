@@ -10,9 +10,9 @@
     <link rel="stylesheet" href="app.css">
     
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://awfgunaujjkmufawnoxo.supabase.co" crossorigin>
-<script src="darkmode.js"></script>
+<script src="darkmode.js"></script><script src="ui.js"></script>
 <style>
-.profile-shell{max-width:920px!important}.profile-hero{position:relative;overflow:hidden;background:linear-gradient(125deg,#312e81,#6d28d9 58%,#2563eb);color:#fff;border:0}.profile-hero:before{content:"";position:absolute;width:260px;height:260px;border-radius:50%;right:-90px;top:-130px;background:#ffffff18}.profile-hero>*{position:relative}.profile-hero #avatar{width:112px;height:112px;border:4px solid #ffffffaa;background:#ffffff25;color:white;box-shadow:0 8px 24px #1e1b4b44}.profile-hero #pName{font-size:clamp(1.6rem,4vw,2.25rem);letter-spacing:-.03em}.profile-stat{background:#ffffff18;border:1px solid #ffffff30;border-radius:16px;padding:10px 14px;color:#fff}.profile-panel{border:1px solid #e9e5ff;box-shadow:0 10px 30px #312e810c}.profile-action{border-radius:14px!important}.profile-links a{display:inline-flex;background:#f5f3ff;border-radius:999px;padding:8px 12px;text-decoration:none!important;font-weight:600}html.dark .profile-panel{background:#1c1940;border-color:#37315f;color:#f5f3ff}html.dark .profile-hero{background:linear-gradient(125deg,#252052,#5126a7 58%,#1d4ed8)}html.dark .profile-links a{background:#302b50;color:#ddd6fe}
+.profile-shell{max-width:920px!important}.profile-hero{position:relative;overflow:hidden;background:linear-gradient(125deg,#312e81,#6d28d9 58%,#2563eb);color:#fff;border:0}.profile-hero:before{content:"";position:absolute;width:260px;height:260px;border-radius:50%;right:-90px;top:-130px;background:#ffffff18}.profile-hero>*{position:relative}.profile-hero #avatar{width:112px;height:112px;border:4px solid #ffffffaa;background:#ffffff25;color:white;box-shadow:0 8px 24px #1e1b4b44}.profile-hero #pName{font-size:clamp(1.6rem,4vw,2.25rem);letter-spacing:-.03em}.profile-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.profile-stats>*{background:#ffffff18;border:1px solid #ffffff30;border-radius:16px;padding:10px 6px;color:#fff;text-align:center}.profile-stats b{display:block;font-size:1.25rem;line-height:1.2}.profile-stats small{font-size:12px;opacity:.9}.profile-stat{background:#ffffff18;border:1px solid #ffffff30;border-radius:16px;padding:10px 14px;color:#fff}.profile-panel{border:1px solid #e9e5ff;box-shadow:0 10px 30px #312e810c}.profile-action{border-radius:14px!important}.profile-links a{display:inline-flex;background:#f5f3ff;border-radius:999px;padding:8px 12px;text-decoration:none!important;font-weight:600}html.dark .profile-panel{background:#1c1940;border-color:#37315f;color:#f5f3ff}html.dark .profile-hero{background:linear-gradient(125deg,#252052,#5126a7 58%,#1d4ed8)}html.dark .profile-links a{background:#302b50;color:#ddd6fe}
 </style>
 </head>
 <body class="min-h-screen bg-gradient-to-br from-violet-100 via-white to-indigo-100 text-gray-800">
@@ -26,15 +26,16 @@
     <p id="status" class="text-center text-gray-500">Loading...</p>
 
     <section id="card" class="profile-hero hidden rounded-3xl shadow-xl p-6 sm:p-8">
+        <div id="pLevel" class="hidden" style="display:inline-flex;align-items:center;gap:6px;background:#ffffff26;border:1px solid #ffffff40;border-radius:999px;padding:5px 14px;font-weight:700;font-size:14px;margin-bottom:14px">⭐ <span id="pLevelTxt"></span></div>
         <div class="flex items-center gap-4">
             <div id="avatar" class="w-24 h-24 shrink-0 rounded-full bg-violet-100 text-violet-700 flex items-center justify-center text-3xl font-bold overflow-hidden"></div>
             <div class="min-w-0">
                 <h1 id="pName" class="text-2xl font-bold break-words"></h1>
-                <p id="pUser" class="text-gray-500"></p>
-                <p id="pMeta" class="text-sm text-gray-500 mt-1"></p>
-                <div id="fcRow" class="text-sm text-white/90 mt-2"></div>
+                <p id="pUser" class="text-white/90"></p>
+                <p id="pMeta" class="text-sm text-white/90 mt-1"></p>
             </div>
         </div>
+        <div id="fcRow" class="profile-stats mt-4"></div>
         <div id="fcList" class="hidden mt-4"></div>
         <p id="pBio" class="mt-4 whitespace-pre-line"></p>
         <ul id="pLinks" class="profile-links mt-4 flex flex-wrap gap-2 text-sm"></ul>
@@ -101,6 +102,8 @@ function render() {
     $("status").classList.add("hidden"); $("card").classList.remove("hidden");
     $("pName").textContent = profile.full_name || "Learner";
     $("pUser").textContent = "@" + profile.username;
+    if (profile.teacher_verified && profile.role && profile.role !== "student") { const t = document.createElement("span"); t.title = "Verified account"; t.setAttribute("aria-label", "Verified"); t.textContent = "✓"; t.style.cssText = "display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;background:#38bdf8;color:#fff;font-size:12px;font-weight:800;margin-left:6px;vertical-align:middle"; $("pUser").appendChild(t); }
+    if (profile.level != null) { $("pLevelTxt").textContent = "Level " + profile.level; $("pLevel").classList.remove("hidden"); }
     $("pMeta").textContent = (ROLE_LABEL[profile.role] ? (profile.teacher_verified ? "Verified " : "") + ROLE_LABEL[profile.role] : "Learner") + " · " + (profile.is_public ? "Public profile" : "Private profile") + (okStream(profile.stream) ? " · " + okStream(profile.stream) : "");
     $("pBio").textContent = profile.bio || (isSelf ? "Add a short bio below." : "");
     const av = $("avatar"); av.textContent = "";
@@ -121,7 +124,8 @@ async function counts() {
     const [a, b] = await Promise.all([
         db.from("follows").select("*", { count: "exact", head: true }).eq("following", profile.id),
         db.from("follows").select("*", { count: "exact", head: true }).eq("follower", profile.id)]);
-    $("fcRow").innerHTML = `<button type="button" data-fl="followers" class="font-semibold hover:underline">${a.count || 0} followers</button> · <button type="button" data-fl="following" class="font-semibold hover:underline">${b.count || 0} following</button>`;
+    let pc = 0; try { const r = await db.from("posts").select("*", { count: "exact", head: true }).eq("author", profile.id); pc = r.count || 0; } catch (e) {}
+    $("fcRow").innerHTML = `<div><b>${pc}</b><small>Posts</small></div><button type="button" data-fl="followers"><b>${a.count || 0}</b><small>Followers</small></button><button type="button" data-fl="following"><b>${b.count || 0}</b><small>Following</small></button>`;
 }
 async function showFollow(kind) {
     const box = $("fcList");
@@ -150,7 +154,7 @@ function unfollowButtons(box, people) {
         li.appendChild(b);
     });
 }
-document.addEventListener("click", e => { if (e.target.dataset.fl) showFollow(e.target.dataset.fl); });
+document.addEventListener("click", e => { const b = e.target.closest("[data-fl]"); if (b) showFollow(b.dataset.fl); });
 
 async function toggleFollow() {
     if (toggleFollow.busy) return; toggleFollow.busy = true;
@@ -165,7 +169,7 @@ async function share() {
     const url = shareUrl();
     try {
         if (navigator.share) await navigator.share({ title: profile.full_name + " on Modern Setu", text: "Connect with me on Modern Setu", url });
-        else { await navigator.clipboard.writeText(url); $("note").textContent = "Profile link copied: " + url; }
+        else { await navigator.clipboard.writeText(url); $("note").textContent = "Profile link copied: " + url; if (window.SetuUI) SetuUI.toast("Profile link copied", "ok"); }
     } catch (e) { /* share cancelled */ }
 }
 
@@ -228,7 +232,7 @@ const BLOCK_KEY="modernsetu:blocked-users:";
 function blockKey(){return BLOCK_KEY+(me?.id||"guest");}
 function getBlocked(){try{return JSON.parse(localStorage.getItem(blockKey())||"[]").filter(x=>x&&x.id)}catch(e){return []}}
 function isBlocked(id){return getBlocked().some(x=>x.id===id)}
-function toggleBlock(p){let rows=getBlocked();if(rows.some(x=>x.id===p.id)){rows=rows.filter(x=>x.id!==p.id)}else{if(!confirm("Block @"+p.username+"? You will hide their profile actions and cannot start a chat from this device."))return;rows.push({id:p.id,username:p.username,name:p.full_name||"User"})}localStorage.setItem(blockKey(),JSON.stringify(rows));render();}
+async function toggleBlock(p){let rows=getBlocked();if(rows.some(x=>x.id===p.id)){rows=rows.filter(x=>x.id!==p.id)}else{if(!(await SetuUI.confirm("Block @"+p.username+"?","You will not see their chats and cannot message them from this device. You can unblock in Settings.",{ok:"Block",danger:true})))return;rows.push({id:p.id,username:p.username,name:p.full_name||"User"})}localStorage.setItem(blockKey(),JSON.stringify(rows));render();}
 
 async function init() {
     const { data } = await db.auth.getSession();

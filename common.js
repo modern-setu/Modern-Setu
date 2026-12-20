@@ -27,10 +27,21 @@ function nameOf(p) {
     return esc(p.full_name || "Learner") + tick;
 }
 const roleOf = p => ROLE_NAME[(p || {}).role] || "Learner";
+// Accepts watch?v=, youtu.be/, shorts/, live/, embed/ and m.youtube.com links (with extra ?si=, &t= etc.)
 function ytId(url) {
-    const m = /^https:\/\/(?:www\.|m\.)?(?:youtube\.com\/watch\?v=|youtu\.be\/)([A-Za-z0-9_-]{11})/.exec(String(url || ""));
-    return m ? m[1] : null;
+    try {
+        const u = new URL(String(url || "").trim()), h = u.hostname.replace(/^(www|m|music)\./, "");
+        if (u.protocol !== "https:" && u.protocol !== "http:") return null;
+        let id = null;
+        if (h === "youtu.be") id = u.pathname.split("/")[1];
+        else if (h === "youtube.com" || h === "youtube-nocookie.com") {
+            if (u.pathname === "/watch") id = u.searchParams.get("v");
+            else { const m = /^\/(?:shorts|live|embed|v)\/([^/?#]+)/.exec(u.pathname); id = m && m[1]; }
+        }
+        return id && /^[A-Za-z0-9_-]{11}$/.test(id) ? id : null;
+    } catch (e) { return null; }
 }
+const ytNorm = url => { const id = ytId(url); return id ? "https://www.youtube.com/watch?v=" + id : null; };
 function note(el, text, good) { el.textContent = text; el.className = "text-sm " + (good ? "text-green-600" : "text-red-600"); }
 function countOf(rel) { return rel && rel[0] ? rel[0].count : 0; }
 
@@ -39,7 +50,9 @@ function postCard(p) {
     let tag = "";
     if (p.kind === "course") tag = +p.price_inr ? '<span class="text-xs px-2 py-0.5 rounded-full bg-amber-100 text-amber-700">₹' + (+p.price_inr) + "</span>" : '<span class="text-xs px-2 py-0.5 rounded-full bg-green-50 text-green-700">Free</span>';
     else if (p.audience === "direct") tag = '<span class="text-xs px-2 py-0.5 rounded-full bg-violet-100 text-violet-700">Private question</span>';
-    return '<li><a href="community.html?p=' + esc(p.id) + '" class="block bg-white rounded-3xl shadow-xl p-4 hover:-translate-y-1 transition">' +
+    const vid = p.kind === "video" ? ytId(p.video_url) : null;
+    const thumb = vid ? '<span style="position:relative;display:block;margin:-4px -4px 10px;border-radius:18px;overflow:hidden;background:#111"><img src="https://i.ytimg.com/vi/' + vid + '/mqdefault.jpg" alt="" loading="lazy" style="width:100%;aspect-ratio:16/9;object-fit:cover;display:block"><span aria-hidden="true" style="position:absolute;inset:0;display:grid;place-items:center"><span style="width:52px;height:52px;border-radius:50%;background:rgba(0,0,0,.6);color:#fff;display:grid;place-items:center;font-size:22px;padding-left:4px">▶</span></span></span>' : "";
+    return '<li><a href="community.html?p=' + esc(p.id) + '" class="block bg-white rounded-3xl shadow-xl p-4 hover:-translate-y-1 transition">' + thumb +
         '<div class="flex flex-wrap items-center gap-2 text-sm text-gray-500"><span>' + k[0] + " " + k[1] + "</span>" +
         (p.subject ? '<span class="text-xs bg-violet-100 text-violet-700 px-2 py-0.5 rounded-full">' + esc(p.subject) + "</span>" : "") + tag + "</div>" +
         '<h3 class="font-bold text-lg mt-1">' + esc(p.title) + "</h3>" +
@@ -53,10 +66,21 @@ async function requireLogin() {
     return data.session.user;
 }
 async function sendReport(type, id) {
-    const reason = (prompt("Why are you reporting this? (a short reason)") || "").trim();
+    let reason = "";
+    if (window.SetuUI) reason = (await SetuUI.prompt("Report this " + type, { text: "Tell us briefly what is wrong. Our team will review it.", placeholder: "Reason (at least 3 letters)", multiline: true, min: 3, ok: "Report" }) || "").trim();
+    else reason = (prompt("Why are you reporting this? (a short reason)") || "").trim();
     if (reason.length < 3) return;
     const { error } = await db.from("reports").insert({ target_type: type, target_id: id, reason: reason.slice(0, 300) });
-    alert(error ? (error.code === "23505" ? "You already reported this. Thank you." : "Could not send the report. Please try again.") : "Thank you. Our team will review it.");
+    const msg = error ? (error.code === "23505" ? "You already reported this. Thank you." : "Could not send the report. Please try again.") : "Thank you. Our team will review it.";
+    if (window.SetuUI) SetuUI.toast(msg, error && error.code !== "23505" ? "bad" : "ok"); else alert(msg);
+}
+// Share a link with the phone's share sheet, or copy it.
+async function shareLink(url, title) {
+    try {
+        if (navigator.share) { await navigator.share({ title: title || "Modern Setu", url }); return; }
+        await navigator.clipboard.writeText(url);
+        if (window.SetuUI) SetuUI.toast("Link copied", "ok");
+    } catch (e) { /* cancelled */ }
 }
 function friendlyErr(err, fallback) {
     if (!err) return "";

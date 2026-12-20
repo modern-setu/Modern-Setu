@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Flashcards | Modern Setu</title><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#29235c"><link rel="icon" type="image/png" href="logo.png">
+<link rel="stylesheet" href="app.css"><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://awfgunaujjkmufawnoxo.supabase.co" crossorigin>
+<script src="darkmode.js"></script><script src="ui.js"></script>
+<style>.fc{perspective:1000px;width:100%;height:min(52vh,340px)}.fc-in{position:relative;width:100%;height:100%;transition:transform .45s;transform-style:preserve-3d}.fc.flip .fc-in{transform:rotateY(180deg)}
+.fc-f,.fc-b{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:26px;display:grid;place-items:center;padding:22px;text-align:center;font-size:1.25rem;font-weight:600;overflow:auto;overflow-wrap:anywhere;white-space:pre-wrap;background:var(--c-card);color:var(--c-ink);border:1px solid var(--c-line);box-shadow:0 14px 34px rgba(79,70,229,.15)}
+.fc-b{transform:rotateY(180deg);background:linear-gradient(135deg,#6d28d9,#4f46e5);color:#fff;border:0}.fc-lab{position:absolute;top:12px;left:16px;font-size:11px;letter-spacing:.1em;opacity:.6;font-weight:700}
+.rate{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}.rate button{padding:15px;border-radius:16px;font-weight:700;font-size:1rem;border:0;color:#fff}
+@media(prefers-reduced-motion:reduce){.fc-in{transition:none}}</style>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-violet-100 via-white to-indigo-100 text-gray-800">
+<header class="max-w-3xl mx-auto flex items-center justify-between p-4"><a href="dashboard.html" class="flex items-center gap-2 font-bold text-violet-700 text-xl"><img src="logo.png" alt="" class="w-9 h-9"> Modern Setu</a><span class="font-semibold">Flashcards</span></header>
+<main class="max-w-3xl mx-auto p-4 space-y-4">
+  <section id="vDecks">
+    <div class="flex items-center justify-between gap-3 mb-3"><div><h1 class="text-xl font-bold">Your decks</h1><p class="text-sm text-gray-500">Make cards. Review them. Remember more.</p></div><button type="button" id="newDeck" class="px-4 py-3 rounded-xl bg-violet-600 text-white font-semibold whitespace-nowrap">+ New deck</button></div>
+    <div id="deckList" class="s-card"></div>
+  </section>
+  <section id="vDeck" class="hidden">
+    <button type="button" id="back1" class="text-sm text-violet-700 underline mb-2">← All decks</button>
+    <div class="s-card p-4"><div class="flex items-start justify-between gap-3"><div class="min-w-0"><h2 id="dName" class="text-xl font-bold break-words"></h2><p id="dInfo" class="text-sm text-gray-500"></p></div><button type="button" id="dMenu" class="hdr-btn" aria-label="Deck options" style="font-size:22px">⋮</button></div>
+      <div class="flex gap-2 mt-3"><button type="button" id="studyDue" class="flex-1 p-3 rounded-xl bg-violet-600 text-white font-semibold"></button><button type="button" id="studyAll" class="p-3 rounded-xl border font-semibold">Study all</button></div></div>
+    <div class="s-card p-4 mt-3"><h3 class="font-bold mb-2">Add a card</h3><textarea id="cq" rows="2" maxlength="300" class="w-full p-3 border rounded-xl mb-2" placeholder="Question (front)"></textarea><textarea id="ca" rows="2" maxlength="600" class="w-full p-3 border rounded-xl mb-2" placeholder="Answer (back)"></textarea><div class="flex gap-2"><button type="button" id="addCard" class="flex-1 p-3 rounded-xl bg-violet-600 text-white font-semibold">Add card</button><button type="button" id="bulk" class="p-3 rounded-xl border font-semibold">Paste many</button></div></div>
+    <div id="cardList" class="s-card mt-3"></div>
+  </section>
+  <section id="vStudy" class="hidden">
+    <div class="flex items-center justify-between mb-3"><button type="button" id="quit" class="text-sm text-violet-700 underline">← Stop</button><b id="prog" class="text-sm"></b></div>
+    <div class="goal-track" style="height:8px;border-radius:9px;background:var(--c-line);overflow:hidden"><div id="bar" style="height:100%;width:0;background:var(--c-p);transition:width .3s"></div></div>
+    <div id="fc" class="fc mt-4" role="button" tabindex="0" aria-label="Flip card"><div class="fc-in"><div class="fc-f"><span class="fc-lab">QUESTION</span><span id="fq"></span></div><div class="fc-b"><span class="fc-lab">ANSWER</span><span id="fa"></span></div></div></div>
+    <p id="flipHint" class="text-center text-sm text-gray-500 mt-3">Think of the answer, then tap the card.</p>
+    <div id="rate" class="rate hidden"><button type="button" id="again" style="background:#dc2626">❌ Again</button><button type="button" id="good" style="background:#16a34a">✅ Got it</button></div>
+  </section>
+  <section id="vDone" class="hidden s-card p-8 text-center"><div style="font-size:54px">🎉</div><h2 class="text-xl font-bold mt-2">Session complete</h2><p id="doneTxt" class="text-gray-500 mt-1"></p><button type="button" id="doneBtn" class="mt-5 px-6 py-3 rounded-xl bg-violet-600 text-white font-semibold">Back to deck</button></section>
+  <p id="msg" class="text-center text-xs text-gray-500"></p>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="auth.js"></script><script src="store.js"></script>
+<script>
+const $ = id => document.getElementById(id), esc = t => String(t == null ? "" : t).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const INT = [0, 1, 3, 7, 14, 30], MAXD = 50, MAXC = 1000;
+const dk = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+const today = () => dk(new Date()), addDays = n => { const d = new Date(); d.setDate(d.getDate() + n); return dk(d); };
+const uid = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2));
+let data = { decks: [] }, cur = null, q = [], idx = 0, stat = { got: 0, again: 0 }, saveT;
+function save() { clearTimeout(saveT); saveT = setTimeout(async () => { const ok = await SetuStore.set("flashcards", data); $("msg").textContent = ok ? "Saved to your account ✓" : "Saved on this device"; }, 400); }
+const due = d => d.cards.filter(c => !c.due || c.due <= today());
+function view(v) { ["Decks", "Deck", "Study", "Done"].forEach(k => $("v" + k).classList.toggle("hidden", k !== v)); window.scrollTo(0, 0); }
+
+function drawDecks() {
+  $("deckList").innerHTML = data.decks.length ? data.decks.map(d => { const n = due(d).length; return `<button type="button" class="s-row" data-d="${esc(d.id)}"><span class="s-ic t-pink">🃏</span><span class="s-t"><b>${esc(d.name)}</b><small>${d.cards.length} card${d.cards.length === 1 ? "" : "s"}${n ? " · " + n + " due today" : d.cards.length ? " · all caught up ✓" : ""}</small></span>${n ? `<span class="s-chip on">${n}</span>` : '<span class="s-go">›</span>'}</button>`; }).join("") :
+  '<div class="p-8 text-center"><div style="font-size:46px">🗂️</div><b class="block mt-2">No decks yet</b><p class="text-sm text-gray-500 mt-1">A deck is a set of cards, like “Physics formulas”.</p><button type="button" id="firstDeck" class="mt-4 px-5 py-3 rounded-xl bg-violet-600 text-white font-semibold">Make your first deck</button></div>';
+  const f = $("firstDeck"); if (f) f.onclick = newDeck;
+}
+function drawDeck() {
+  const d = cur; $("dName").textContent = d.name; const n = due(d).length;
+  $("dInfo").textContent = d.cards.length + " cards · " + n + " due today";
+  $("studyDue").textContent = n ? "Study " + n + " due" : "Nothing due 🎉"; $("studyDue").disabled = !n; $("studyDue").style.opacity = n ? 1 : .5; $("studyAll").disabled = !d.cards.length;
+  $("cardList").innerHTML = d.cards.length ? d.cards.map(c => `<div class="s-row" style="align-items:flex-start"><span class="s-t"><b style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(c.q)}</b><small style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(c.a)}</small></span><button type="button" data-e="${esc(c.id)}" class="s-chip">Edit</button><button type="button" data-x="${esc(c.id)}" class="s-chip" style="color:#dc2626" aria-label="Delete card">✕</button></div>`).join("") : '<p class="p-6 text-center text-sm text-gray-500">No cards yet. Add your first card above.</p>';
+}
+async function newDeck() {
+  if (data.decks.length >= MAXD) return SetuUI.toast("You can have up to " + MAXD + " decks.", "bad");
+  const name = await SetuUI.prompt("New deck", { text: "Give it a name, like “Chemistry – Periodic table”.", placeholder: "Deck name", ok: "Create", max: 60, min: 2 });
+  if (!name) return; const d = { id: uid(), name, cards: [] }; data.decks.unshift(d); save(); open(d.id);
+}
+function open(id) { cur = data.decks.find(d => d.id === id); if (!cur) return drawDecks(), view("Decks"); drawDeck(); view("Deck"); }
+$("newDeck").onclick = newDeck;
+$("deckList").onclick = e => { const b = e.target.closest("[data-d]"); if (b) open(b.dataset.d); };
+$("back1").onclick = () => { drawDecks(); view("Decks"); };
+$("addCard").onclick = () => {
+  const qq = $("cq").value.trim(), aa = $("ca").value.trim();
+  if (!qq || !aa) return SetuUI.toast("Write both the question and the answer.", "bad");
+  if (cur.cards.length >= MAXC) return SetuUI.toast("A deck can have up to " + MAXC + " cards.", "bad");
+  cur.cards.push({ id: uid(), q: qq, a: aa, box: 0, due: today() }); $("cq").value = $("ca").value = ""; $("cq").focus(); save(); drawDeck(); SetuUI.toast("Card added", "ok");
+};
+$("bulk").onclick = () => {
+  const s = SetuUI.sheet('<h3>Paste many cards</h3><p class="sub">One card per line: Question | Answer</p><textarea id="bt" rows="8" placeholder="Unit of force? | Newton&#10;Chemical symbol of gold? | Au" autofocus></textarea><div class="acts"><button type="button" id="bx">Cancel</button><button type="button" class="pri" id="bg">Add cards</button></div>', { mid: true, label: "Paste many cards" });
+  s.el.querySelector("#bx").onclick = () => s.close();
+  s.el.querySelector("#bg").onclick = () => {
+    const lines = s.el.querySelector("#bt").value.split("\n").map(l => l.trim()).filter(Boolean); let n = 0, bad = 0;
+    for (const l of lines) { const i = l.indexOf("|"); if (i < 1) { bad++; continue; } const qq = l.slice(0, i).trim().slice(0, 300), aa = l.slice(i + 1).trim().slice(0, 600); if (!qq || !aa || cur.cards.length >= MAXC) { bad++; continue; } cur.cards.push({ id: uid(), q: qq, a: aa, box: 0, due: today() }); n++; }
+    save(); drawDeck(); s.close(); SetuUI.toast(n + " card" + (n === 1 ? "" : "s") + " added" + (bad ? ", " + bad + " skipped" : ""), n ? "ok" : "bad");
+  };
+};
+$("cardList").onclick = async e => {
+  const x = e.target.dataset.x, ed = e.target.dataset.e;
+  if (x) { cur.cards = cur.cards.filter(c => c.id !== x); save(); drawDeck(); SetuUI.toast("Card deleted", "ok"); }
+  if (ed) { const c = cur.cards.find(k => k.id === ed); if (!c) return;
+    const s = SetuUI.sheet('<h3>Edit card</h3><textarea id="eq" rows="2" maxlength="300" style="margin-bottom:8px"></textarea><textarea id="ea" rows="3" maxlength="600"></textarea><div class="acts"><button type="button" id="ex">Cancel</button><button type="button" class="pri" id="es">Save</button></div>', { mid: true, label: "Edit card" });
+    s.el.querySelector("#eq").value = c.q; s.el.querySelector("#ea").value = c.a; s.el.querySelector("#ex").onclick = () => s.close();
+    s.el.querySelector("#es").onclick = () => { const a = s.el.querySelector("#eq").value.trim(), b = s.el.querySelector("#ea").value.trim(); if (!a || !b) return SetuUI.toast("Both sides are needed.", "bad"); c.q = a; c.a = b; save(); drawDeck(); s.close(); }; }
+};
+$("dMenu").onclick = () => {
+  const s = SetuUI.sheet('<h3>' + esc(cur.name) + '</h3><div class="s-card" style="margin-top:10px"><button type="button" class="s-row" id="mRen"><span class="s-ic t-blue">✏️</span><span class="s-t"><b>Rename deck</b></span></button><button type="button" class="s-row" id="mRes"><span class="s-ic t-orange">↺</span><span class="s-t"><b>Reset progress</b><small>All cards become new again</small></span></button><button type="button" class="s-row danger" id="mDel"><span class="s-ic t-red">🗑️</span><span class="s-t"><b>Delete deck</b></span></button></div>', { label: "Deck options" });
+  s.el.querySelector("#mRen").onclick = async () => { s.close(); const n = await SetuUI.prompt("Rename deck", { value: cur.name, ok: "Save", max: 60, min: 2 }); if (n) { cur.name = n; save(); drawDeck(); } };
+  s.el.querySelector("#mRes").onclick = () => { cur.cards.forEach(c => { c.box = 0; c.due = today(); }); save(); drawDeck(); s.close(); SetuUI.toast("Progress reset", "ok"); };
+  s.el.querySelector("#mDel").onclick = async () => { s.close(); if (!(await SetuUI.confirm("Delete this deck?", "All " + cur.cards.length + " cards in it will be deleted.", { ok: "Delete", danger: true }))) return; data.decks = data.decks.filter(d => d !== cur); save(); drawDecks(); view("Decks"); SetuUI.toast("Deck deleted", "ok"); };
+};
+
+/* ---- study session ---- */
+const shuf = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+function begin(list) { q = shuf(list); idx = 0; stat = { got: 0, again: 0 }; view("Study"); show(); }
+function show() {
+  if (idx >= q.length) { $("doneTxt").textContent = stat.got + " remembered · " + stat.again + " to review again"; save(); return view("Done"); }
+  const c = q[idx]; $("fc").classList.remove("flip"); $("rate").classList.add("hidden"); $("flipHint").classList.remove("hidden");
+  $("fq").textContent = c.q; $("fa").textContent = c.a; $("prog").textContent = Math.min(idx + 1, q.length) + " / " + q.length; $("bar").style.width = Math.round(idx / q.length * 100) + "%";
+}
+function flip() { if ($("vStudy").classList.contains("hidden")) return; const f = $("fc").classList.toggle("flip"); $("rate").classList.toggle("hidden", !f); $("flipHint").classList.toggle("hidden", f); }
+function rate(ok) {
+  const c = q[idx]; if (!$("fc").classList.contains("flip")) return;
+  if (ok) { c.box = Math.min(5, (c.box || 0) + 1); c.due = addDays(INT[c.box]); stat.got++; idx++; }
+  else { c.box = 1; c.due = today(); stat.again++; q.push(q.splice(idx, 1)[0]); if (stat.again > q.length * 3) idx++; }     // missed cards come back at the end
+  show();
+}
+$("fc").onclick = flip; $("fc").onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); flip(); } };
+$("good").onclick = () => rate(true); $("again").onclick = () => rate(false);
+document.addEventListener("keydown", e => { if ($("vStudy").classList.contains("hidden") || /INPUT|TEXTAREA/.test(e.target.tagName)) return; if (e.key === "1") rate(false); if (e.key === "2") rate(true); });
+$("studyDue").onclick = () => begin(due(cur)); $("studyAll").onclick = () => begin(cur.cards);
+$("quit").onclick = () => { save(); drawDeck(); view("Deck"); }; $("doneBtn").onclick = () => { drawDeck(); view("Deck"); };
+
+(async () => {
+  const { data: s } = await db.auth.getSession(); if (!s.session) { location.href = "login.html"; return; }
+  const v = await SetuStore.get("flashcards", null); if (v && Array.isArray(v.decks)) data = v;
+  drawDecks(); view("Decks"); if (new URLSearchParams(location.search).get("new")) newDeck();
+})();
+</script>
+<script src="appnav.js"></script>
+</body></html>

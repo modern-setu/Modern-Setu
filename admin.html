@@ -3,7 +3,7 @@
 <title>Admin | Modern Setu</title><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#29235c"><link rel="icon" type="image/png" href="logo.png">
 <meta name="robots" content="noindex">
 <link rel="stylesheet" href="app.css"><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://awfgunaujjkmufawnoxo.supabase.co" crossorigin>
-<script src="darkmode.js"></script>
+<script src="darkmode.js"></script><script src="ui.js"></script>
 </head>
 <body class="min-h-screen bg-gradient-to-br from-violet-100 via-white to-indigo-100 text-gray-800">
 <header class="max-w-3xl mx-auto flex items-center justify-between p-4"><a href="dashboard.html" class="flex items-center gap-2 font-bold text-violet-700 text-xl"><img src="logo.png" alt="" class="w-9 h-9"> Modern Setu</a><span class="font-semibold">Admin</span></header>
@@ -77,7 +77,7 @@ $("secV").addEventListener("click", async e => {
     if (b.dataset.ok === undefined) return;
     const card = b.closest("[data-req]"), approve = b.dataset.ok === "1", noteText = card.querySelector("input").value.trim();
     if (!approve && noteText.length < 3) return note($("msg"), "Please write a short reason before rejecting.");
-    if (!confirm(approve ? "Approve this account?" : "Reject this request?")) return;
+    if (!(await SetuUI.confirm(approve ? "Approve this account?" : "Reject this request?", "", { ok: approve ? "Approve" : "Reject", danger: !approve }))) return;
     busyNow = true; b.disabled = true;
     const { data, error } = await db.rpc("admin_review", { p_request: card.dataset.req, p_approve: approve, p_note: noteText || null });
     busyNow = false; b.disabled = false;

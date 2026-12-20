@@ -1,119 +1,238 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Chat | Modern Setu</title><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#29235c"><link rel="icon" type="image/png" href="logo.png">
 <link rel="stylesheet" href="app.css"><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://awfgunaujjkmufawnoxo.supabase.co" crossorigin>
-<script src="darkmode.js"></script>
+<script src="darkmode.js"></script><script src="ui.js"></script>
 <style>
 html,body{min-height:100%;margin:0}body.chat-page{min-height:100dvh}
-.chat-header{max-width:1100px;margin:0 auto;padding:12px 18px;min-height:64px;box-sizing:border-box}
-.chat-main{width:min(1100px,100%);margin:0 auto;padding:12px 18px 100px;box-sizing:border-box}
-#listView{min-height:55vh}
-#threadView{display:flex;flex-direction:column;min-height:560px;height:calc(100dvh - 100px);max-height:900px;padding:0;overflow:hidden}
+.chat-header{max-width:760px;margin:0 auto;padding:12px 18px;min-height:64px;box-sizing:border-box}
+.chat-main{width:min(760px,100%);margin:0 auto;padding:4px 14px 100px;box-sizing:border-box}
+#threadView{display:flex;flex-direction:column;min-height:560px;height:calc(100dvh - 100px);max-height:900px;padding:0;overflow:hidden;position:relative}
 #threadView.hidden{display:none}
-.thread-head{display:flex;align-items:center;gap:12px;flex:0 0 auto;padding:14px 18px;border-bottom:1px solid #e5e7eb;background:rgba(255,255,255,.96)}
-#msgs{flex:1 1 auto;min-height:0;height:auto;overflow-y:auto;overscroll-behavior:contain;padding:18px;scroll-behavior:smooth}
-#sendForm{flex:0 0 auto;padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));background:rgba(255,255,255,.98)}#msgIn{font-size:16px}
-body.chat-thread-mode{height:100dvh;min-height:0;overflow:hidden;padding-bottom:0!important;background:#f5f3ff}
-body.chat-thread-mode .chat-header{max-width:none;width:100%;min-height:62px;padding:8px 14px;background:#fff;border-bottom:1px solid #e5e7eb}
-body.chat-thread-mode .chat-main{width:100%;max-width:none;height:calc(100dvh - 62px);padding:0}
-body.chat-thread-mode #threadView{height:100%;min-height:0;max-height:none;border-radius:0;box-shadow:none;border:0;background:#fff}
-body.chat-thread-mode .thread-head{padding:12px max(16px,env(safe-area-inset-left,0px))}
-body.chat-thread-mode #msgs{padding:16px max(16px,env(safe-area-inset-left,0px))}
-body.chat-thread-mode #sendForm{padding-left:max(14px,env(safe-area-inset-left,0px));padding-right:max(14px,env(safe-area-inset-right,0px))}
-body.chat-thread-mode #appnav{display:none}
-html.dark body.chat-page{background:#100e24;color:#f3f0ff}
-html.dark body.chat-thread-mode .chat-header,html.dark body.chat-thread-mode #threadView,html.dark body.chat-thread-mode .thread-head,html.dark body.chat-thread-mode #sendForm{background:#17142f;color:#f3f0ff;border-color:#37315f}
-html.dark #listView{background:#1c1940;color:#f3f0ff}html.dark #msgs .bg-gray-100{background:#302b50;color:#f3f0ff}html.dark #msgIn{background:#211d3e;color:#f3f0ff;border-color:#514a78}
-@media(max-width:640px){.chat-header{padding:8px 12px;min-height:58px}.chat-main{padding:8px 10px 90px}#threadView{height:calc(100dvh - 58px);min-height:0}body.chat-thread-mode .chat-header{min-height:58px}body.chat-thread-mode .chat-main{height:calc(100dvh - 58px)}#msgs{padding:12px}}
+.thread-head{display:flex;align-items:center;gap:10px;flex:0 0 auto;padding:10px 12px;border-bottom:1px solid var(--c-line)}
+.thread-head .bk{font-size:26px;line-height:1;padding:4px 8px;color:var(--c-p)}
+#msgs{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:14px 14px 8px;background:var(--c-soft)}
+.day{align-self:center;text-align:center;margin:12px 0 8px}.day span{background:var(--c-card);color:var(--c-mut);font-size:12px;font-weight:600;padding:3px 12px;border-radius:99px;border:1px solid var(--c-line)}
+.bub{display:flex;margin:2px 0}.bub.me{justify-content:flex-end}
+.bub>div{max-width:min(82%,520px);padding:7px 11px 5px;border-radius:16px;box-shadow:0 1px 1px rgba(0,0,0,.06);background:var(--c-card);color:var(--c-ink);border-bottom-left-radius:5px}
+.bub.me>div{background:var(--c-p);color:var(--c-onp);border-bottom-left-radius:16px;border-bottom-right-radius:5px}
+.bub p{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.4}
+.bub small{display:block;text-align:right;font-size:10.5px;opacity:.7;margin-top:1px}
+.bub.fail>div{outline:2px solid #dc2626}.bub .retry{color:#fecaca;font-weight:700;text-decoration:underline;background:none;border:0;padding:0;font-size:11px}
+#sendForm{flex:0 0 auto;display:flex;gap:8px;align-items:flex-end;padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--c-line);background:var(--c-card)}
+#msgIn{flex:1;min-width:0;max-height:120px;resize:none;font-size:16px;padding:11px 14px;border:1px solid var(--c-line);border-radius:22px;background:var(--c-input);color:var(--c-ink);outline:none}
+#msgIn:focus{border-color:var(--c-p)}
+#sendBtn{width:46px;height:46px;border-radius:50%;background:var(--c-p);color:var(--c-onp);border:0;font-size:20px;display:grid;place-items:center;flex:none}#sendBtn:disabled{opacity:.45}
+#jump{position:absolute;right:14px;bottom:78px;width:40px;height:40px;border-radius:50%;background:var(--c-card);color:var(--c-p);border:1px solid var(--c-line);box-shadow:0 4px 12px rgba(0,0,0,.2);font-size:18px;display:none}
+.chat-row{display:flex;align-items:center;gap:12px;padding:12px 14px;border-bottom:1px solid var(--c-line)}.chat-row:last-child{border-bottom:0}.chat-row:hover{background:var(--c-soft)}
+.chat-row .nm{display:flex;justify-content:space-between;gap:8px}.chat-row .tm{font-size:12px;color:var(--c-mut);flex:none}.chat-row.unr .tm{color:var(--c-p);font-weight:700}.chat-row.unr .lm{color:var(--c-ink);font-weight:600}
+.chat-row .lm{font-size:.85rem;color:var(--c-mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.cbadge{background:var(--c-p);color:var(--c-onp);font-size:12px;font-weight:700;border-radius:99px;min-width:22px;height:22px;display:inline-grid;place-items:center;padding:0 6px;flex:none}
+body.chat-thread-mode{height:100dvh;min-height:0;overflow:hidden;padding-bottom:0!important}
+body.chat-thread-mode .chat-header{max-width:none;width:100%;min-height:0;padding:0;height:0;overflow:hidden}
+body.chat-thread-mode .chat-main{width:100%;max-width:none;height:100dvh;padding:0}
+body.chat-thread-mode #threadView{height:100%;min-height:0;max-height:none;border-radius:0;box-shadow:none;border:0}
+body.chat-thread-mode #appnav,body.chat-thread-mode .s-fab{display:none}
+body.chat-thread-mode .thread-head{padding-top:max(10px,env(safe-area-inset-top,0px))}
+@media(max-width:640px){.chat-header{padding:8px 12px;min-height:58px}}
 </style>
 </head>
 <body class="chat-page min-h-screen bg-gradient-to-br from-violet-100 via-white to-indigo-100 text-gray-800">
 <header class="chat-header flex items-center justify-between gap-3"><a href="dashboard.html" class="flex items-center gap-2 font-bold text-violet-700 text-xl shrink-0"><img src="logo.png" alt="" class="w-9 h-9"> Modern Setu</a><span class="font-semibold">Messages</span></header>
 <main class="chat-main">
-  <section id="listView" class="bg-white rounded-3xl shadow-xl p-5">
-    <h2 class="font-bold mb-1">Your chats</h2><p class="text-sm text-gray-500 mb-3">To start a new chat, open someone's public profile and tap Message.</p>
-    <div id="chatList" class="space-y-2"></div>
+  <section id="listView" class="space-y-3">
+    <div class="flex items-center gap-2">
+      <input id="chatSearch" type="search" autocomplete="off" class="flex-1 min-w-0 p-3 border rounded-xl outline-none focus:ring-2 focus:ring-violet-500" placeholder="🔍 Search chats" aria-label="Search chats">
+      <a href="groups.html" class="s-chip" style="padding:11px 14px;border-radius:12px">👥 Groups</a>
+    </div>
+    <div class="s-card" id="chatList"></div>
+    <p id="chatHint" class="text-center text-xs text-gray-500">Tap the + button to start a new chat.</p>
   </section>
   <section id="threadView" class="hidden bg-white rounded-3xl shadow-xl">
-    <div class="thread-head"><a href="chat.html" class="text-violet-700 font-semibold text-2xl px-1" aria-label="Back to chats">←</a><a id="tHead" class="flex items-center gap-3 min-w-0 flex-1"></a><span class="text-xs text-gray-500 hidden sm:block">Private conversation</span></div>
-    <div id="msgs" class="space-y-3" role="log" aria-live="polite" aria-relevant="additions"></div>
-    <form id="sendForm" class="flex gap-2 border-t"><input id="msgIn" maxlength="1000" autocomplete="off" class="flex-1 min-w-0 p-3 border rounded-xl outline-none focus:ring-2 focus:ring-violet-500" placeholder="Write a message…" aria-label="Write a message"><button type="submit" class="bg-violet-600 hover:bg-violet-700 text-white px-5 rounded-xl font-semibold">Send</button></form>
+    <div class="thread-head"><a href="chat.html" class="bk" aria-label="Back to chats">←</a><a id="tHead" class="flex items-center gap-3 min-w-0 flex-1"></a><button type="button" id="tMenu" class="hdr-btn" aria-label="Chat options" style="font-size:22px">⋮</button></div>
+    <div id="msgs" role="log" aria-live="polite" aria-relevant="additions"></div>
+    <button id="jump" type="button" aria-label="Jump to latest message">↓</button>
+    <form id="sendForm"><textarea id="msgIn" rows="1" maxlength="1000" autocomplete="off" placeholder="Message" aria-label="Write a message"></textarea><button id="sendBtn" type="submit" aria-label="Send">➤</button></form>
   </section>
   <p id="msg" class="text-center text-sm text-red-600 mt-3" aria-live="polite"></p>
 </main>
+<button type="button" id="newChat" class="s-fab" aria-label="Start a new chat">＋</button>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="auth.js"></script>
 <script>
-const $ = id => document.getElementById(id), esc = t => String(t).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const WITH = new URLSearchParams(location.search).get("u");
-let me, other = null, contacts = new Map(), timer, sending = false;
-const say = t => $("msg").textContent = t;
-const blockedKey=()=>"modernsetu:blocked-users:"+(me||"guest");
-function blockedRows(){try{return JSON.parse(localStorage.getItem(blockedKey())||"[]")}catch(e){return []}}
-function isBlocked(id){return blockedRows().some(x=>x.id===id)}
+const $ = id => document.getElementById(id), esc = t => String(t == null ? "" : t).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const P = new URLSearchParams(location.search), WITH = (P.get("u") || "").trim(), WITHID = (P.get("id") || "").trim();
+let me, other = null, contacts = new Map(), threads = [], timer = null, sending = false, pending = [], lastRows = [];
+const say = t => $("msg").textContent = t || "";
+const blockedKey = () => "modernsetu:blocked-users:" + (me || "guest");
+function blockedRows() { try { return JSON.parse(localStorage.getItem(blockedKey()) || "[]").filter(x => x && x.id); } catch (e) { return []; } }
+const isBlocked = id => blockedRows().some(x => x.id === id);
 const okAv = u => typeof u === "string" && u.indexOf(supabaseUrl + "/storage/v1/object/public/avatars/") === 0;
-const face = p => `<span class="w-10 h-10 shrink-0 rounded-full bg-violet-100 text-violet-700 flex items-center justify-center font-bold overflow-hidden">${okAv(p.avatar_url) ? `<img src="${esc(p.avatar_url)}" alt="" class="w-full h-full object-cover">` : esc((p.full_name || "?").charAt(0).toUpperCase())}</span>`;
+const face = (p, s) => `<span class="s-av" style="${s ? "width:" + s + "px;height:" + s + "px;font-size:" + Math.round(s / 2.4) + "px" : ""}">${okAv(p.avatar_url) ? `<img src="${esc(p.avatar_url)}" alt="">` : esc((p.full_name || p.username || "?").trim().charAt(0).toUpperCase())}</span>`;
 const hm = d => new Date(d).toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"});
-async function loadContacts() { const { data } = await db.rpc("chat_contacts"); contacts = new Map((data || []).map(p => [p.id, p])); }
+const dayKey = d => { const x = new Date(d); return x.getFullYear() + "-" + x.getMonth() + "-" + x.getDate(); };
+function dayLabel(d) {
+    const x = new Date(d), t = new Date(), y = new Date(); y.setDate(t.getDate() - 1);
+    if (dayKey(x) === dayKey(t)) return "Today"; if (dayKey(x) === dayKey(y)) return "Yesterday";
+    return x.toLocaleDateString([], {day: "numeric", month: "long", year: x.getFullYear() === t.getFullYear() ? undefined : "numeric"});
+}
+function listTime(d) {
+    const x = new Date(d), t = new Date(), y = new Date(); y.setDate(t.getDate() - 1);
+    if (dayKey(x) === dayKey(t)) return hm(x); if (dayKey(x) === dayKey(y)) return "Yesterday";
+    return x.toLocaleDateString([], {day: "numeric", month: "short"});
+}
+async function loadContacts() { try { const { data } = await db.rpc("chat_contacts"); contacts = new Map((data || []).map(p => [p.id, p])); } catch (e) {} }
+async function fillMissing(ids) {      // people in the chat list who are not in chat_contacts (for example a private account that messaged you)
+    const miss = ids.filter(i => !contacts.has(i)); if (!miss.length) return;
+    const { data } = await db.from("profiles").select("id, username, full_name, avatar_url, role").in("id", miss);
+    (data || []).forEach(p => contacts.set(p.id, p));
+}
 
+/* ---------------- chat list ---------------- */
+function drawList() {
+    const q = $("chatSearch").value.trim().toLowerCase();
+    const rows = threads.filter(t => { const p = contacts.get(t.other_id) || {}; return !q || ((p.full_name || "") + " " + (p.username || "") + " " + (t.last_body || "")).toLowerCase().includes(q); });
+    $("chatList").innerHTML = rows.length ? rows.map(t => {
+        const p = contacts.get(t.other_id) || {username: "", full_name: "Setu user"};
+        const href = p.username ? "chat.html?u=" + encodeURIComponent(p.username) : "chat.html?id=" + encodeURIComponent(t.other_id);
+        const mine = t.last_sender === me;
+        return `<a href="${href}" class="chat-row ${t.unread > 0 ? "unr" : ""}">${face(p)}<span class="flex-1 min-w-0"><span class="nm"><b class="truncate">${esc(p.full_name || p.username || "Setu user")}</b><span class="tm">${listTime(t.last_at)}</span></span><span class="nm" style="margin-top:2px"><span class="lm">${mine ? (t.last_read_at ? "✓✓ " : "✓ ") : ""}${esc(t.last_body)}</span>${t.unread > 0 ? `<span class="cbadge">${t.unread > 99 ? "99+" : t.unread}</span>` : ""}</span></span></a>`;
+    }).join("") : `<div class="p-8 text-center"><div style="font-size:44px">💬</div><b class="block mt-2">${q ? "No chats match" : "No chats yet"}</b><p class="text-sm text-gray-500 mt-1">${q ? "Try another name." : "Find a classmate or teacher and say hello."}</p>${q ? "" : '<button type="button" id="emptyNew" class="mt-4 px-5 py-3 rounded-xl bg-violet-600 text-white font-semibold">Start a chat</button>'}</div>`;
+    const en = $("emptyNew"); if (en) en.onclick = openNew;
+    const un = threads.reduce((a, t) => a + (+t.unread || 0), 0);
+    document.title = (un ? "(" + un + ") " : "") + "Chat | Modern Setu";
+}
 async function showList() {
-  try {
-    await loadContacts();
-    const { data, error } = await db.rpc("chat_threads");
-    if (error) { $("chatList").innerHTML = '<p class="text-sm text-red-600">Error: ' + esc(error.message) + '</p>'; return; }
-    const blockedIds = new Set(blockedRows().map(x => x.id));
-    const threads = (Array.isArray(data) ? data : []).filter(t => !blockedIds.has(t.other_id));
-    $("chatList").innerHTML = threads.length ? threads.map(t => {
-      const p = contacts.get(t.other_id) || {username: "", full_name: "User"};
-      return `<a href="chat.html?u=${encodeURIComponent(p.username)}" class="flex items-center gap-3 p-3 border rounded-xl hover:bg-violet-50">${face(p)}<span class="flex-1 min-w-0"><b class="block truncate">${esc(p.full_name || "User")}</b><small class="block truncate text-gray-500">${t.last_sender === me ? (t.last_read_at ? "✓✓ " : "✓ ") + "You: " : ""}${esc(t.last_body)}</small></span>${t.unread > 0 ? `<span class="bg-red-500 text-white text-xs rounded-full px-2 py-0.5">${t.unread}</span>` : ""}</a>`;
-    }).join("") : '<p class="text-sm text-gray-500">No chats yet. Find someone from Teachers or the search bar on Home.</p>';
-  } catch (e) {
-    $("chatList").innerHTML = '<p class="text-sm text-red-600">Error: ' + esc(e.message || e) + '</p>';
-  }
+    $("listView").classList.remove("hidden"); $("threadView").classList.add("hidden"); $("newChat").style.display = "";
+    document.body.classList.remove("chat-thread-mode");
+    $("chatList").innerHTML = '<p class="p-6 text-center text-sm text-gray-500">Loading chats…</p>';
+    try {
+        await loadContacts();
+        const { data, error } = await db.rpc("chat_threads");
+        if (error) { $("chatList").innerHTML = '<p class="p-5 text-sm text-red-600">Could not load chats: ' + esc(error.message) + '</p>'; return; }
+        const blockedIds = new Set(blockedRows().map(x => x.id));
+        threads = (Array.isArray(data) ? data : []).filter(t => !blockedIds.has(t.other_id));
+        await fillMissing(threads.map(t => t.other_id));
+        drawList();
+    } catch (e) { $("chatList").innerHTML = '<p class="p-5 text-sm text-red-600">Could not load chats. Check your internet and try again.</p>'; }
 }
+$("chatSearch").addEventListener("input", drawList);
 
-async function loadThread(first) {
-    const f = `and(sender.eq.${me},receiver.eq.${other.id}),and(sender.eq.${other.id},receiver.eq.${me})`;
-    const { data, error } = await db.from("messages").select("*").or(f).order("created_at", {ascending: true}).limit(200);
-    if (error) return say(error.message);
-    const box = $("msgs"), near = first || box.scrollHeight - box.scrollTop - box.clientHeight < 80;
-    box.innerHTML = data.length ? data.map(m => `<div class="flex ${m.sender === me ? "justify-end" : ""}"><div class="max-w-[80%] px-3 py-2 rounded-2xl ${m.sender === me ? "bg-violet-600 text-white" : "bg-gray-100"}"><p class="whitespace-pre-wrap break-words">${esc(m.body)}</p><small class="opacity-70 text-xs">${hm(m.created_at)}${m.sender === me ? (m.read_at ? ' · ✓✓ Seen' : ' · ✓ Sent') : ''}</small></div></div>`).join("") : '<p class="text-sm text-gray-500 text-center">Say hello 👋</p>';
+/* ---------------- new chat sheet ---------------- */
+let nsT;
+function personRow(p) { return `<a class="s-row" href="chat.html?u=${encodeURIComponent(p.username)}">${face(p)}<span class="s-t"><b>${esc(p.full_name || p.username)}</b><small>@${esc(p.username)}${p.role && p.role !== "student" ? " · " + esc(p.role) : ""}</small></span><span class="s-go">›</span></a>`; }
+async function openNew() {
+    const s = SetuUI.sheet('<h3>New chat</h3><p class="sub">Search by name or username.</p><input id="nsQ" type="search" autocomplete="off" placeholder="🔍 Type a name or @username" autofocus><div id="nsRes" class="s-card" style="margin-top:12px"></div>', { label: "New chat" });
+    const res = s.el.querySelector("#nsRes"), q = s.el.querySelector("#nsQ");
+    const paint = rows => { rows = rows.filter(p => p.id !== me && !isBlocked(p.id)); res.innerHTML = rows.length ? rows.map(personRow).join("") : '<p class="p-5 text-sm text-center text-gray-500">No one found. Ask your friend for their exact username.</p>'; };
+    res.innerHTML = '<p class="p-4 text-sm text-gray-500">Loading suggestions…</p>';
+    try {      // suggestions: people you follow, plus people already allowed to chat with you
+        const f = await db.from("follows").select("following").eq("follower", me).limit(40);
+        const ids = (f.data || []).map(r => r.following);
+        let people = [...contacts.values()];
+        if (ids.length) { const r = await db.from("profiles").select("id, username, full_name, avatar_url, role").in("id", ids); people = people.concat(r.data || []); }
+        const seen = new Set(); people = people.filter(p => p.username && !seen.has(p.id) && seen.add(p.id));
+        if (!q.value.trim()) paint(people);
+        if (!people.length) res.innerHTML = '<p class="p-5 text-sm text-center text-gray-500">Type a name or username above to find someone.</p>';
+    } catch (e) { res.innerHTML = ""; }
+    q.addEventListener("input", () => {
+        clearTimeout(nsT); const v = q.value.trim().replace(/^@/, "").replace(/[%_,()\\*]/g, "");
+        if (v.length < 2) return;
+        nsT = setTimeout(async () => {
+            const { data, error } = await db.from("profiles").select("id, username, full_name, avatar_url, role").or(`username.ilike.%${v}%,full_name.ilike.%${v}%`).eq("is_public", true).limit(20);
+            if (error) { res.innerHTML = '<p class="p-4 text-sm text-red-600">Search failed. Please try again.</p>'; return; }
+            paint(data || []);
+        }, 250);
+    });
+}
+$("newChat").addEventListener("click", openNew);
+
+/* ---------------- conversation ---------------- */
+function bubble(m) {
+    const mine = m.sender === me;
+    return `<div class="bub ${mine ? "me" : ""} ${m.failed ? "fail" : ""}"><div><p>${esc(m.body)}</p><small>${m.pending ? (m.failed ? `Not sent · <button class="retry" data-retry="${esc(m.tmp)}">Retry</button>` : "Sending…") : hm(m.created_at) + (mine ? (m.read_at ? " ✓✓" : " ✓") : "")}</small></div></div>`;
+}
+function drawMsgs(first) {
+    const box = $("msgs"), near = first || box.scrollHeight - box.scrollTop - box.clientHeight < 90;
+    const all = lastRows.concat(pending);
+    let html = "", prev = "";
+    all.forEach(m => { const k = dayKey(m.created_at); if (k !== prev) { html += `<div class="day"><span>${dayLabel(m.created_at)}</span></div>`; prev = k; } html += bubble(m); });
+    box.innerHTML = html || '<p class="text-sm text-gray-500 text-center" style="margin-top:30px">No messages yet.<br>Say hello 👋</p>';
     if (near) box.scrollTop = box.scrollHeight;
-    if (!document.hidden && data.some(m => m.receiver === me && !m.read_at)) db.from("messages").update({read_at: new Date().toISOString()}).eq("sender", other.id).eq("receiver", me).is("read_at", null).then(() => {});
 }
-
+async function loadThread(first) {
+    if (!other) return;
+    const f = `and(sender.eq.${me},receiver.eq.${other.id}),and(sender.eq.${other.id},receiver.eq.${me})`;
+    const { data, error } = await db.from("messages").select("*").or(f).order("created_at", {ascending: false}).limit(200);   // newest 200
+    if (error) return say(error.message);
+    lastRows = data.slice().reverse();
+    const seen = new Set(lastRows.map(m => m.id)); pending = pending.filter(p => !p.failed && !seen.has(p.id));
+    drawMsgs(first);
+    if (!document.hidden && lastRows.some(m => m.receiver === me && !m.read_at)) db.from("messages").update({read_at: new Date().toISOString()}).eq("sender", other.id).eq("receiver", me).is("read_at", null).then(() => {});
+}
+function startPoll() { clearInterval(timer); if (other && !document.hidden) timer = setInterval(() => loadThread(false), 4000); }
 async function openThread() {
+    $("listView").classList.add("hidden"); $("newChat").style.display = "none";
     await loadContacts();
-    other = [...contacts.values()].find(p => p.username.toLowerCase() === WITH.toLowerCase());
-    if (!other) { const { data } = await db.from("profiles").select("id, username, full_name, avatar_url, role").eq("username", WITH.toLowerCase()).maybeSingle(); other = data; }
-    if (!other || other.id === me) { $("listView").classList.remove("hidden"); say("This user was not found, or their profile is private."); return showList(); }
-    if(isBlocked(other.id)){other=null;$("listView").classList.remove("hidden");$("threadView").classList.add("hidden");say("This user is in your blocked list. Manage blocked users in Settings.");return showList();}
-    $("listView").classList.add("hidden"); $("threadView").classList.remove("hidden");
-    document.body.classList.add("chat-thread-mode");
-    clearInterval(timer);
-    $("tHead").href = "profile.html?u=" + encodeURIComponent(other.username);
-    $("tHead").innerHTML = face(other) + `<span class="min-w-0"><b class="block truncate">${esc(other.full_name || "User")}</b><small class="text-gray-500">@${esc(other.username)}</small></span>`;
-    await loadThread(true); timer = setInterval(() => loadThread(false), 5000);
+    other = WITHID ? contacts.get(WITHID) : [...contacts.values()].find(p => p.username && p.username.toLowerCase() === WITH.toLowerCase());
+    if (!other) {
+        let q = db.from("profiles").select("id, username, full_name, avatar_url, role");
+        q = WITHID ? q.eq("id", WITHID) : q.eq("username", WITH.toLowerCase());
+        const { data } = await q.maybeSingle(); other = data;
+    }
+    if (!other || other.id === me) { say("This user was not found, or their profile is private."); return showList(); }
+    if (isBlocked(other.id)) { other = null; say("You blocked this user. You can unblock them in Settings."); return showList(); }
+    $("threadView").classList.remove("hidden"); document.body.classList.add("chat-thread-mode");
+    $("tHead").href = other.username ? "profile.html?u=" + encodeURIComponent(other.username) : "#";
+    $("tHead").innerHTML = face(other, 42) + `<span class="min-w-0"><b class="block truncate">${esc(other.full_name || other.username || "User")}</b><small class="text-gray-500">${other.username ? "@" + esc(other.username) : ""}</small></span>`;
+    document.title = (other.full_name || other.username || "Chat") + " | Modern Setu";
+    await loadThread(true); startPoll(); $("msgIn").focus();
 }
-$("sendForm").addEventListener("submit", async e => {
-    e.preventDefault(); const body = $("msgIn").value.trim(); if (!body || sending) return;
+async function sendNow(body, tmp) {
+    const { data, error } = await db.from("messages").insert({receiver: other.id, body}).select("id").maybeSingle();
+    const p = pending.find(x => x.tmp === tmp);
+    if (error) {
+        if (p) p.failed = true; drawMsgs(false);
+        say(error.message && error.message.toLowerCase().includes("row-level") ? "You can only message people with a public profile." : "Message could not be sent. Tap Retry.");
+        return;
+    }
+    say(""); if (p && data) p.id = data.id; loadThread(true);
+}
+$("sendForm").addEventListener("submit", e => {
+    e.preventDefault(); const body = $("msgIn").value.trim(); if (!body) return;
     if (!other) return say("Open a conversation before sending a message.");
-    if(isBlocked(other.id)) return say("This user is blocked. Unblock them in Settings to message again.");
-    sending = true; $("sendForm").querySelector("button").disabled = true;
-    let result;
-    try { result = await db.from("messages").insert({receiver: other.id, body}); }
-    catch (err) { result = {error: err}; }
-    sending = false; $("sendForm").querySelector("button").disabled = false;
-    const error = result.error;
-    if (error) return say(error.message && error.message.toLowerCase().includes("row-level") ? "You can only message people with a public profile." : (error.message || "Message could not be sent. Please try again."));
-    say(""); $("msgIn").value = ""; loadThread(true);
+    if (isBlocked(other.id)) return say("This user is blocked. Unblock them in Settings to message again.");
+    $("msgIn").value = ""; $("msgIn").style.height = "auto";
+    const tmp = "t" + Date.now() + Math.random().toString(16).slice(2);
+    pending.push({tmp, body, sender: me, created_at: new Date().toISOString(), pending: true}); drawMsgs(true);
+    sendNow(body, tmp);
 });
-document.addEventListener("visibilitychange", () => { if (!other) return; clearInterval(timer); if (!document.hidden) { loadThread(false); timer = setInterval(() => loadThread(false), 7000); } });
+$("msgs").addEventListener("click", e => {
+    const r = e.target.dataset.retry; if (!r) return;
+    const p = pending.find(x => x.tmp === r); if (!p) return; p.failed = false; drawMsgs(true); sendNow(p.body, r);
+});
+$("msgIn").addEventListener("input", () => { const t = $("msgIn"); t.style.height = "auto"; t.style.height = Math.min(t.scrollHeight, 120) + "px"; });
+$("msgIn").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey && window.matchMedia("(pointer:fine)").matches) { e.preventDefault(); $("sendForm").requestSubmit(); } });
+$("msgs").addEventListener("scroll", () => { const b = $("msgs"); $("jump").style.display = b.scrollHeight - b.scrollTop - b.clientHeight > 220 ? "block" : "none"; });
+$("jump").addEventListener("click", () => { const b = $("msgs"); b.scrollTo({top: b.scrollHeight, behavior: "smooth"}); });
+$("tMenu").addEventListener("click", () => {
+    if (!other) return;
+    const s = SetuUI.sheet(`<h3>${esc(other.full_name || other.username)}</h3><p class="sub">Chat options</p><div class="s-card"><a class="s-row" href="profile.html?u=${encodeURIComponent(other.username || "")}"><span class="s-ic t-violet">👤</span><span class="s-t"><b>View profile</b></span><span class="s-go">›</span></a><button type="button" class="s-row danger" id="blk"><span class="s-ic t-red">🚫</span><span class="s-t"><b>Block ${esc(other.full_name || "this user")}</b><small>They will be hidden from your chats on this device</small></span></button></div>`, {label: "Chat options"});
+    s.el.querySelector("#blk").onclick = async () => {
+        s.close();
+        if (!(await SetuUI.confirm("Block this user?", "You will not see their chat, and you cannot message them. You can unblock in Settings.", {ok: "Block", danger: true}))) return;
+        const rows = blockedRows(); rows.push({id: other.id, username: other.username, name: other.full_name || "User"});
+        try { localStorage.setItem(blockedKey(), JSON.stringify(rows)); } catch (e) {}
+        SetuUI.toast("User blocked", "ok"); setTimeout(() => location.href = "chat.html", 500);
+    };
+});
+document.addEventListener("visibilitychange", () => { if (!other) return; if (document.hidden) clearInterval(timer); else { loadThread(false); startPoll(); } });
 window.addEventListener("pagehide", () => clearInterval(timer));
+window.addEventListener("pageshow", e => { if (e.persisted && other) { loadThread(false); startPoll(); } });
 (async () => {
     const { data } = await db.auth.getSession(); if (!data.session) { location.href = "login.html"; return; }
     me = data.session.user.id;
-    if (WITH) openThread(); else showList();
+    if (WITH || WITHID) openThread(); else showList();
 })();
 </script>
 <script src="appnav.js"></script>

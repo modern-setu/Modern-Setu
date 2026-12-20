@@ -3,13 +3,14 @@
 <title>Ask AI | Modern Setu</title><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#29235c"><link rel="icon" type="image/png" href="logo.png">
 <link rel="stylesheet" href="app.css">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://awfgunaujjkmufawnoxo.supabase.co" crossorigin>
-<script src="darkmode.js"></script>
+<script src="darkmode.js"></script><script src="ui.js"></script>
 </head>
 <body class="bg-gradient-to-br from-violet-100 via-white to-indigo-100 text-gray-800">
 <div class="max-w-3xl mx-auto flex flex-col" style="height:calc(100dvh - 76px)">
   <header class="flex items-center justify-between p-4 shrink-0"><a href="dashboard.html" class="flex items-center gap-2 font-bold text-violet-700 text-xl"><img src="logo.png" alt="" class="w-9 h-9"> Modern Setu</a><span class="font-semibold">Ask AI</span></header>
   <div class="px-4 pb-2 flex justify-end shrink-0"><button id="newChat" type="button" class="text-sm px-3 py-1 border rounded-xl text-violet-700">New chat</button></div>
   <main id="chat" class="flex-1 min-h-0 overflow-y-auto px-4 space-y-3 pb-2" aria-live="polite"></main>
+  <div id="starters" class="px-4 pb-2 s-scroll shrink-0"></div>
   <p id="note" class="text-center text-xs px-4 pt-1 text-red-600 shrink-0" aria-live="assertive"></p>
   <form id="form" class="shrink-0 p-3 flex gap-2 items-end">
     <textarea id="q" rows="1" maxlength="2000" aria-label="Type your doubt" placeholder="Type your doubt here..." class="flex-1 min-w-0 p-3 border rounded-2xl resize-none outline-none focus:ring-2 focus:ring-violet-500" style="max-height:8rem"></textarea>
@@ -46,7 +47,11 @@ function add(role, text) {
         (role === "user" ? "ml-auto bg-violet-600 text-white rounded-br-md" : "mr-auto bg-white border shadow-sm rounded-bl-md");
     fill(d, text); $("chat").appendChild(d); $("chat").scrollTop = $("chat").scrollHeight; return d;
 }
-function draw() { $("chat").textContent = ""; add("assistant", GREETING); msgs.forEach(m => add(m.role, m.content)); }
+const STARTERS = ["Explain Newton's laws simply", "Solve: 2x + 6 = 14", "Make a 7-day study plan for exams", "Difference between mitosis and meiosis", "Mujhe recursion samjhao"];
+function drawStarters() { $("starters").innerHTML = msgs.length ? "" : STARTERS.map(t => '<button type="button" class="s-chip" data-s="' + t.replace(/"/g, "&quot;") + '">' + t + '</button>').join(""); }
+$("starters").addEventListener("click", e => { const t = e.target.dataset.s; if (t) { $("q").value = t; grow(); send(); } });
+function addCopy(d, text) { const b = document.createElement("button"); b.type = "button"; b.textContent = "Copy"; b.className = "block mt-2 text-xs text-violet-700 underline"; b.onclick = async () => { try { await navigator.clipboard.writeText(text); SetuUI.toast("Answer copied", "ok"); } catch (e) { SetuUI.toast("Could not copy", "bad"); } }; d.appendChild(b); }
+function draw() { $("chat").textContent = ""; add("assistant", GREETING); msgs.forEach(m => { const d = add(m.role, m.content); if (m.role === "assistant") addCopy(d, m.content); }); drawStarters(); }
 function save() { try { localStorage.setItem(KEY(), JSON.stringify(msgs.slice(-30))); } catch (e) {} }
 function load() {
     try { const v = JSON.parse(localStorage.getItem(KEY()) || "[]"); msgs = Array.isArray(v) ? v.filter(m => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string").slice(-30) : []; } catch (e) { msgs = []; }
@@ -57,12 +62,14 @@ async function send() {
     const text = $("q").value.trim(); if (!text || busy) return;
     busy = true; $("send").disabled = true; $("note").textContent = ""; $("q").value = ""; grow();
     msgs.push({ role: "user", content: text });
-    const ub = add("user", text), wait = add("assistant", "Thinking…");
+    $("starters").innerHTML = ""; const ub = add("user", text), wait = add("assistant", "Thinking…");
     try {
-        const { data, error } = await db.functions.invoke("ai-chat", { body: { messages: msgs.slice(-12) } });
+        if (!navigator.onLine) throw Object.assign(new Error("offline"), { offline: true });
+        let win = msgs.slice(-12); while (win.length && win[0].role !== "user") win.shift();
+        const { data, error } = await db.functions.invoke("ai-chat", { body: { messages: win } });
         if (error) throw error;
         if (!data || typeof data.reply !== "string" || !data.reply) throw new Error("empty");
-        fill(wait, data.reply); msgs.push({ role: "assistant", content: data.reply }); save();
+        fill(wait, data.reply); addCopy(wait, data.reply); msgs.push({ role: "assistant", content: data.reply }); save();
         try { localStorage.setItem("setu-ai-used", "1"); } catch (e) {}
         $("chat").scrollTop = $("chat").scrollHeight;
     } catch (err) {
@@ -70,13 +77,15 @@ async function send() {
         const st = err && err.context && err.context.status;
         if (st === 429) m = "You have used today's AI questions. Please come back tomorrow.";
         else if (st === 401) m = "Please log in again.";
+        else if (err && err.offline) m = "You are offline. Please check your internet.";
+        else if (st === 502) m = "The AI is busy right now. Your question was not counted. Please try again.";
         msgs.pop(); ub.remove(); wait.remove(); $("note").textContent = m; $("q").value = text; grow();
     } finally { busy = false; $("send").disabled = false; $("q").focus(); }
 }
 $("form").addEventListener("submit", e => { e.preventDefault(); send(); });
 $("q").addEventListener("input", grow);
 $("q").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey && window.matchMedia("(pointer:fine)").matches) { e.preventDefault(); send(); } });
-$("newChat").addEventListener("click", () => { if (busy || !confirm("Start a new chat? The old chat will be cleared from this device.")) return; msgs = []; save(); draw(); $("note").textContent = ""; });
+$("newChat").addEventListener("click", async () => { if (busy || !(await SetuUI.confirm("Start a new chat?", "The old chat will be cleared from this device.", { ok: "Start new" }))) return; msgs = []; save(); draw(); $("note").textContent = ""; });
 db.auth.getSession().then(r => { if (!r.data.session) { location.href = "login.html"; return; } me = r.data.session.user.id; load(); draw(); });
 </script>
 <script src="appnav.js"></script>

@@ -1,17 +1,29 @@
-MODERN SETU UPDATE NOTES
+MODERN SETU v2 - WHAT CHANGED
 
-Changes in this build:
-- Direct-message conversation now uses the full available screen on mobile and desktop.
-- Message history scrolls independently; the composer stays at the bottom.
-- Mobile conversation hides the bottom app bar to avoid reducing the message area.
-- Safe-area spacing and dark-theme colors are supported in the chat view.
-- Mobile floating helper chat opens as a full-screen panel; desktop remains a compact popup.
-- Study timer now uses an absolute deadline so background-tab throttling does not make the countdown drift.
-- Study date calculations use the device's local calendar date rather than UTC date slicing.
-- Service worker cache bumped to setu-v24 to replace older cached pages/scripts.
+FIXED
+- app.css was missing ~35 classes the pages used (Home shortcut cards were invisible text on white, feature grid, Study form, profile buttons). All added.
+- Features page: "Study" filter showed nothing; catalog now has all 14 tools.
+- Chat: chats older than the newest 200 messages never loaded; broken link when a contact name was missing; now fixed.
+- Tests: timer drifted in background tabs (now deadline based); warning before leaving mid-test; confirm when questions are unanswered.
+- Study Hub: streak showed 0 before first session of the day; timer lost on reload (now restored); ring now shows progress.
+- Profile: low-contrast text on the purple header.
+- Ask AI: leading assistant message could cause an AI error; clearer offline/busy messages.
+- Plain browser alert/confirm/prompt replaced by friendly in-app dialogs.
 
-Important:
-- This is a static code review and syntax check, not a live deployment test.
-- Direct messaging and cloud Study Hub still depend on the existing Supabase schema, RLS policies and correct project configuration.
-- Study Hub cloud sync requires the private package's sql/05-study-hub.sql migration.
-- Shared live Pomodoro timers/presence inside Study Groups are not implemented in this build.
+NEW
+- Bottom bar: Home, Community, + Create, Chat, Profile (Instagram style). Header: ? help, dark mode, settings.
+- Settings page (WhatsApp style): account, privacy (private toggle, blocked), appearance, study, data download, help, logout, delete account.
+- Help centre, per-page tips, ? help sheet, first-time welcome tour.
+- Flashcards with smart review. Exam countdown + Focus today tiles on Home. Daily study goal, sound, custom timer.
+- Chat: new-chat search, date separators, instant send with retry, block from chat.
+- Community: YouTube thumbnails, Save/Saved tab, Share. Quick tools row on Home (editable).
+
+UPDATE 2
+- Home: Search bar is now the very first thing (stays at the top while scrolling), Goals come right under it.
+- Video posts: all YouTube link types work (normal, Shorts, youtu.be, live, mobile). Preview appears when you paste the link.
+- Community composer shows Video / Notes / Course to everyone; locked ones explain "verified teachers only" instead of being hidden.
+- Help centre + in-app help now explain how to upload a video, notes or a course.
+
+UPDATE 3
+- Home order: Search, Quick tools, Good morning/afternoon card, Goals, Focus + Exam tiles, Getting started, Ask AI.
+- Profile: Level on top (needs sql/04-profile-level.sql), Posts / Followers / Following on one line, blue verified tick after the username.

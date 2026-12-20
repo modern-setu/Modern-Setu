@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Community | Modern Setu</title><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#29235c"><link rel="icon" type="image/png" href="logo.png">
 <link rel="stylesheet" href="app.css"><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://awfgunaujjkmufawnoxo.supabase.co" crossorigin>
-<script src="darkmode.js"></script>
+<script src="darkmode.js"></script><script src="ui.js"></script>
 </head>
 <body class="min-h-screen bg-gradient-to-br from-violet-100 via-white to-indigo-100 text-gray-800">
 <header class="max-w-3xl mx-auto flex items-center justify-between p-4"><a href="dashboard.html" class="flex items-center gap-2 font-bold text-violet-700 text-xl"><img src="logo.png" alt="" class="w-9 h-9"> Modern Setu</a><span class="font-semibold">Community</span></header>
@@ -11,7 +11,7 @@
     <div class="bg-white rounded-3xl shadow-xl p-5 space-y-3">
       <p class="text-sm text-gray-500">Watch lessons, read notes, ask your doubts and learn together. Explore <a href="channels.html" class="text-violet-700 underline">Channels</a> and <a href="groups.html" class="text-violet-700 underline">Groups</a>.</p>
       <div class="flex gap-2"><input id="q" type="search" class="flex-1 min-w-0 p-3 border rounded-xl" placeholder="Search posts" aria-label="Search posts"><button id="newBtn" type="button" class="bg-violet-600 text-white px-5 rounded-xl font-semibold">+ Post</button></div>
-      <div id="tabs" class="flex flex-wrap gap-2"></div>
+      <div id="tabs" class="s-scroll"></div>
     </div>
     <ul id="feed" class="space-y-3"></ul>
     <button id="more" type="button" class="hidden w-full p-3 border rounded-xl text-sm bg-white">Load more</button>
@@ -23,7 +23,7 @@
     <div><label class="block mb-1 text-sm font-medium" for="cKind">What do you want to share?</label><select id="cKind" class="w-full p-3 border rounded-xl bg-white"></select></div>
     <input id="cTitle" maxlength="150" class="w-full p-3 border rounded-xl font-semibold" placeholder="Title" aria-label="Title">
     <input id="cSubject" maxlength="40" class="w-full p-3 border rounded-xl" placeholder="Subject (optional), for example Physics" aria-label="Subject">
-    <div id="rVideo" class="hidden"><input id="cVideo" maxlength="200" class="w-full p-3 border rounded-xl" placeholder="YouTube link (youtube.com/watch?v=... or youtu.be/...)" aria-label="YouTube link"><p class="text-xs text-gray-500 mt-1">Upload your video to YouTube first (you can choose Unlisted), then paste the link here.</p></div>
+    <div id="rVideo" class="hidden"><input id="cVideo" maxlength="200" class="w-full p-3 border rounded-xl" placeholder="Paste your YouTube link here" aria-label="YouTube link"><div class="text-xs text-gray-500 mt-2" style="line-height:1.5"><b>How to share a video:</b><br>1. Upload your video to YouTube (choose <b>Unlisted</b> if you want only people with the link to watch).<br>2. In YouTube tap Share → Copy link.<br>3. Paste that link here. Normal, Shorts and youtu.be links all work.</div><div id="vPrev" class="hidden mt-2"></div></div>
     <div id="rCourse" class="hidden"><div class="grid grid-cols-2 gap-2"><input id="cPrice" type="number" min="0" max="100000" class="p-3 border rounded-xl" placeholder="Price in ₹ (0 = free)" aria-label="Price"><input id="cLink" maxlength="300" class="p-3 border rounded-xl" placeholder="Course page link (https://...)" aria-label="Course link"></div><p class="text-xs text-gray-500 mt-1">Payment happens on the page you link to. Modern Setu does not take payments.</p></div>
     <textarea id="cBody" rows="8" maxlength="20000" class="w-full p-3 border rounded-xl" placeholder="Write here..." aria-label="Details"></textarea>
     <div id="rChannel" class="hidden"><label class="block mb-1 text-sm font-medium" for="cChannel">Post inside a channel (optional)</label><select id="cChannel" class="w-full p-3 border rounded-xl bg-white"><option value="">Only on my profile</option></select></div>
@@ -39,18 +39,21 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="auth.js"></script>
 <script src="common.js"></script>
+<script src="store.js"></script>
 <script>
 let ME = null, prof = { role: "student" }, canPublish = false, tab = "all", page = 0, search = "", debounce = null;
 const params = new URLSearchParams(location.search), PID = params.get("p"), PAGE = 15;
-const TABS = [["all", "All"], ["video", "Videos"], ["note", "Notes"], ["question", "Questions"], ["course", "Courses"]];
-const EMPTY = { all: "Nothing here yet. Be the first to ask a question!", video: "No videos yet.", note: "No notes yet.", question: "No questions yet. Ask your first doubt!", course: "No courses yet." };
+const TABS = [["all", "All"], ["video", "Videos"], ["note", "Notes"], ["question", "Questions"], ["course", "Courses"], ["saved", "🔖 Saved"]];
+let savedIds = [];
+const EMPTY = { all: "Nothing here yet. Be the first to ask a question!", video: "No videos yet.", note: "No notes yet.", question: "No questions yet. Ask your first doubt!", course: "No courses yet.", saved: "Nothing saved yet. Open a post and tap Save to keep it here." };
 function view(v) { ["feed", "new", "post"].forEach(k => $(k + "View").classList.toggle("hidden", k !== v)); window.scrollTo(0, 0); }
 function drawTabs() { $("tabs").innerHTML = TABS.map(([k, n]) => `<button type="button" data-k="${k}" class="px-4 py-2 rounded-full text-sm font-medium ${k === tab ? "bg-violet-600 text-white" : "bg-violet-50 text-violet-700"}">${n}</button>`).join(""); }
 
 async function loadFeed(reset) {
     if (reset) { page = 0; $("feed").innerHTML = ""; }
     let q = db.from("posts").select(POST_SEL).order("created_at", { ascending: false }).range(page * PAGE, page * PAGE + PAGE - 1);
-    if (tab !== "all") q = q.eq("kind", tab);
+    if (tab === "saved") { savedIds = (await SetuStore.get("saved-posts", [])) || []; if (!savedIds.length) { $("feed").innerHTML = '<li class="bg-white rounded-3xl shadow-xl p-5 text-sm text-gray-500">' + EMPTY.saved + "</li>"; $("more").classList.add("hidden"); return; } q = q.in("id", savedIds.slice(0, 100)); }
+    else if (tab !== "all") q = q.eq("kind", tab);
     if (search) q = q.ilike("title", "%" + search.replace(/[\\%_]/g, "\\$&") + "%");
     const { data, error } = await q;
     if (error) return note($("msg"), "Could not load posts. Please try again.");
@@ -81,6 +84,8 @@ async function openPost(id) {
   ${course}
   <div class="flex flex-wrap items-center gap-3 pt-2 border-t">
     <button type="button" data-act="like" class="px-4 py-2 rounded-xl border text-sm font-semibold"></button>
+    <button type="button" data-act="save" class="px-4 py-2 rounded-xl border text-sm font-semibold"></button>
+    <button type="button" data-act="share" class="px-4 py-2 rounded-xl border text-sm font-semibold">↗ Share</button>
     <button type="button" data-act="report" class="text-sm text-gray-500 underline">Report</button>
     ${p.author === ME ? '<button type="button" data-act="del" class="text-sm text-red-600 underline">Delete</button>' : ""}
   </div>
@@ -94,6 +99,9 @@ async function openPost(id) {
 </section>`;
     const paintLike = () => { const b = $("postView").querySelector('[data-act="like"]'); b.textContent = (liked ? "👍 Liked · " : "👍 Like · ") + likes; b.className = "px-4 py-2 rounded-xl border text-sm font-semibold " + (liked ? "bg-violet-100 text-violet-700" : ""); };
     paintLike();
+    let saved = ((await SetuStore.get("saved-posts", [])) || []).includes(id);
+    const paintSave = () => { const b = $("postView").querySelector('[data-act="save"]'); if (b) b.textContent = saved ? "🔖 Saved" : "🔖 Save"; };
+    paintSave();
     $("postView").onclick = async e => {
         const b = e.target.closest("[data-act]"); if (!b) return;
         const act = b.dataset.act;
@@ -104,10 +112,10 @@ async function openPost(id) {
             if (r.error) return note($("msg"), friendlyErr(r.error));
             liked = !liked; likes += liked ? 1 : -1; paintLike();
         } else if (act === "report") sendReport("post", id);
-        else if (act === "del") { if (!confirm("Delete this post?")) return; const r = await db.from("posts").delete().eq("id", id); if (r.error) return note($("msg"), friendlyErr(r.error)); location.href = "community.html"; }
+        else if (act === "del") { if (!(await SetuUI.confirm("Delete this post?", "This cannot be undone.", { ok: "Delete", danger: true }))) return; const r = await db.from("posts").delete().eq("id", id); if (r.error) return note($("msg"), friendlyErr(r.error)); location.href = "community.html"; }
         else if (act === "sol") { const r = await db.rpc("mark_solution", { p_comment: b.dataset.id }); if (r.error) return note($("cNote"), friendlyErr(r.error)); loadComments(p); }
         else if (act === "rep-c") sendReport("comment", b.dataset.id);
-        else if (act === "del-c") { if (!confirm("Delete your comment?")) return; const r = await db.from("comments").delete().eq("id", b.dataset.id); if (r.error) return note($("cNote"), friendlyErr(r.error)); loadComments(p); }
+        else if (act === "del-c") { if (!(await SetuUI.confirm("Delete your comment?", "", { ok: "Delete", danger: true }))) return; const r = await db.from("comments").delete().eq("id", b.dataset.id); if (r.error) return note($("cNote"), friendlyErr(r.error)); loadComments(p); }
     };
     $("cForm").addEventListener("submit", async e => {
         e.preventDefault(); const t = $("cText").value.trim(); if (!t) return;
@@ -140,11 +148,12 @@ function syncComposer() {
 }
 async function openComposer(channelId) {
     view("new"); $("cMsg").textContent = "";
-    const kinds = canPublish ? ["video", "note", "course", "question"] : ["question"];
-    $("cKind").innerHTML = kinds.map(k => `<option value="${k}">${KIND_LABEL[k]}</option>`).join("");
+    const kinds = ["question", "video", "note", "course"];
+    $("cKind").innerHTML = kinds.map(k => { const lock = k !== "question" && !canPublish; return `<option value="${k}"${lock ? " disabled" : ""}>${KIND_LABEL[k]}${lock ? " 🔒 verified teachers only" : ""}</option>`; }).join("");
+    $("cKind").value = "question";
     $("cInfo").innerHTML = canPublish ? "You are a verified " + roleOf(prof).toLowerCase() + ", so you can share videos, notes and courses."
         : (prof.role !== "student" ? 'Your account is waiting for verification. Until then you can ask questions. <a href="verify.html" class="text-violet-700 underline">Check verification</a>'
-        : 'Learners can ask questions. Want to teach or share lessons? <a href="verify.html" class="text-violet-700 underline">Get verified</a>');
+        : 'Anyone can ask a question. To share videos, notes or courses you must be a verified teacher or creator. <a href="verify.html" class="text-violet-700 underline">Get verified</a>');
     syncComposer();
     if (canPublish) {
         const [own, joined] = await Promise.all([
@@ -162,13 +171,15 @@ async function loadTeachers() {
     $("cTo").dataset.ready = "1";
 }
 $("cKind").addEventListener("change", syncComposer);
+$("cVideo").addEventListener("input", () => { const id = ytId($("cVideo").value), p = $("vPrev"); if (!id) { p.classList.add("hidden"); p.innerHTML = ""; return; } p.classList.remove("hidden"); p.innerHTML = '<img src="https://i.ytimg.com/vi/' + id + '/mqdefault.jpg" alt="Video preview" style="width:100%;max-width:320px;aspect-ratio:16/9;object-fit:cover;border-radius:14px"><p class="text-xs text-green-600 mt-1">✓ Video link found</p>'; });
 $("cAud").addEventListener("change", () => { const d = $("cAud").value === "direct"; $("cTo").classList.toggle("hidden", !d); if (d) loadTeachers(); });
 $("cCancel").addEventListener("click", () => { view("feed"); });
 $("cPost").addEventListener("click", async () => {
     const kind = $("cKind").value, title = $("cTitle").value.trim(), body = $("cBody").value.trim(), m = $("cMsg");
+    if (kind !== "question" && !canPublish) return note(m, "Only verified teachers can share this. You can still ask a question.");
     if (title.length < 3) return note(m, "Please write a title (at least 3 letters).");
     const row = { kind, title, body: body || null, subject: $("cSubject").value.trim() || null };
-    if (kind === "video") { const v = $("cVideo").value.trim(); if (!ytId(v)) return note(m, "Paste a YouTube video link, like youtube.com/watch?v=... or youtu.be/..."); row.video_url = v; }
+    if (kind === "video") { const v = ytNorm($("cVideo").value); if (!v) return note(m, "That does not look like a YouTube video link. Open the video on YouTube, tap Share, Copy link, and paste it here."); row.video_url = v; }
     if (kind === "note" && body.length < 10) return note(m, "Please write your note.");
     if (kind === "question" && body.length < 5) return note(m, "Please describe your doubt.");
     if (kind === "course") {

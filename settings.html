@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Settings | Modern Setu</title><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#29235c"><link rel="icon" type="image/png" href="logo.png">
+<link rel="stylesheet" href="app.css"><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://awfgunaujjkmufawnoxo.supabase.co" crossorigin>
+<script src="darkmode.js"></script><script src="ui.js"></script>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-violet-100 via-white to-indigo-100 text-gray-800">
+<header class="max-w-3xl mx-auto flex items-center justify-between p-4"><a href="dashboard.html" class="flex items-center gap-2 font-bold text-violet-700 text-xl"><img src="logo.png" alt="" class="w-9 h-9"> Modern Setu</a><span class="font-semibold">Settings</span></header>
+<main class="max-w-3xl mx-auto p-4 pb-10">
+  <a href="profile.html" id="meCard" class="s-card flex items-center gap-4 p-4" style="display:flex">
+    <span class="s-av" id="meAv" style="width:64px;height:64px;font-size:26px"></span>
+    <span class="min-w-0 flex-1"><b id="meName" class="block text-lg truncate">Loading…</b><small id="meUser" class="text-gray-500 block truncate"></small><small id="meMail" class="text-gray-500 block truncate"></small></span><span class="s-go" style="font-size:22px;color:var(--c-mut)">›</span>
+  </a>
+
+  <p class="s-head">Account</p>
+  <div class="s-card">
+    <a class="s-row" href="profile.html"><span class="s-ic t-violet">✏️</span><span class="s-t"><b>Edit profile</b><small>Photo, name, bio and links</small></span><span class="s-go">›</span></a>
+    <button class="s-row" id="rowPass" type="button"><span class="s-ic t-indigo">🔑</span><span class="s-t"><b>Change password</b><small>Use a strong password you do not use elsewhere</small></span><span class="s-go">›</span></button>
+    <a class="s-row" href="verify.html"><span class="s-ic t-green">✅</span><span class="s-t"><b>Verification</b><small id="verSub">Become a verified teacher, creator or student</small></span><span class="s-go">›</span></a>
+  </div>
+
+  <p class="s-head">Privacy</p>
+  <div class="s-card">
+    <div class="s-row"><span class="s-ic t-slate">🔒</span><span class="s-t"><b>Private account</b><small>Hide your profile from search. People cannot follow or message you first.</small></span><button type="button" id="swPrivate" class="s-switch" role="switch" aria-checked="false" aria-label="Private account"></button></div>
+    <button class="s-row" id="rowBlocked" type="button"><span class="s-ic t-red">🚫</span><span class="s-t"><b>Blocked people</b><small id="blockedSub">People you blocked on this device</small></span><span class="s-go">›</span></button>
+  </div>
+
+  <p class="s-head">Appearance</p>
+  <div class="s-card">
+    <div class="s-row"><span class="s-ic t-indigo">🌙</span><span class="s-t"><b>Dark mode</b><small>Easier on the eyes at night</small></span><button type="button" id="swDark" class="s-switch" role="switch" aria-checked="false" aria-label="Dark mode"></button></div>
+    <button class="s-row" id="rowTheme" type="button"><span class="s-ic t-pink">🎨</span><span class="s-t"><b>Colour theme</b><small>Pick a colourful look</small></span><span class="s-go">›</span></button>
+  </div>
+
+  <p class="s-head">Study</p>
+  <div class="s-card">
+    <button class="s-row" id="rowGoal" type="button"><span class="s-ic t-orange">🎯</span><span class="s-t"><b>Daily study goal</b><small id="goalSub">Minutes you want to study each day</small></span><span class="s-go">›</span></button>
+    <div class="s-row"><span class="s-ic t-blue">🔔</span><span class="s-t"><b>Timer sound</b><small>Play a sound when a focus session ends</small></span><button type="button" id="swSound" class="s-switch" role="switch" aria-checked="true" aria-label="Timer sound"></button></div>
+    <a class="s-row" href="features.html"><span class="s-ic t-cyan">⚡</span><span class="s-t"><b>Home quick tools</b><small>Choose which tools show on Home</small></span><span class="s-go">›</span></a>
+  </div>
+
+  <p class="s-head">Your data</p>
+  <div class="s-card">
+    <button class="s-row" id="rowExport" type="button"><span class="s-ic t-green">⬇️</span><span class="s-t"><b>Download my data</b><small>Goals, notes, study history, tests and flashcards as a file</small></span><span class="s-go">›</span></button>
+    <button class="s-row" id="rowClear" type="button"><span class="s-ic t-slate">🧹</span><span class="s-t"><b>Clear saved data on this device</b><small>Removes tips, shortcuts and cached chats. Your account data stays safe.</small></span><span class="s-go">›</span></button>
+  </div>
+
+  <p class="s-head">Help</p>
+  <div class="s-card">
+    <a class="s-row" href="help.html"><span class="s-ic t-orange">🛟</span><span class="s-t"><b>Help centre</b><small>Simple guides for every feature</small></span><span class="s-go">›</span></a>
+    <button class="s-row" id="rowTour" type="button"><span class="s-ic t-violet">👋</span><span class="s-t"><b>Replay welcome tour</b><small>A 30-second introduction</small></span><span class="s-go">›</span></button>
+    <button class="s-row" id="rowInstall" type="button"><span class="s-ic t-indigo">📲</span><span class="s-t"><b>Install the app</b><small>Add Modern Setu to your home screen</small></span><span class="s-go">›</span></button>
+    <a class="s-row" href="contact.html"><span class="s-ic t-blue">✉️</span><span class="s-t"><b>Contact &amp; feedback</b><small>Report a problem or suggest an idea</small></span><span class="s-go">›</span></a>
+    <a class="s-row" href="privacy.html"><span class="s-ic t-slate">📄</span><span class="s-t"><b>Privacy policy</b></span><span class="s-go">›</span></a>
+    <a class="s-row" href="terms.html"><span class="s-ic t-slate">📃</span><span class="s-t"><b>Terms of use</b></span><span class="s-go">›</span></a>
+  </div>
+
+  <div class="s-card" style="margin-top:20px">
+    <button class="s-row danger" id="rowLogout" type="button"><span class="s-ic t-red">↪️</span><span class="s-t"><b>Log out</b></span></button>
+    <button class="s-row danger" id="rowDelete" type="button"><span class="s-ic t-red">🗑️</span><span class="s-t"><b>Delete my account</b><small>Permanently removes your account and data</small></span></button>
+  </div>
+  <p class="text-center text-xs text-gray-500 mt-6">Modern Setu · version 2.0</p>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="auth.js"></script>
+<script src="store.js"></script>
+<script>
+const $ = id => document.getElementById(id), esc = t => String(t == null ? "" : t).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let me = null, prof = null, installEvt = null;
+window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvt = e; });
+const setSw = (el, on) => el.setAttribute("aria-checked", on ? "true" : "false");
+const blockedKey = () => "modernsetu:blocked-users:" + me.id;
+const getBlocked = () => { try { return JSON.parse(localStorage.getItem(blockedKey()) || "[]").filter(x => x && x.id); } catch (e) { return []; } };
+const okAv = u => typeof u === "string" && u.indexOf(supabaseUrl + "/storage/v1/object/public/avatars/") === 0;
+const isDark = () => document.documentElement.classList.contains("dark");
+
+/* ---- profile header + toggles ---- */
+function paintBlocked() { const n = getBlocked().length; $("blockedSub").textContent = n ? n + (n === 1 ? " person blocked" : " people blocked") : "No one blocked"; }
+async function init() {
+    const { data } = await db.auth.getSession(); if (!data.session) { location.href = "login.html"; return; }
+    me = data.session.user; $("meMail").textContent = me.email || "";
+    const r = await db.from("profiles").select("full_name,username,avatar_url,is_public,role,teacher_verified").eq("id", me.id).maybeSingle(); prof = r.data || {};
+    $("meName").textContent = prof.full_name || "Learner"; $("meUser").textContent = prof.username ? "@" + prof.username : "";
+    $("meAv").innerHTML = okAv(prof.avatar_url) ? '<img src="' + esc(prof.avatar_url) + '" alt="">' : esc((prof.full_name || "?").trim().charAt(0).toUpperCase());
+    setSw($("swPrivate"), prof.is_public === false);
+    if (prof.teacher_verified && prof.role !== "student") $("verSub").textContent = "You are a verified " + prof.role;
+    setSw($("swDark"), isDark()); paintBlocked();
+    setSw($("swSound"), (await SetuStore.get("study-sound", true)) !== false);
+    const g = +(await SetuStore.get("study-goal", 120)) || 120; $("goalSub").textContent = g + " minutes a day";
+}
+document.addEventListener("setu-theme", () => setSw($("swDark"), isDark()));
+$("swDark").onclick = () => { if (window.setuTheme) window.setuTheme.toggle(); };
+$("rowTheme").onclick = () => { if (window.setuTheme && window.setuTheme.openPicker) window.setuTheme.openPicker(); };
+$("swPrivate").onclick = async () => {
+    const goPrivate = $("swPrivate").getAttribute("aria-checked") !== "true";
+    setSw($("swPrivate"), goPrivate);
+    const { error } = await db.from("profiles").update({ is_public: !goPrivate }).eq("id", me.id);
+    if (error) { setSw($("swPrivate"), !goPrivate); SetuUI.toast("Could not change that. Please try again.", "bad"); return; }
+    SetuUI.toast(goPrivate ? "Your account is now private" : "Your account is now public", "ok");
+};
+$("swSound").onclick = async () => { const on = $("swSound").getAttribute("aria-checked") !== "true"; setSw($("swSound"), on); await SetuStore.set("study-sound", on); };
+$("rowGoal").onclick = async () => {
+    const v = await SetuUI.prompt("Daily study goal", { text: "How many minutes do you want to study each day?", placeholder: "e.g. 120", ok: "Save", max: 4 });
+    if (v === null) return; const n = parseInt(v, 10);
+    if (!(n >= 10 && n <= 1440)) return SetuUI.toast("Please type a number from 10 to 1440.", "bad");
+    await SetuStore.set("study-goal", n); $("goalSub").textContent = n + " minutes a day"; SetuUI.toast("Daily goal saved", "ok");
+};
+
+/* ---- change password ---- */
+$("rowPass").onclick = () => {
+    const s = SetuUI.sheet('<h3>Change password</h3><p class="sub">Type your current password, then choose a new one.</p><div style="display:grid;gap:10px"><input id="pwOld" type="password" autocomplete="current-password" placeholder="Current password" autofocus><input id="pwNew" type="password" autocomplete="new-password" placeholder="New password (8 to 72 characters)"><input id="pwNew2" type="password" autocomplete="new-password" placeholder="New password again"></div><p id="pwMsg" class="text-sm" style="margin-top:8px;min-height:20px" aria-live="polite"></p><div class="acts"><button type="button" id="pwX">Cancel</button><button type="button" class="pri" id="pwGo">Change</button></div><a href="forgot.html" class="block text-center text-xs text-violet-700 underline" style="margin-top:12px">Forgot your current password?</a>', { mid: true, label: "Change password" });
+    const g = id => s.el.querySelector("#" + id), say = (t, ok) => { g("pwMsg").textContent = t; g("pwMsg").style.color = ok ? "#16a34a" : "#dc2626"; };
+    g("pwX").onclick = () => s.close();
+    g("pwGo").onclick = async () => {
+        const o = g("pwOld").value, p1 = g("pwNew").value, p2 = g("pwNew2").value;
+        if (p1.length < 8 || p1.length > 72) return say("New password must be 8 to 72 characters.");
+        if (p1 !== p2) return say("The new passwords do not match.");
+        if (p1 === o) return say("The new password must be different from the current one.");
+        g("pwGo").disabled = true; say("Please wait…", true);
+        try {
+            const chk = await db.auth.signInWithPassword({ email: me.email, password: o });
+            if (chk.error) throw new Error(/invalid login credentials/i.test(chk.error.message) ? "Your current password is wrong." : friendly(chk.error));
+            const up = await db.auth.updateUser({ password: p1 }); if (up.error) throw up.error;
+            s.close(); SetuUI.toast("Password changed ✓", "ok");
+        } catch (e) { say(e.message || "Could not change the password."); g("pwGo").disabled = false; }
+    };
+};
+
+/* ---- blocked users ---- */
+$("rowBlocked").onclick = () => {
+    const draw = () => { const rows = getBlocked(); return rows.length ? '<div class="s-card">' + rows.map(x => '<div class="s-row"><span class="s-av" style="width:40px;height:40px">' + esc((x.name || "U").charAt(0).toUpperCase()) + '</span><span class="s-t"><b>' + esc(x.name || "User") + '</b><small>@' + esc(x.username || "") + '</small></span><button type="button" data-un="' + esc(x.id) + '" class="s-chip">Unblock</button></div>').join("") + "</div>" : '<p class="p-6 text-center text-sm text-gray-500">You have not blocked anyone.</p>'; };
+    const s = SetuUI.sheet('<h3>Blocked people</h3><p class="sub">Blocked on this device. They will not appear in your chats.</p><div id="blList">' + draw() + '</div><div class="acts"><button type="button" id="blX">Close</button></div>', { label: "Blocked people" });
+    s.el.querySelector("#blX").onclick = () => s.close();
+    s.el.querySelector("#blList").onclick = e => { const id = e.target.dataset.un; if (!id) return; localStorage.setItem(blockedKey(), JSON.stringify(getBlocked().filter(x => x.id !== id))); s.el.querySelector("#blList").innerHTML = draw(); paintBlocked(); SetuUI.toast("Unblocked", "ok"); };
+};
+
+/* ---- data ---- */
+$("rowExport").onclick = async () => {
+    SetuUI.toast("Preparing your data…");
+    const grab = async (t, q) => { try { const r = await (q ? q(db.from(t).select("*")) : db.from(t).select("*")).limit(5000); return r.error ? null : r.data; } catch (e) { return null; } };
+    const out = { exported_at: new Date().toISOString(), app: "Modern Setu", account: { id: me.id, email: me.email }, profile: prof,
+        goals: await grab("goals"), goal_logs: await grab("goal_logs"), notes: await grab("notes"), test_attempts: await grab("test_attempts"), study_sessions: await grab("study_sessions"), study_tasks: await grab("study_tasks"),
+        saved: { flashcards: await SetuStore.get("flashcards", null), exam: await SetuStore.get("exam", null), study_goal: await SetuStore.get("study-goal", null) } };
+    const url = URL.createObjectURL(new Blob([JSON.stringify(out, null, 2)], { type: "application/json" }));
+    const a = document.createElement("a"); a.href = url; a.download = "modern-setu-data-" + new Date().toISOString().slice(0, 10) + ".json"; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 5000); SetuUI.toast("Your data was downloaded", "ok");
+};
+$("rowClear").onclick = async () => {
+    if (!(await SetuUI.confirm("Clear saved data on this device?", "Tips, home shortcuts, saved AI chats and unsent drafts on this device will be removed. You stay logged in and your account data is not touched.", { ok: "Clear", danger: true }))) return;
+    Object.keys(localStorage).filter(k => /^(setu-|modernsetu:)/.test(k) && !/^setu-(theme|mode)$/.test(k)).forEach(k => localStorage.removeItem(k));
+    SetuUI.toast("Cleared", "ok"); paintBlocked();
+};
+
+/* ---- help ---- */
+$("rowTour").onclick = () => { if (window.SetuGuide) SetuGuide.tour(true); };
+$("rowInstall").onclick = async () => {
+    if (window.matchMedia("(display-mode: standalone)").matches || navigator.standalone) return SetuUI.toast("Modern Setu is already installed.", "ok");
+    if (installEvt) { installEvt.prompt(); try { await installEvt.userChoice; } catch (e) {} installEvt = null; return; }
+    const s = SetuUI.sheet('<h3>Install Modern Setu</h3><p class="sub"><b>Android (Chrome):</b> tap ⋮ then Install app.<br><b>iPhone (Safari):</b> tap Share, then Add to Home Screen.</p><div class="acts"><button type="button" class="pri" id="inX">Got it</button></div>', { mid: true });
+    s.el.querySelector("#inX").onclick = () => s.close();
+};
+
+/* ---- log out / delete ---- */
+$("rowLogout").onclick = async () => {
+    if (!(await SetuUI.confirm("Log out?", "You can log back in any time with your email and password.", { ok: "Log out" }))) return;
+    try { localStorage.removeItem("setu-nav-av"); } catch (e) {} try { await db.auth.signOut(); } catch (e) {} location.href = "index.html";
+};
+$("rowDelete").onclick = async () => {
+    if (!(await SetuUI.confirm("Delete your account?", "Your account, notes, goals and other data will be permanently deleted. This cannot be undone.", { ok: "Continue", danger: true }))) return;
+    const word = await SetuUI.prompt("Type DELETE to confirm", { text: "This is the final step.", placeholder: "DELETE", ok: "Delete forever", max: 10 });
+    if (word === null) return; if (word.trim().toUpperCase() !== "DELETE") return SetuUI.toast("You did not type DELETE. Nothing was deleted.", "bad");
+    try {
+        const { error } = await db.rpc("delete_my_account"); if (error) throw error;
+        Object.keys(localStorage).filter(k => /^(setu-|modernsetu:)/.test(k)).forEach(k => localStorage.removeItem(k));
+        await db.auth.signOut(); location.href = "index.html";
+    } catch (e) { SetuUI.toast("Account deletion could not be completed: " + (e.message || "please contact support."), "bad"); }
+};
+init();
+</script>
+<script src="appnav.js"></script>
+</body></html>
