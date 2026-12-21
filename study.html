@@ -14,6 +14,7 @@
 <div class="study-timer" id="timerRing"><div><div id="modeLabel" class="text-xs font-bold tracking-widest study-muted">FOCUS SESSION</div><div id="timerDisplay" class="study-time">25:00</div><div id="timerPct" class="text-sm study-muted">Ready when you are</div></div></div>
 <div class="flex justify-center gap-3"><button id="startPause" class="study-btn study-primary min-w-28">▶ Start</button><button id="resetTimer" class="study-btn">↻ Reset</button></div>
 <div class="flex justify-center flex-wrap gap-2 mt-5"><button class="study-btn preset" data-min="25">25 min</button><button class="study-btn preset" data-min="45">45 min</button><button class="study-btn preset" data-min="60">60 min</button><button class="study-btn" id="customBtn" type="button">Custom…</button><button class="study-btn" id="soundBtn" type="button" aria-pressed="true" title="Sound when the timer ends">🔔 Sound on</button></div>
+<div class="mt-3 px-1"><label for="capIn" class="text-xs study-muted">What are you studying? (friends see this in Study Live)</label><input id="capIn" maxlength="60" autocomplete="off" class="w-full p-3 border rounded-xl mt-1" placeholder="e.g. Physics – Ray optics"></div>
 <p class="text-center text-xs study-muted mt-4">Finish a focus session to add it to your study history. The timer keeps running if you leave this page or close the app, and your phone screen stays awake while it runs.</p>
 </section>
 <section class="study-card" id="live">
@@ -166,11 +167,15 @@ function renderTasks(){
 
 /* ---------- Study Live: who is studying + leaderboard ---------- */
 let lTab='now',lScope='following',lPer='week',vis=true,beat=null,liveOn=false,lt=null;
-const lvPill=p=>p.level!=null?`<span class="s-chip" style="padding:1px 8px;font-size:11px;margin-left:6px">Lv ${+p.level}</span>`:'';
+const lvPill=p=>p.level!=null?`<span class="s-chip" style="padding:1px 8px;font-size:11px;margin-left:6px">Lv ${Math.max(1,+p.level||1)}</span>`:'';
+let cap='';try{cap=(localStorage.getItem('setu-live-caption')||'').slice(0,60)}catch{}
+const fmtClock=ms=>{const t=Math.max(0,Math.floor(ms/1000)),h=Math.floor(t/3600),m=Math.floor(t%3600/60),sec=t%60;return (h?h+':'+pad(m):m)+':'+pad(sec)};
+function tickClocks(){document.querySelectorAll('[data-since]').forEach(e=>{e.textContent=fmtClock(Date.now()-new Date(e.dataset.since))})}
+setInterval(tickClocks,1000);
 const lAv=p=>`<span class="s-av" style="width:42px;height:42px;font-size:17px">${okAv(p.avatar_url)?`<img src="${safe(p.avatar_url)}" alt="">`:safe((p.full_name||p.username||'?').charAt(0).toUpperCase())}</span>`;
 const okAv=u=>typeof u==='string'&&u.indexOf(supabaseUrl+'/storage/v1/object/public/avatars/')===0;
 const medal=r=>r===1?'🥇':r===2?'🥈':r===3?'🥉':'#'+r;
-async function liveUpsert(){if(!user||!vis)return;const m=Math.min(240,Math.max(1,Math.round(total/60)));await db.from('study_live').upsert({user_id:user.id,minutes:m,started_at:startedAt||new Date().toISOString(),updated_at:new Date().toISOString()})}
+async function liveUpsert(){if(!user||!vis)return;const m=Math.min(240,Math.max(1,Math.round(total/60))),row={user_id:user.id,minutes:m,started_at:startedAt||new Date().toISOString(),updated_at:new Date().toISOString(),caption:cap||null};let r=await db.from('study_live').upsert(row);if(r.error&&/caption/i.test(r.error.message||'')){delete row.caption;await db.from('study_live').upsert(row)}}
 function liveStart(){if(mode!=='focus'||!user||!vis)return;liveOn=true;liveUpsert();clearInterval(beat);beat=setInterval(liveUpsert,60000)}
 function liveStop(){clearInterval(beat);beat=null;if(liveOn&&user){liveOn=false;db.from('study_live').delete().eq('user_id',user.id).then(()=>{})}}
 async function drawLive(){
@@ -185,7 +190,7 @@ async function drawLive(){
   const rows=r.data||[];
   if(!rows.length){box.innerHTML=lTab==='now'?`<div class="p-6 text-center"><div style="font-size:38px">😴</div><b class="block mt-1">${lScope==='following'?'No one you follow is studying right now':'No one is studying right now'}</b><p class="text-sm study-muted mt-1">Start a focus session. You will show up here and friends can join you!</p>${lScope==='following'?'<button type="button" class="s-chip mt-3" data-ls="all">See everyone</button>':''}</div>`:`<div class="p-6 text-center"><div style="font-size:38px">🏆</div><b class="block mt-1">No study time yet</b><p class="text-sm study-muted mt-1">Finish a focus session to appear on the leaderboard.</p>${lScope==='following'?'<button type="button" class="s-chip mt-3" data-ls="all">See everyone</button>':''}</div>`;return}
   box.innerHTML=rows.map(p=>{const href='profile.html?u='+encodeURIComponent(p.username);
-    const sub=lTab==='now'?`📚 Focusing · ${Math.max(0,Math.round((Date.now()-new Date(p.started_at))/60000))} min in${p.is_following?' · Following':''}`:`${fmt(+p.minutes)} studied${p.is_live?' · 🟢 studying now':''}${p.is_following&&!p.is_me?' · Following':''}`;
+    const sub=lTab==='now'?`📚 ${p.caption?safe(p.caption):'Focusing'} · ⏱ <b data-since="${safe(p.started_at)}">${fmtClock(Date.now()-new Date(p.started_at))}</b>${p.is_following?' · Following':''}`:`${fmt(+p.minutes)} studied${p.is_live?' · 🟢 studying now':''}${p.is_following&&!p.is_me?' · Following':''}`;
     return `<a href="${href}" class="s-row" ${p.is_me?'style="background:var(--c-soft)"':''}>${lTab==='board'?`<b style="width:34px;text-align:center;font-size:${p.rank<=3?22:15}px">${medal(+p.rank)}</b>`:''}${lAv(p)}<span class="s-t"><b>${safe(p.full_name||p.username)}${p.is_me?' (You)':''}${verTick(p)}${lvPill(p)}</b><small>${sub}</small></span>${lTab==='now'?'<span style="width:10px;height:10px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 4px #22c55e33"></span>':''}</a>`}).join('');
 }
 function startLiveRefresh(){clearInterval(lt);lt=setInterval(()=>{if(!document.hidden)drawLive()},30000)}
@@ -204,9 +209,11 @@ function paintVis(){$('visBtn').textContent=vis?'👁️ Visible to others':'�
 async function initLive(){
   try{const r=await db.from('study_prefs').select('visible').eq('user_id',user.id).maybeSingle();if(r.data)vis=r.data.visible!==false}catch(e){}
   paintVis();drawLive();startLiveRefresh();
+  $('capIn').value=cap;
 }
 
 /* ---------- events ---------- */
+let capT;$('capIn').addEventListener('input',()=>{cap=$('capIn').value.trim().slice(0,60);try{localStorage.setItem('setu-live-caption',cap)}catch{}clearTimeout(capT);capT=setTimeout(()=>{if(running)liveUpsert()},800)});
 $('startPause').addEventListener('click',start);
 $('resetTimer').addEventListener('click',()=>{pause();startedAt=null;left=total;clearSaved();renderTimer()});
 window.addEventListener('pagehide',()=>{if(running){saveTimer()}clearInterval(beat)});          // keep it running: the saved deadline restores it

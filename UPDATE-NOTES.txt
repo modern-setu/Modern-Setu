@@ -36,3 +36,18 @@ UPDATE 4
 - Delete account moved inside Settings > Advanced.
 - Chat: emoji picker, share cards, "Studying now" under a friend's name, long-press to copy.
 - Search by name or @username (Home, Chat, Share). Search results now show the verified tick.
+
+UPDATE 5
+- Levels start at 1. XP card now lives on your own Profile (only you can see XP and how much you need for the next level; others only see the level).
+- Home: the greeting card now holds your daily goals directly; stat tiles and XP bar removed from Home.
+- Study Live: add a caption (e.g. Physics - Optics) and friends see it with a live running clock.
+- NEW 3D Lab (models.html): upload .glb models, rotate/zoom, add numbered caption labels, share with one friend, 6 built-in sample shapes.
+
+UPDATE 6
+- Home: Quick tools pinned at the very top. Tools you add via All features appear below Focus + dates. Several dates (exams, tests, events). Then Ask AI, your tools, and a Community box with search (people, videos, channels) and your subscriptions.
+- Subscribe to teachers/creators and channels; Community > Subscribed shows their posts and videos.
+- Post cards show who uploaded (name + @username) with Like and Share.
+- Create (+) now has Upload video / Share notes shortcuts.
+- Profile: searchable "What do you study?" with 280+ courses; choose what others see; XP card shows only how much you still need (rules open on tap).
+- Chat: space between the two sides, Groups and Shared cards with new-count.
+- Settings: 6 short groups instead of one long list. Delete account asks why, and can be recovered for 30 days (needs private sql/09).

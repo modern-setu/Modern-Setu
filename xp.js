@@ -13,8 +13,8 @@
         ["🌐", "Community", "25 XP for each post you publish"],
         ["👥", "Followers", "3 XP for each follower"]
     ];
-    const levelOf = xp => Math.floor(Math.sqrt(Math.max(0, xp) / 50));
-    const startOf = l => 50 * l * l;
+    const levelOf = xp => 1 + Math.floor(Math.sqrt(Math.max(0, xp) / 50));   // everyone starts at Level 1
+    const startOf = l => 50 * (l - 1) * (l - 1);
     function info(xp) {
         const l = levelOf(xp), a = startOf(l), b = startOf(l + 1);
         return { level: l, xp, from: a, to: b, pct: Math.min(100, Math.round((xp - a) / (b - a) * 100)), toNext: b - xp };
@@ -59,7 +59,7 @@
         const i = out ? info(out.xp) : null;
         const g = SetuUI.sheet('<h3>⭐ XP and levels</h3><p class="sub">' + (i ? "You have <b>" + i.xp + " XP</b> and are <b>Level " + i.level + "</b>. " + i.toNext + " XP to Level " + (i.level + 1) + "." : "Earn XP by learning. Your level shows on your profile.") + '</p><div class="s-card">' +
             RULES.map(r => '<div class="s-row" style="cursor:default;min-height:52px"><span class="s-ic t-orange" style="width:34px;height:34px">' + r[0] + '</span><span class="s-t"><b>' + r[1] + '</b><small style="white-space:normal">' + r[2] + '</small></span></div>').join("") +
-            '</div><p class="sub" style="margin-top:12px">Level 1 = 50 XP, Level 2 = 200 XP, Level 5 = 1,250 XP, Level 10 = 5,000 XP. You can earn up to 2,500 XP a day.</p><div class="acts"><button type="button" class="pri" id="xpOk">Got it</button></div>', { label: "XP guide" });
+            '</div><p class="sub" style="margin-top:12px">Level 1 starts at 0 XP, Level 2 = 50 XP, Level 3 = 200 XP, Level 6 = 1,250 XP, Level 11 = 5,000 XP. You can earn up to 2,500 XP a day.</p><div class="acts"><button type="button" class="pri" id="xpOk">Got it</button></div>', { label: "XP guide" });
         g.el.querySelector("#xpOk").onclick = () => g.close();
     }
     window.SetuXP = { info, levelOf, sync, cached, guide, RULES };

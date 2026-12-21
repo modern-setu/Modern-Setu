@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>3D Lab | Modern Setu</title><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#29235c"><link rel="icon" type="image/png" href="logo.png">
+<link rel="stylesheet" href="app.css"><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://awfgunaujjkmufawnoxo.supabase.co" crossorigin>
+<script src="darkmode.js"></script><script src="ui.js"></script>
+<script type="module" src="https://cdn.jsdelivr.net/npm/@google/model-viewer@3.5.0/dist/model-viewer.min.js"></script>
+<style>
+.hs{display:block;position:relative;width:26px;height:26px;border-radius:50%;border:2px solid #fff;background:#6d28d9;color:#fff;font:700 12px system-ui,sans-serif;box-shadow:0 2px 6px rgba(0,0,0,.45);cursor:pointer;padding:0}
+.hs .lab{display:none;position:absolute;left:32px;top:-4px;background:rgba(17,17,17,.88);color:#fff;padding:5px 9px;border-radius:9px;white-space:nowrap;font-weight:500;max-width:60vw;overflow:hidden;text-overflow:ellipsis}.hs.sel{background:#f59e0b}.hs.sel .lab{display:block}
+#viewer{position:fixed;inset:0;z-index:120;background:#0f0b2e;display:none;flex-direction:column;color:#fff}#viewer.on{display:flex}
+#viewer .bar{display:flex;align-items:center;gap:10px;padding:max(10px,env(safe-area-inset-top,0px)) 12px 10px}#viewer .bar b{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#viewer model-viewer{flex:1;min-height:0;width:100%;--poster-color:transparent;background:radial-gradient(circle at 50% 40%,#3b3478,#0f0b2e)}
+#viewer .tools{display:flex;gap:8px;overflow-x:auto;padding:10px 12px 4px;scrollbar-width:none}#viewer .tools::-webkit-scrollbar{display:none}
+.vt{flex:none;padding:9px 14px;border-radius:999px;border:1px solid #ffffff40;background:#ffffff14;color:#fff;font-weight:600;font-size:.85rem}.vt.on{background:#f59e0b;border-color:#f59e0b;color:#1b1240}
+#viewer .info{padding:6px 14px calc(14px + env(safe-area-inset-bottom,0px));max-height:34vh;overflow:auto;font-size:.9rem}#viewer .info p{opacity:.85;white-space:pre-wrap;overflow-wrap:anywhere}
+.lbl{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid #ffffff22}.lbl i{font-style:normal;width:22px;height:22px;border-radius:50%;background:#6d28d9;display:grid;place-items:center;font-size:12px;font-weight:700;flex:none}.lbl button{background:none;border:0;color:inherit;text-align:left;flex:1;min-width:0}.lbl .x{flex:none;color:#fca5a5;font-size:18px}
+#addHint{display:none;margin:0 12px;padding:8px 12px;border-radius:12px;background:#f59e0b;color:#1b1240;font-weight:700;font-size:.85rem}#addHint.on{display:block}
+</style>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-violet-100 via-white to-indigo-100 text-gray-800">
+<header class="max-w-3xl mx-auto flex items-center justify-between p-4"><a href="dashboard.html" class="flex items-center gap-2 font-bold text-violet-700 text-xl"><img src="logo.png" alt="" class="w-9 h-9"> Modern Setu</a><span class="font-semibold">3D Lab</span></header>
+<main class="max-w-3xl mx-auto p-4 space-y-4">
+  <section class="rounded-3xl p-5 text-white shadow-lg t-violet"><h1 class="text-xl font-bold">🧊 3D Lab</h1><p class="text-sm opacity-90 mt-1">Rotate, zoom and label 3D objects: cells, molecules, machines, shapes. Upload your own .glb model and share it with one friend.</p><button type="button" id="upBtn" class="mt-3 px-5 py-3 rounded-xl font-bold" style="background:#fff;color:#5b21b6">＋ Upload a 3D model</button></section>
+  <div class="s-scroll"><button type="button" class="s-chip on" data-t="mine">📁 My models</button><button type="button" class="s-chip" data-t="samples">✨ Samples</button></div>
+  <div id="list" class="s-card"></div>
+  <details class="s-card p-4 text-sm text-gray-500"><summary class="font-semibold cursor-pointer" style="color:var(--c-ink)">How do I get a 3D model?</summary><p class="mt-2">Use a file in <b>.glb</b> format (up to 15 MB). You can export .glb from Blender, download free models from Sketchfab or Poly Pizza, or scan an object with your phone. Upload it here, then drag to rotate, pinch to zoom, and tap <b>✎ Add label</b> to explain each part.</p></details>
+</main>
+
+<div id="viewer" role="dialog" aria-modal="true" aria-label="3D viewer">
+  <div class="bar"><button type="button" class="vt" id="vClose" aria-label="Close viewer">✕ Close</button><b id="vTitle"></b></div>
+  <div id="addHint">Tap the spot on the object you want to label</div>
+  <model-viewer id="mv" camera-controls touch-action="pan-y" auto-rotate shadow-intensity="1" exposure="1" interaction-prompt="auto" alt="3D model"></model-viewer>
+  <div class="tools" id="vTools"></div>
+  <div class="info"><p id="vCap"></p><div id="vLabels"></div></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="auth.js"></script><script src="share.js"></script>
+<script>
+const $ = id => document.getElementById(id), esc = t => String(t == null ? "" : t).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const BUCKET = "models3d", MAX = 15 * 1024 * 1024, MAXLAB = 20;
+const SAMPLES = [
+  {id: "s-cube", title: "Cube", caption: "A cube has 6 square faces, 12 edges and 8 corners (vertices).", url: "models/cube.glb"},
+  {id: "s-pyramid", title: "Pyramid", caption: "A square pyramid has 5 faces, 8 edges and 5 vertices.", url: "models/pyramid.glb"},
+  {id: "s-cone", title: "Cone", caption: "A cone has one flat circular base, one curved surface and one vertex.", url: "models/cone.glb"},
+  {id: "s-cylinder", title: "Cylinder", caption: "A cylinder has two parallel circular bases joined by a curved surface.", url: "models/cylinder.glb"},
+  {id: "s-sphere", title: "Sphere", caption: "Every point on a sphere is the same distance from its centre.", url: "models/sphere.glb"},
+  {id: "s-torus", title: "Torus", caption: "A torus is a ring shape, like a doughnut. Its surface area is 4π²Rr.", url: "models/torus.glb"}
+];
+let me = null, tab = "mine", mine = [], cur = null, addMode = false, labels = [];
+const fmtSize = b => b > 1048576 ? (b / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(b / 1024)) + " KB";
+const pubUrl = path => db.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+
+/* ---------------- list ---------------- */
+function draw() {
+  document.querySelectorAll("[data-t]").forEach(b => b.classList.toggle("on", b.dataset.t === tab));
+  if (tab === "samples") { $("list").innerHTML = SAMPLES.map(s => `<button type="button" class="s-row" data-s="${s.id}"><span class="s-ic t-cyan">🧊</span><span class="s-t"><b>${esc(s.title)}</b><small>Sample · ${esc(s.caption)}</small></span><span class="s-go">›</span></button>`).join(""); return; }
+  $("list").innerHTML = mine.length ? mine.map(m => `<button type="button" class="s-row" data-m="${esc(m.id)}"><span class="s-ic t-violet">🧊</span><span class="s-t"><b>${esc(m.title)}</b><small>${fmtSize(m.size_bytes || 0)} · ${(m.hotspots || []).length} label${(m.hotspots || []).length === 1 ? "" : "s"}${m.caption ? " · " + esc(m.caption.slice(0, 50)) : ""}</small></span><span class="s-go">›</span></button>`).join("")
+    : '<div class="p-8 text-center"><div style="font-size:46px">🧊</div><b class="block mt-2">No 3D models yet</b><p class="text-sm text-gray-500 mt-1">Upload a .glb file, or try the Samples tab.</p><button type="button" id="emptyUp" class="mt-4 px-5 py-3 rounded-xl bg-violet-600 text-white font-semibold">Upload a model</button></div>';
+  const e = $("emptyUp"); if (e) e.onclick = upload;
+}
+async function load() {
+  const { data, error } = await db.from("models_3d").select("id,title,caption,path,size_bytes,hotspots,created_at").order("created_at", {ascending: false});
+  if (error) { $("list").innerHTML = '<p class="p-6 text-center text-sm text-gray-500">3D Lab is not switched on yet. Ask the app owner to finish the setup.</p>'; return; }
+  mine = data || []; draw();
+}
+document.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { tab = b.dataset.t; draw(); });
+$("list").onclick = e => {
+  const b = e.target.closest("button[data-m],button[data-s]"); if (!b) return;
+  if (b.dataset.s) { const s = SAMPLES.find(x => x.id === b.dataset.s); return openViewer({title: s.title, caption: s.caption, url: s.url, hotspots: [], owned: false}); }
+  const m = mine.find(x => x.id === b.dataset.m); if (m) openViewer({row: m, title: m.title, caption: m.caption, url: pubUrl(m.path), hotspots: m.hotspots || [], owned: true});
+};
+
+/* ---------------- upload ---------------- */
+async function isGlb(file) { try { const h = new Uint8Array(await file.slice(0, 4).arrayBuffer()); return String.fromCharCode(...h) === "glTF"; } catch (e) { return false; } }
+function upload() {
+  const s = SetuUI.sheet('<h3>Upload a 3D model</h3><p class="sub">A <b>.glb</b> file, up to 15 MB. Only you can see it unless you share it.</p><div style="display:grid;gap:10px"><input id="uF" type="file" accept=".glb,model/gltf-binary"><input id="uT" maxlength="80" placeholder="Title, e.g. Human heart"><textarea id="uC" rows="3" maxlength="600" placeholder="Short explanation (optional)"></textarea></div><p id="uM" class="text-sm" style="min-height:20px;margin-top:8px" aria-live="polite"></p><div class="acts"><button type="button" id="uX">Cancel</button><button type="button" class="pri" id="uG">Upload</button></div>', {label: "Upload a 3D model"});
+  const g = id => s.el.querySelector("#" + id), say = (t, ok) => { g("uM").textContent = t; g("uM").style.color = ok ? "#16a34a" : "#dc2626"; };
+  g("uX").onclick = () => s.close();
+  g("uF").onchange = () => { const f = g("uF").files[0]; if (f && !g("uT").value) g("uT").value = f.name.replace(/\.glb$/i, "").replace(/[-_]+/g, " ").slice(0, 80); };
+  g("uG").onclick = async () => {
+    const f = g("uF").files[0], title = g("uT").value.trim();
+    if (!f) return say("Please choose a .glb file."); if (!/\.glb$/i.test(f.name)) return say("Only .glb files are supported.");
+    if (f.size > MAX) return say("The file is " + fmtSize(f.size) + ". The limit is 15 MB."); if (title.length < 2) return say("Please type a title.");
+    if (!(await isGlb(f))) return say("This does not look like a valid .glb file.");
+    g("uG").disabled = true; say("Uploading… please wait.", true);
+    const path = me + "/" + Date.now() + "-" + Math.random().toString(16).slice(2, 8) + ".glb";
+    try {
+      const up = await db.storage.from(BUCKET).upload(path, f, {contentType: "model/gltf-binary", upsert: false}); if (up.error) throw up.error;
+      const ins = await db.from("models_3d").insert({title, caption: g("uC").value.trim() || null, path, size_bytes: f.size, hotspots: []}).select("id,title,caption,path,size_bytes,hotspots,created_at").single();
+      if (ins.error) { await db.storage.from(BUCKET).remove([path]); throw ins.error; }
+      mine.unshift(ins.data); tab = "mine"; draw(); s.close(); SetuUI.toast("Model uploaded ✓", "ok"); openViewer({row: ins.data, title: ins.data.title, caption: ins.data.caption, url: pubUrl(path), hotspots: [], owned: true});
+    } catch (e) { g("uG").disabled = false; const m = String(e.message || ""); say(/30 models/.test(m) ? m : /bucket not found/i.test(m) ? "3D Lab storage is not set up yet. Ask the app owner." : "Upload failed: " + (m || "please try again.")); }
+  };
+}
+$("upBtn").onclick = upload;
+
+/* ---------------- viewer + labels ---------------- */
+const mv = $("mv");
+function renderLabels() {
+  [...mv.querySelectorAll(".hs")].forEach(n => n.remove());
+  labels.forEach((l, i) => { const b = document.createElement("button"); b.type = "button"; b.className = "hs"; b.slot = "hotspot-" + i; b.dataset.position = l.p.join(" "); b.dataset.normal = l.n.join(" "); b.dataset.visibilityAttribute = "visible"; b.innerHTML = (i + 1) + '<span class="lab">' + esc(l.t) + "</span>"; b.onclick = ev => { ev.stopPropagation(); selectLabel(i); }; mv.appendChild(b); });
+  $("vLabels").innerHTML = labels.map((l, i) => `<div class="lbl"><i>${i + 1}</i><button type="button" data-i="${i}">${esc(l.t)}</button>${cur && cur.owned ? `<button type="button" class="x" data-x="${i}" aria-label="Delete label ${i + 1}">✕</button>` : ""}</div>`).join("");
+}
+function selectLabel(i) { mv.querySelectorAll(".hs").forEach((b, k) => b.classList.toggle("sel", k === i)); }
+$("vLabels").onclick = async e => {
+  const i = e.target.dataset.i, x = e.target.dataset.x;
+  if (i != null) selectLabel(+i);
+  if (x != null) { labels.splice(+x, 1); renderLabels(); saveLabels(); }
+};
+async function saveLabels() {
+  if (!cur || !cur.row) return; cur.row.hotspots = labels.slice();
+  const { error } = await db.from("models_3d").update({hotspots: labels}).eq("id", cur.row.id);
+  if (error) SetuUI.toast("Could not save labels. Please try again.", "bad");
+}
+mv.addEventListener("click", async ev => {
+  if (!addMode || !cur || !cur.owned) return;
+  if (labels.length >= MAXLAB) { setAdd(false); return SetuUI.toast("You can add up to " + MAXLAB + " labels.", "bad"); }
+  const hit = mv.positionAndNormalFromPoint(ev.clientX, ev.clientY);
+  if (!hit) return SetuUI.toast("Tap directly on the object.", "bad");
+  setAdd(false);
+  const t = await SetuUI.prompt("Label this spot", {text: "What is this part?", placeholder: "e.g. Left ventricle", ok: "Add label", max: 80, min: 1});
+  if (!t) return;
+  const r = n => Math.round(n * 1000) / 1000;
+  labels.push({p: [r(hit.position.x), r(hit.position.y), r(hit.position.z)], n: [r(hit.normal.x), r(hit.normal.y), r(hit.normal.z)], t});
+  renderLabels(); selectLabel(labels.length - 1); saveLabels();
+});
+function setAdd(on) { addMode = on; $("addHint").classList.toggle("on", on); const b = document.querySelector('[data-v="add"]'); if (b) b.classList.toggle("on", on); if (on) mv.removeAttribute("auto-rotate"); }
+function tools() {
+  const t = [["rot", "🔄 Auto-rotate"], ["reset", "🎯 Reset view"], ["labels", "🏷️ Labels"]];
+  if (cur.owned) t.push(["add", "✎ Add label"], ["share", "📤 Share"], ["del", "🗑️ Delete"]);
+  if (cur.shared) t.push(["save", "💾 Save a copy"]);
+  $("vTools").innerHTML = t.map(([k, l]) => `<button type="button" class="vt${k === "rot" ? " on" : ""}${k === "labels" ? " on" : ""}" data-v="${k}">${l}</button>`).join("");
+}
+$("vTools").onclick = async e => {
+  const k = e.target.dataset.v; if (!k) return;
+  if (k === "rot") { const on = mv.hasAttribute("auto-rotate"); on ? mv.removeAttribute("auto-rotate") : mv.setAttribute("auto-rotate", ""); e.target.classList.toggle("on", !on); }
+  if (k === "reset") { mv.cameraOrbit = "0deg 75deg auto"; mv.cameraTarget = "auto auto auto"; mv.fieldOfView = "auto"; mv.jumpCameraToGoal && mv.jumpCameraToGoal(); }
+  if (k === "labels") { const off = mv.classList.toggle("nolabels"); mv.querySelectorAll(".hs").forEach(b => b.style.display = off ? "none" : ""); e.target.classList.toggle("on", !off); }
+  if (k === "add") { if (labels.length >= MAXLAB) return SetuUI.toast("You can add up to " + MAXLAB + " labels.", "bad"); setAdd(!addMode); }
+  if (k === "share") SetuShare.open({kind: "model", title: cur.row.title, payload: {path: cur.row.path, title: cur.row.title, caption: cur.row.caption || null, size_bytes: cur.row.size_bytes, hotspots: labels}});
+  if (k === "del") {
+    if (!(await SetuUI.confirm("Delete this 3D model?", "The file and its labels will be removed. This cannot be undone.", {ok: "Delete", danger: true}))) return;
+    const r = await db.from("models_3d").delete().eq("id", cur.row.id); if (r.error) return SetuUI.toast("Could not delete.", "bad");
+    await db.storage.from(BUCKET).remove([cur.row.path]); mine = mine.filter(x => x.id !== cur.row.id); closeViewer(); draw(); SetuUI.toast("Model deleted", "ok");
+  }
+  if (k === "save") saveCopy();
+};
+async function saveCopy() {
+  const b = document.querySelector('[data-v="save"]'); b.disabled = true; b.textContent = "Saving…";
+  try {
+    const res = await fetch(cur.url); if (!res.ok) throw new Error("download"); const blob = await res.blob();
+    if (blob.size > MAX) throw new Error("big"); const path = me + "/" + Date.now() + "-" + Math.random().toString(16).slice(2, 8) + ".glb";
+    const up = await db.storage.from(BUCKET).upload(path, blob, {contentType: "model/gltf-binary", upsert: false}); if (up.error) throw up.error;
+    const ins = await db.from("models_3d").insert({title: cur.title.slice(0, 80), caption: cur.caption || null, path, size_bytes: blob.size, hotspots: labels}).select("id,title,caption,path,size_bytes,hotspots,created_at").single();
+    if (ins.error) { await db.storage.from(BUCKET).remove([path]); throw ins.error; }
+    mine.unshift(ins.data); draw(); SetuUI.toast("Saved to your 3D Lab ✓", "ok"); b.remove();
+  } catch (e) { b.disabled = false; b.textContent = "💾 Save a copy"; SetuUI.toast("Could not save a copy. Please try again.", "bad"); }
+}
+let loadT;
+function openViewer(o) {
+  cur = o; labels = (o.hotspots || []).map(h => ({p: h.p, n: h.n, t: String(h.t)})).filter(h => Array.isArray(h.p) && h.p.length === 3 && Array.isArray(h.n) && h.n.length === 3);
+  setAdd(false); $("vTitle").textContent = o.title; $("vCap").textContent = (o.by ? o.by + "\n" : "") + (o.caption || "");
+  mv.setAttribute("alt", "3D model: " + o.title); mv.setAttribute("auto-rotate", ""); mv.classList.remove("nolabels");
+  mv.src = o.url; tools(); renderLabels(); $("viewer").classList.add("on"); document.body.style.overflow = "hidden";
+  clearTimeout(loadT); loadT = setTimeout(() => { if (!customElements.get("model-viewer")) SetuUI.toast("The 3D viewer could not load. Check your internet and try again.", "bad"); }, 6000);
+}
+mv.addEventListener("error", () => SetuUI.toast("This model could not be opened.", "bad"));
+function closeViewer() { $("viewer").classList.remove("on"); document.body.style.overflow = ""; setAdd(false); mv.removeAttribute("src"); cur = null; }
+$("vClose").onclick = closeViewer;
+document.addEventListener("keydown", e => { if (e.key === "Escape" && cur && !document.querySelector(".setu-ov")) closeViewer(); });
+
+/* ---------------- start ---------------- */
+(async () => {
+  const { data } = await db.auth.getSession(); if (!data.session) { location.href = "login.html"; return; }
+  me = data.session.user.id; await load();
+  const P = new URLSearchParams(location.search);
+  if (P.get("shared")) {                  // a model a friend shared with me
+    const r = await db.from("shared_items").select("sender_id,kind,title,payload").eq("id", P.get("shared")).maybeSingle();
+    if (r.data && r.data.kind === "model" && r.data.payload && /^[0-9a-f-]{36}\/[\w.-]+\.glb$/i.test(r.data.payload.path || "")) {
+      const p = r.data.payload; const who = (await db.from("profiles").select("username,full_name").eq("id", r.data.sender_id).maybeSingle()).data; openViewer({by: who ? "Shared by " + (who.full_name || "someone") + " (@" + who.username + ")" : "", title: p.title || r.data.title, caption: p.caption, url: pubUrl(p.path), hotspots: Array.isArray(p.hotspots) ? p.hotspots : [], owned: false, shared: r.data.sender_id !== me});
+    } else SetuUI.toast("This shared model could not be opened.", "bad");
+  } else if (P.get("m")) { const m = mine.find(x => x.id === P.get("m")); if (m) openViewer({row: m, title: m.title, caption: m.caption, url: pubUrl(m.path), hotspots: m.hotspots || [], owned: true}); }
+  else if (P.get("new")) upload();
+})();
+</script>
+<script src="appnav.js"></script>
+</body></html>

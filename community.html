@@ -43,9 +43,10 @@
 <script>
 let ME = null, prof = { role: "student" }, canPublish = false, tab = "all", page = 0, search = "", debounce = null;
 const params = new URLSearchParams(location.search), PID = params.get("p"), PAGE = 15;
-const TABS = [["all", "All"], ["video", "Videos"], ["note", "Notes"], ["question", "Questions"], ["course", "Courses"], ["saved", "🔖 Saved"]];
+if (["video", "note", "question", "course", "subscribed", "saved"].includes(params.get("tab"))) tab = params.get("tab");
+const TABS = [["all", "All"], ["video", "Videos"], ["note", "Notes"], ["question", "Questions"], ["course", "Courses"], ["subscribed", "🔔 Subscribed"], ["saved", "🔖 Saved"]];
 let savedIds = [];
-const EMPTY = { all: "Nothing here yet. Be the first to ask a question!", video: "No videos yet.", note: "No notes yet.", question: "No questions yet. Ask your first doubt!", course: "No courses yet.", saved: "Nothing saved yet. Open a post and tap Save to keep it here." };
+const EMPTY = { all: "Nothing here yet. Be the first to ask a question!", video: "No videos yet.", note: "No notes yet.", question: "No questions yet. Ask your first doubt!", course: "No courses yet.", subscribed: "Nothing here yet. Subscribe to teachers and channels (open a profile or channel and tap Subscribe) and their videos, notes and posts will show here.", saved: "Nothing saved yet. Open a post and tap Save to keep it here." };
 function view(v) { ["feed", "new", "post"].forEach(k => $(k + "View").classList.toggle("hidden", k !== v)); window.scrollTo(0, 0); }
 function drawTabs() { $("tabs").innerHTML = TABS.map(([k, n]) => `<button type="button" data-k="${k}" class="px-4 py-2 rounded-full text-sm font-medium ${k === tab ? "bg-violet-600 text-white" : "bg-violet-50 text-violet-700"}">${n}</button>`).join(""); }
 
@@ -53,6 +54,13 @@ async function loadFeed(reset) {
     if (reset) { page = 0; $("feed").innerHTML = ""; }
     let q = db.from("posts").select(POST_SEL).order("created_at", { ascending: false }).range(page * PAGE, page * PAGE + PAGE - 1);
     if (tab === "saved") { savedIds = (await SetuStore.get("saved-posts", [])) || []; if (!savedIds.length) { $("feed").innerHTML = '<li class="bg-white rounded-3xl shadow-xl p-5 text-sm text-gray-500">' + EMPTY.saved + "</li>"; $("more").classList.add("hidden"); return; } q = q.in("id", savedIds.slice(0, 100)); }
+    else if (tab === "subscribed") {
+        const [f, m] = await Promise.all([db.from("follows").select("following").eq("follower", ME).limit(200), db.from("channel_members").select("channel_id").eq("user_id", ME).eq("role", "follower").eq("status", "active").limit(200)]);
+        const a = (f.data || []).map(r => r.following), c = (m.data || []).map(r => r.channel_id), parts = [];
+        if (a.length) parts.push("author.in.(" + a.join(",") + ")"); if (c.length) parts.push("channel_id.in.(" + c.join(",") + ")");
+        if (!parts.length) { $("feed").innerHTML = '<li class="bg-white rounded-3xl shadow-xl p-5 text-sm text-gray-500">' + EMPTY.subscribed + "</li>"; $("more").classList.add("hidden"); return; }
+        q = q.or(parts.join(","));
+    }
     else if (tab !== "all") q = q.eq("kind", tab);
     if (search) q = q.ilike("title", "%" + search.replace(/[\\%_]/g, "\\$&") + "%");
     const { data, error } = await q;
@@ -150,7 +158,7 @@ async function openComposer(channelId) {
     view("new"); $("cMsg").textContent = "";
     const kinds = ["question", "video", "note", "course"];
     $("cKind").innerHTML = kinds.map(k => { const lock = k !== "question" && !canPublish; return `<option value="${k}"${lock ? " disabled" : ""}>${KIND_LABEL[k]}${lock ? " 🔒 verified teachers only" : ""}</option>`; }).join("");
-    $("cKind").value = "question";
+    $("cKind").value = (() => { const k = params.get("kind"); const o = $("cKind").querySelector('option[value="' + k + '"]'); return o && !o.disabled ? k : "question"; })();
     $("cInfo").innerHTML = canPublish ? "You are a verified " + roleOf(prof).toLowerCase() + ", so you can share videos, notes and courses."
         : (prof.role !== "student" ? 'Your account is waiting for verification. Until then you can ask questions. <a href="verify.html" class="text-violet-700 underline">Check verification</a>'
         : 'Anyone can ask a question. To share videos, notes or courses you must be a verified teacher or creator. <a href="verify.html" class="text-violet-700 underline">Get verified</a>');

@@ -57,14 +57,30 @@ function postCard(p) {
     else if (p.audience === "direct") tag = '<span class="text-xs px-2 py-0.5 rounded-full bg-violet-100 text-violet-700">Private question</span>';
     const vid = p.kind === "video" ? ytId(p.video_url) : null;
     const thumb = vid ? '<span style="position:relative;display:block;margin:-4px -4px 10px;border-radius:18px;overflow:hidden;background:#111"><img src="https://i.ytimg.com/vi/' + vid + '/mqdefault.jpg" alt="" loading="lazy" style="width:100%;aspect-ratio:16/9;object-fit:cover;display:block"><span aria-hidden="true" style="position:absolute;inset:0;display:grid;place-items:center"><span style="width:52px;height:52px;border-radius:50%;background:rgba(0,0,0,.6);color:#fff;display:grid;place-items:center;font-size:22px;padding-left:4px">▶</span></span></span>' : "";
-    return '<li><a href="community.html?p=' + esc(p.id) + '" class="block bg-white rounded-3xl shadow-xl p-4 hover:-translate-y-1 transition">' + thumb +
+    const un = p.a && p.a.username ? " · @" + esc(p.a.username) : "";
+    return '<li><div class="bg-white rounded-3xl shadow-xl p-4 hover:-translate-y-1 transition"><a href="community.html?p=' + esc(p.id) + '" class="block">' + thumb +
         '<div class="flex flex-wrap items-center gap-2 text-sm text-gray-500"><span>' + k[0] + " " + k[1] + "</span>" +
         (p.subject ? '<span class="text-xs bg-violet-100 text-violet-700 px-2 py-0.5 rounded-full">' + esc(p.subject) + "</span>" : "") + tag + "</div>" +
         '<h3 class="font-bold text-lg mt-1">' + esc(p.title) + "</h3>" +
         (p.body ? '<p class="text-sm text-gray-500 truncate">' + esc(p.body.slice(0, 120)) + "</p>" : "") +
-        '<div class="flex items-center gap-2 mt-3">' + face(p.a) + '<span class="min-w-0 text-sm"><b class="block truncate">' + nameOf(p.a) + "</b><small class=\"text-gray-500\">" + roleOf(p.a) + " · " + ago(p.created_at) + "</small></span>" +
-        '<span class="ml-auto text-sm text-gray-500">👍 ' + countOf(p.likes) + " · 💬 " + countOf(p.comments) + "</span></div></a></li>";
+        '<div class="flex items-center gap-2 mt-3">' + face(p.a) + '<span class="min-w-0 text-sm"><b class="block truncate">' + nameOf(p.a) + "</b><small class=\"text-gray-500\">Uploaded by" + un + " · " + roleOf(p.a) + " · " + ago(p.created_at) + "</small></span></div></a>" +
+        '<div class="flex items-center gap-2 mt-3 pt-3" style="border-top:1px solid var(--c-line,#e5e7eb)"><button type="button" data-like="' + esc(p.id) + '" class="s-chip" aria-label="Like">👍 <span data-lc>' + countOf(p.likes) + '</span></button><a href="community.html?p=' + esc(p.id) + '" class="s-chip" style="text-decoration:none">💬 ' + countOf(p.comments) + '</a><button type="button" data-share="' + esc(p.id) + '" data-title="' + esc(p.title) + '" class="s-chip" aria-label="Share">↗ Share</button></div></div></li>';
 }
+// Like / Share straight from a post card (works anywhere postCard is used)
+window.__liked = window.__liked || new Set();
+document.addEventListener("click", async e => {
+    const lb = e.target.closest("[data-like]"), sb = e.target.closest("[data-share]");
+    if (sb) { shareLink(location.origin + location.pathname.replace(/[^/]*$/, "") + "community.html?p=" + encodeURIComponent(sb.dataset.share), sb.dataset.title); return; }
+    if (!lb || lb.disabled) return;
+    const id = lb.dataset.like, s = await db.auth.getSession(), me = s.data.session && s.data.session.user.id;
+    if (!me) { location.href = "login.html"; return; }
+    lb.disabled = true; const n = lb.querySelector("[data-lc]");
+    let r = await db.from("likes").insert({ post_id: id }), liked = true;
+    if (r.error && r.error.code === "23505") { r = await db.from("likes").delete().eq("post_id", id).eq("user_id", me); liked = false; }
+    lb.disabled = false;
+    if (r.error) { if (window.SetuUI) SetuUI.toast("Could not like this. Please try again.", "bad"); return; }
+    n.textContent = Math.max(0, (+n.textContent || 0) + (liked ? 1 : -1)); lb.style.background = liked ? "var(--c-p,#6d28d9)" : ""; lb.style.color = liked ? "var(--c-onp,#fff)" : "";
+});
 async function requireLogin() {
     const { data } = await db.auth.getSession();
     if (!data.session) { location.href = "login.html"; return null; }

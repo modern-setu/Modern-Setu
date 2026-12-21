@@ -4,7 +4,7 @@
     "use strict";
     if (window.SetuShare) return;
     const esc = t => String(t == null ? "" : t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-    const ICON = { note: "📝", deck: "🃏", test: "🧪" }, NAME = { note: "note", deck: "flashcard deck", test: "test" };
+    const ICON = { note: "📝", deck: "🃏", test: "🧪", model: "🧊" }, NAME = { note: "note", deck: "flashcard deck", test: "test", model: "3D model" };
     const okAv = u => typeof u === "string" && typeof supabaseUrl !== "undefined" && u.indexOf(supabaseUrl + "/storage/v1/object/public/avatars/") === 0;
     const face = p => '<span class="s-av" style="width:42px;height:42px;font-size:17px">' + (okAv(p.avatar_url) ? '<img src="' + esc(p.avatar_url) + '" alt="">' : esc((p.full_name || p.username || "?").charAt(0).toUpperCase())) + "</span>";
     const COLS = "id,username,full_name,avatar_url,role,teacher_verified";

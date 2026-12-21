@@ -16,7 +16,7 @@
 <script src="auth.js"></script><script src="store.js"></script>
 <script>
 const $ = id => document.getElementById(id), esc = t => String(t == null ? "" : t).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const ICON = {note: "📝", deck: "🃏", test: "🧪"}, NAME = {note: "Note", deck: "Flashcard deck", test: "Test"}, TONE = {note: "t-blue", deck: "t-pink", test: "t-green"};
+const ICON = {note: "📝", deck: "🃏", test: "🧪", model: "🧊"}, NAME = {note: "Note", deck: "Flashcard deck", test: "Test", model: "3D model"}, TONE = {note: "t-blue", deck: "t-pink", test: "t-green", model: "t-violet"};
 let me, tab = "in", rows = [], people = new Map();
 const ago = d => { const s = (Date.now() - new Date(d)) / 1000; return s < 60 ? "just now" : s < 3600 ? Math.floor(s / 60) + " min ago" : s < 86400 ? Math.floor(s / 3600) + " h ago" : new Date(d).toLocaleDateString([], {day: "numeric", month: "short"}); };
 async function load() {
@@ -47,11 +47,12 @@ $("list").onclick = async e => {
 function preview(r, p) {
     if (r.kind === "note") return `<div style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:40vh;overflow:auto;padding:12px;border:1px solid var(--c-line);border-radius:14px">${esc(p.body || "")}</div>`;
     if (r.kind === "deck") { const c = p.cards || []; return `<p class="sub">${c.length} cards</p><div class="s-card" style="max-height:40vh;overflow:auto">${c.slice(0, 50).map(x => `<div class="s-row" style="min-height:0"><span class="s-t"><b style="white-space:pre-wrap">${esc(x.q)}</b><small style="white-space:pre-wrap">${esc(x.a)}</small></span></div>`).join("")}</div>`; }
+    if (r.kind === "model") return `<p class="sub">Rotate it, zoom in and read the labels in the 3D Lab.</p>${p.caption ? `<div style="white-space:pre-wrap;padding:12px;border:1px solid var(--c-line);border-radius:14px">${esc(p.caption)}</div>` : ""}`;
     const q = p.questions || []; return `<p class="sub">${q.length} questions · ${+p.minutes || 10} minutes</p>`;
 }
 function view(r, p) {
     const mineIn = r.recipient_id === me, who = people.get(mineIn ? r.sender_id : r.recipient_id) || {};
-    const s = SetuUI.sheet(`<h3>${ICON[r.kind]} ${esc(r.title)}</h3><p class="sub">${NAME[r.kind]} ${mineIn ? "from" : "sent to"} ${who.username ? "@" + esc(who.username) : "someone"}</p>${preview(r, p)}<div class="acts">${mineIn ? '<button type="button" class="pri" id="sv">Save a copy</button>' : ""}<button type="button" id="dl" style="color:#dc2626">${mineIn ? "Delete" : "Unshare"}</button></div>`, {label: r.title});
+    const s = SetuUI.sheet(`<h3>${ICON[r.kind]} ${esc(r.title)}</h3><p class="sub">${NAME[r.kind]} ${mineIn ? "from" : "sent to"} ${who.username ? "@" + esc(who.username) : "someone"}</p>${preview(r, p)}<div class="acts">${r.kind === "model" ? `<a class="pri" href="models.html?shared=${esc(r.id)}" style="display:grid;place-items:center;border-radius:14px;font-weight:700;padding:12px;flex:1">🧊 Open in 3D Lab</a>` : mineIn ? '<button type="button" class="pri" id="sv">Save a copy</button>' : ""}<button type="button" id="dl" style="color:#dc2626">${mineIn ? "Delete" : "Unshare"}</button></div>`, {label: r.title});
     const sv = s.el.querySelector("#sv");
     if (sv) sv.onclick = async () => { sv.disabled = true; const ok = await save(r, p); if (ok) { s.close(); SetuUI.toast(r.kind === "note" ? "Saved to your Notes ✓" : r.kind === "deck" ? "Saved to your Flashcards ✓" : "Saved to your Tests ✓", "ok"); } else sv.disabled = false; };
     s.el.querySelector("#dl").onclick = async () => { if (!(await SetuUI.confirm(mineIn ? "Delete this item?" : "Unshare this item?", mineIn ? "It will be removed from your inbox." : "The other person will no longer see it.", {ok: mineIn ? "Delete" : "Unshare", danger: true}))) return; const { error } = await db.from("shared_items").delete().eq("id", r.id); if (error) return SetuUI.toast("Could not delete.", "bad"); rows = rows.filter(x => x.id !== r.id); s.close(); draw(); };

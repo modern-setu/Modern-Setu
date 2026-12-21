@@ -3,7 +3,7 @@
 (function () {
     "use strict";
     const page = (location.pathname.split("/").pop() || "index.html").toLowerCase();
-    const GROUP = { "dashboard.html": "dashboard.html", "features.html": "dashboard.html", "ask.html": "dashboard.html", "notes.html": "dashboard.html", "tests.html": "dashboard.html", "study.html": "dashboard.html", "flashcards.html": "dashboard.html", "help.html": "dashboard.html", "teachers.html": "community.html", "community.html": "community.html", "channels.html": "community.html", "groups.html": "community.html", "verify.html": "profile.html", "settings.html": "profile.html", "chat.html": "chat.html", "profile.html": "profile.html" };
+    const GROUP = { "dashboard.html": "dashboard.html", "features.html": "dashboard.html", "ask.html": "dashboard.html", "notes.html": "dashboard.html", "tests.html": "dashboard.html", "study.html": "dashboard.html", "flashcards.html": "dashboard.html", "models.html": "dashboard.html", "shared.html": "chat.html", "help.html": "dashboard.html", "teachers.html": "community.html", "community.html": "community.html", "channels.html": "community.html", "groups.html": "community.html", "verify.html": "profile.html", "settings.html": "profile.html", "chat.html": "chat.html", "profile.html": "profile.html" };
     const PATHS = {
         home: '<path d="M3 11.5 12 4l9 7.5"/><path d="M5 10v10h5v-6h4v6h5V10"/>',
         globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c3 3 3 15 0 18"/><path d="M12 3c-3 3-3 15 0 18"/>',
@@ -59,10 +59,13 @@
 
     // ---- + Create sheet ----
     const CREATE = [
+        ["🎬", "Upload a video lesson", "Paste a YouTube link (verified teachers)", "community.html?new=1&kind=video", "t-red"],
+        ["📄", "Share notes or a course", "Verified teachers and creators", "community.html?new=1&kind=note", "t-green"],
         ["🤖", "Ask a doubt", "Get a step-by-step answer", "ask.html", "t-violet"],
         ["⏱️", "Start focus timer", "25 minutes, no distractions", "study.html", "t-indigo"],
         ["📝", "Write a note", "Keep your study notes", "notes.html?new=1", "t-blue"],
         ["🎯", "Add a goal", "Today, weekly or lifetime", "dashboard.html#goalsSec", "t-orange"],
+        ["🧊", "Upload a 3D model", "Rotate and label objects", "models.html?new=1", "t-violet"],
         ["🃏", "Make flashcards", "Remember things faster", "flashcards.html?new=1", "t-pink"],
         ["🧪", "Create a test", "Your own questions", "tests.html?tab=create", "t-green"],
         ["❓", "Ask the community", "Post a question", "community.html?new=1", "t-cyan"],
@@ -122,6 +125,26 @@
         g("hpBtn").onclick = () => need("guide.js", () => !!window.SetuGuide, () => need("ui.js", () => !!window.SetuUI, () => SetuGuide.open()));
         if (page === "settings.html") g("stBtn").setAttribute("aria-current", "page");
     }
+
+    // ---- account scheduled for deletion: offer recovery (needs sql/09) ----
+    (function () {
+        if (typeof db === "undefined") return;
+        db.auth.getSession().then(function (r) {
+            if (!r.data.session) return;
+            db.rpc("my_deletion_status").then(function (x) {
+                const row = x.data && (Array.isArray(x.data) ? x.data[0] : x.data);
+                if (x.error || !row || !row.scheduled_for) return;
+                const when = new Date(row.scheduled_for).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" });
+                const o = document.createElement("div");
+                o.setAttribute("role", "alertdialog"); o.setAttribute("aria-modal", "true");
+                o.style.cssText = "position:fixed;inset:0;z-index:300;background:rgba(15,11,46,.96);display:flex;align-items:center;justify-content:center;padding:20px";
+                o.innerHTML = '<div style="max-width:420px;width:100%;background:var(--c-card,#fff);color:var(--c-ink,#1f2937);border-radius:24px;padding:26px;text-align:center"><div style="font-size:46px">🗑️</div><h2 style="font-size:1.3rem;font-weight:800;margin:8px 0">Your account is scheduled for deletion</h2><p style="color:var(--c-mut,#6b7280);font-size:.95rem">It will be permanently deleted on <b>' + esc(when) + '</b> (' + row.days_left + ' day' + (row.days_left === 1 ? "" : "s") + ' left). You can still recover everything.</p><button id="rcGo" style="width:100%;margin-top:18px;padding:14px;border-radius:14px;background:#6d28d9;color:#fff;font-weight:700;border:0">Recover my account</button><button id="rcOut" style="width:100%;margin-top:10px;padding:12px;border-radius:14px;border:1px solid var(--c-line,#e5e7eb);background:none;color:inherit;font-weight:600">Log out</button><p id="rcMsg" style="font-size:.85rem;margin-top:10px;min-height:18px"></p></div>';
+                document.body.appendChild(o); document.body.style.overflow = "hidden";
+                o.querySelector("#rcGo").onclick = function () { this.disabled = true; db.rpc("cancel_account_deletion").then(function (c) { if (c.error) { o.querySelector("#rcMsg").textContent = "Could not recover. Please try again."; o.querySelector("#rcGo").disabled = false; } else location.reload(); }); };
+                o.querySelector("#rcOut").onclick = function () { db.auth.signOut().then(function () { location.href = "index.html"; }); };
+            });
+        });
+    })();
     // tips + welcome tour
     need("ui.js", () => !!window.SetuUI, () => need("guide.js", () => !!window.SetuGuide, () => {}));
 })();

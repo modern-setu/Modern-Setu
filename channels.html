@@ -11,7 +11,7 @@
     <div id="inviteBox" class="hidden bg-white rounded-3xl shadow-xl p-5 space-y-2"></div>
     <div class="bg-white rounded-3xl shadow-xl p-5 space-y-3">
       <h2 class="font-bold text-lg">Channels</h2>
-      <p class="text-sm text-gray-500">Channels are run by verified teachers, creators and institutes. Follow a channel to see its videos, notes and courses in one place.</p>
+      <p class="text-sm text-gray-500">Channels are run by verified teachers, creators and institutes. Subscribe to a channel to see its videos, notes and courses in one place.</p>
       <div class="flex gap-2"><input id="q" type="search" class="flex-1 min-w-0 p-3 border rounded-xl" placeholder="Search channels" aria-label="Search channels"><button id="newBtn" type="button" class="hidden bg-violet-600 text-white px-5 rounded-xl font-semibold">+ Create</button></div>
       <p id="studentNote" class="hidden text-xs text-gray-500">Only verified teachers, creators, institutes and mentors can create channels. <a href="verify.html" class="text-violet-700 underline">Get verified</a></p>
     </div>
@@ -87,7 +87,7 @@ async function openChannel(id) {
   ${c.description ? `<p class="whitespace-pre-wrap break-words text-gray-500">${esc(c.description)}</p>` : ""}
   <p class="text-sm text-gray-500">👥 ${followers} follower${followers === 1 ? "" : "s"} · 🎓 ${teachers.length + 1} teacher${teachers.length ? "s" : ""}</p>
   <div class="flex flex-wrap items-center gap-2">
-    ${!isOwner && !isTeacher ? `<button type="button" data-act="${following ? "unfollow" : "follow"}" class="px-5 py-2 rounded-xl font-semibold ${following ? "border" : "bg-violet-600 text-white"}">${following ? "Following ✓" : "Follow"}</button>` : ""}
+    ${!isOwner && !isTeacher ? `<button type="button" data-act="${following ? "unfollow" : "follow"}" class="px-5 py-2 rounded-xl font-semibold ${following ? "border" : "bg-violet-600 text-white"}">${following ? "Subscribed ✓" : "🔔 Subscribe"}</button>` : ""}
     ${canPost ? `<a href="community.html?new=1&c=${encodeURIComponent(id)}" class="px-5 py-2 rounded-xl bg-violet-600 text-white font-semibold">+ New post</a>` : ""}
     <button type="button" data-act="report" class="text-sm text-gray-500 underline">Report</button>
     ${isOwner ? '<button type="button" data-act="delete" class="text-sm text-red-600 underline">Delete channel</button>' : ""}

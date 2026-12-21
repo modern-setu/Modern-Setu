@@ -12,54 +12,57 @@
     <span class="min-w-0 flex-1"><b id="meName" class="block text-lg truncate">Loading…</b><small id="meUser" class="text-gray-500 block truncate"></small><small id="meMail" class="text-gray-500 block truncate"></small></span><span class="s-go" style="font-size:22px;color:var(--c-mut)">›</span>
   </a>
 
-  <p class="s-head">Account</p>
-  <div class="s-card">
+  <div id="gMenu"><div class="s-card" style="margin-top:16px">
+    <a class="s-row" href="#account"><span class="s-ic t-violet">🔑</span><span class="s-t"><b>Account & security</b><small>Profile, password, verification</small></span><span class="s-go">›</span></a>
+    <a class="s-row" href="#privacy"><span class="s-ic t-slate">🔒</span><span class="s-t"><b>Privacy & sharing</b><small>Private account, blocked, what others see</small></span><span class="s-go">›</span></a>
+    <a class="s-row" href="#look"><span class="s-ic t-pink">🎨</span><span class="s-t"><b>Appearance</b><small>Dark mode and colour themes</small></span><span class="s-go">›</span></a>
+    <a class="s-row" href="#study"><span class="s-ic t-orange">🎯</span><span class="s-t"><b>Study & XP</b><small>Daily goal, sound, Study Live, XP</small></span><span class="s-go">›</span></a>
+    <a class="s-row" href="#data"><span class="s-ic t-green">💾</span><span class="s-t"><b>Your data</b><small>Download or clear your data</small></span><span class="s-go">›</span></a>
+    <a class="s-row" href="#help"><span class="s-ic t-blue">🛟</span><span class="s-t"><b>Help & about</b><small>Help centre, tour, contact, policies</small></span><span class="s-go">›</span></a>
+  </div></div>
+  <section class="sg hidden" id="g-account"><button type="button" class="sg-back s-chip" data-back>‹ Settings</button><h2 class="text-xl font-bold mt-3 mb-2">Account & security</h2><div class="s-card">
     <a class="s-row" href="profile.html"><span class="s-ic t-violet">✏️</span><span class="s-t"><b>Edit profile</b><small>Photo, name, bio and links</small></span><span class="s-go">›</span></a>
     <button class="s-row" id="rowPass" type="button"><span class="s-ic t-indigo">🔑</span><span class="s-t"><b>Change password</b><small>Use a strong password you do not use elsewhere</small></span><span class="s-go">›</span></button>
     <a class="s-row" href="verify.html"><span class="s-ic t-green">✅</span><span class="s-t"><b>Verification</b><small id="verSub">Become a verified teacher, creator or student</small></span><span class="s-go">›</span></a>
-  </div>
-
-  <p class="s-head">Privacy</p>
-  <div class="s-card">
+  </div><div class="s-card" style="margin-top:12px">
+<button class="s-row" id="rowAdvanced" type="button"><span class="s-ic t-slate">⚙️</span><span class="s-t"><b>Advanced</b><small>Rarely needed account options</small></span><span class="s-go">›</span></button></div></section>
+  <section class="sg hidden" id="g-privacy"><button type="button" class="sg-back s-chip" data-back>‹ Settings</button><h2 class="text-xl font-bold mt-3 mb-2">Privacy & sharing</h2><div class="s-card">
     <div class="s-row"><span class="s-ic t-slate">🔒</span><span class="s-t"><b>Private account</b><small>Hide your profile from search. People cannot follow or message you first.</small></span><button type="button" id="swPrivate" class="s-switch" role="switch" aria-checked="false" aria-label="Private account"></button></div>
     <button class="s-row" id="rowBlocked" type="button"><span class="s-ic t-red">🚫</span><span class="s-t"><b>Blocked people</b><small id="blockedSub">People you blocked on this device</small></span><span class="s-go">›</span></button>
-  </div>
-
-  <p class="s-head">Appearance</p>
-  <div class="s-card">
+  </div><div class="s-card" style="margin-top:12px"><a class="s-row" href="profile.html?edit=1"><span class="s-ic t-violet">👁️</span><span class="s-t"><b>What others see on my profile</b><small>Choose level, course, counts, bio and links to show or hide</small></span><span class="s-go">›</span></a></div></section>
+  <section class="sg hidden" id="g-look"><button type="button" class="sg-back s-chip" data-back>‹ Settings</button><h2 class="text-xl font-bold mt-3 mb-2">Appearance</h2><div class="s-card">
     <div class="s-row"><span class="s-ic t-indigo">🌙</span><span class="s-t"><b>Dark mode</b><small>Easier on the eyes at night</small></span><button type="button" id="swDark" class="s-switch" role="switch" aria-checked="false" aria-label="Dark mode"></button></div>
     <button class="s-row" id="rowTheme" type="button"><span class="s-ic t-pink">🎨</span><span class="s-t"><b>Colour theme</b><small>Pick a colourful look</small></span><span class="s-go">›</span></button>
-  </div>
-
-  <p class="s-head">Study</p>
-  <div class="s-card">
+  </div></section>
+  <section class="sg hidden" id="g-study"><button type="button" class="sg-back s-chip" data-back>‹ Settings</button><h2 class="text-xl font-bold mt-3 mb-2">Study & XP</h2><div class="s-card">
     <button class="s-row" id="rowGoal" type="button"><span class="s-ic t-orange">🎯</span><span class="s-t"><b>Daily study goal</b><small id="goalSub">Minutes you want to study each day</small></span><span class="s-go">›</span></button>
     <div class="s-row"><span class="s-ic t-blue">🔔</span><span class="s-t"><b>Timer sound</b><small>Play a sound when a focus session ends</small></span><button type="button" id="swSound" class="s-switch" role="switch" aria-checked="true" aria-label="Timer sound"></button></div>
     <div class="s-row"><span class="s-ic t-green">📡</span><span class="s-t"><b>Show me in Study Live</b><small>Let others see when you are studying and your rank</small></span><button type="button" id="swLive" class="s-switch" role="switch" aria-checked="true" aria-label="Show me in Study Live"></button></div>
     <button class="s-row" id="rowXp" type="button"><span class="s-ic t-orange">⭐</span><span class="s-t"><b>My XP and level</b><small id="xpSub">See how to earn XP</small></span><span class="s-go">›</span></button>
     <a class="s-row" href="shared.html"><span class="s-ic t-pink">📎</span><span class="s-t"><b>Shared with me</b><small>Notes, decks and tests friends sent you</small></span><span class="s-go">›</span></a>
     <a class="s-row" href="features.html"><span class="s-ic t-cyan">⚡</span><span class="s-t"><b>Home quick tools</b><small>Choose which tools show on Home</small></span><span class="s-go">›</span></a>
-  </div>
-
-  <p class="s-head">Your data</p>
-  <div class="s-card">
+  </div></section>
+  <section class="sg hidden" id="g-data"><button type="button" class="sg-back s-chip" data-back>‹ Settings</button><h2 class="text-xl font-bold mt-3 mb-2">Your data</h2><div class="s-card">
     <button class="s-row" id="rowExport" type="button"><span class="s-ic t-green">⬇️</span><span class="s-t"><b>Download my data</b><small>Goals, notes, study history, tests and flashcards as a file</small></span><span class="s-go">›</span></button>
     <button class="s-row" id="rowClear" type="button"><span class="s-ic t-slate">🧹</span><span class="s-t"><b>Clear saved data on this device</b><small>Removes tips, shortcuts and cached chats. Your account data stays safe.</small></span><span class="s-go">›</span></button>
-  </div>
-
-  <p class="s-head">Help</p>
-  <div class="s-card">
+  </div></section>
+  <section class="sg hidden" id="g-help"><button type="button" class="sg-back s-chip" data-back>‹ Settings</button><h2 class="text-xl font-bold mt-3 mb-2">Help & about</h2><div class="s-card">
     <a class="s-row" href="help.html"><span class="s-ic t-orange">🛟</span><span class="s-t"><b>Help centre</b><small>Simple guides for every feature</small></span><span class="s-go">›</span></a>
     <button class="s-row" id="rowTour" type="button"><span class="s-ic t-violet">👋</span><span class="s-t"><b>Replay welcome tour</b><small>A 30-second introduction</small></span><span class="s-go">›</span></button>
     <button class="s-row" id="rowInstall" type="button"><span class="s-ic t-indigo">📲</span><span class="s-t"><b>Install the app</b><small>Add Modern Setu to your home screen</small></span><span class="s-go">›</span></button>
     <a class="s-row" href="contact.html"><span class="s-ic t-blue">✉️</span><span class="s-t"><b>Contact &amp; feedback</b><small>Report a problem or suggest an idea</small></span><span class="s-go">›</span></a>
     <a class="s-row" href="privacy.html"><span class="s-ic t-slate">📄</span><span class="s-t"><b>Privacy policy</b></span><span class="s-go">›</span></a>
     <a class="s-row" href="terms.html"><span class="s-ic t-slate">📃</span><span class="s-t"><b>Terms of use</b></span><span class="s-go">›</span></a>
-  </div>
+  </div></section>
 
-  <div class="s-card" style="margin-top:20px">
+
+
+
+
+
+
+  <div class="s-card" id="logoutCard" style="margin-top:16px">
     <button class="s-row danger" id="rowLogout" type="button"><span class="s-ic t-red">↪️</span><span class="s-t"><b>Log out</b></span></button>
-<button class="s-row" id="rowAdvanced" type="button"><span class="s-ic t-slate">⚙️</span><span class="s-t"><b>Advanced</b><small>Rarely needed account options</small></span><span class="s-go">›</span></button>
   </div>
   <p class="text-center text-xs text-gray-500 mt-6">Modern Setu · version 2.0</p>
 </main>
@@ -167,15 +170,20 @@ $("rowLogout").onclick = async () => {
     if (!(await SetuUI.confirm("Log out?", "You can log back in any time with your email and password.", { ok: "Log out" }))) return;
     try { localStorage.removeItem("setu-nav-av"); } catch (e) {} try { await db.auth.signOut(); } catch (e) {} location.href = "index.html";
 };
+const REASONS = ["I am taking a break", "I do not find it useful", "I found a better app", "Privacy or safety concerns", "Too many notifications or messages", "Something is not working properly", "Other"];
 async function deleteAccount() {
-    if (!(await SetuUI.confirm("Delete your account?", "Your account, notes, goals and other data will be permanently deleted. This cannot be undone.", { ok: "Continue", danger: true }))) return;
-    const word = await SetuUI.prompt("Type DELETE to confirm", { text: "This is the final step.", placeholder: "DELETE", ok: "Delete forever", max: 10 });
-    if (word === null) return; if (word.trim().toUpperCase() !== "DELETE") return SetuUI.toast("You did not type DELETE. Nothing was deleted.", "bad");
-    try {
-        const { error } = await db.rpc("delete_my_account"); if (error) throw error;
-        Object.keys(localStorage).filter(k => /^(setu-|modernsetu:)/.test(k)).forEach(k => localStorage.removeItem(k));
-        await db.auth.signOut(); location.href = "index.html";
-    } catch (e) { SetuUI.toast("Account deletion could not be completed: " + (e.message || "please contact support."), "bad"); }
+    const s1 = SetuUI.sheet('<h3>We are sorry to see you go</h3><p class="sub">Why do you want to delete your account? (This helps us improve.)</p><div class="s-card" id="rsBox">' + REASONS.map((r, i) => '<label class="s-row" style="cursor:pointer"><input type="radio" name="rs" value="' + esc(r) + '" class="w-5 h-5 accent-violet-600"' + (i === 0 ? " checked" : "") + '><span class="s-t"><b style="font-weight:500">' + esc(r) + '</b></span></label>').join("") + '</div><textarea id="rsNote" rows="2" maxlength="300" placeholder="Anything else you want to tell us? (optional)" style="margin-top:10px"></textarea><div class="acts"><button type="button" id="rsX">Keep my account</button><button type="button" class="dng" id="rsGo">Continue</button></div>', { label: "Why are you leaving" });
+    s1.el.querySelector("#rsX").onclick = () => s1.close();
+    s1.el.querySelector("#rsGo").onclick = async () => {
+        const reason = (s1.el.querySelector('input[name="rs"]:checked') || {}).value || "", note = s1.el.querySelector("#rsNote").value.trim(); s1.close();
+        if (!(await SetuUI.confirm("Delete your account?", "Your profile will be hidden right away and everything is permanently deleted after 30 days. If you change your mind, just log in again within 30 days and tap Recover.", { ok: "Delete account", danger: true }))) return;
+        const r = await db.rpc("request_account_deletion", { p_reason: reason, p_note: note || null });
+        if (r.error) return SetuUI.toast(/function .* does not exist|schema cache/i.test(r.error.message || "") ? "Account deletion is not set up yet. Please contact support." : "Could not start deletion. Please try again.", "bad");
+        const due = new Date(r.data).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" });
+        const s2 = SetuUI.sheet('<h3>Account scheduled for deletion</h3><p class="sub">It will be permanently deleted on <b>' + esc(due) + '</b>. Until then you can recover it: log in and tap <b>Recover my account</b>.</p><div class="acts"><button type="button" class="pri" id="dlOk">OK, log me out</button></div>', { mid: true, label: "Deletion scheduled", onClose: () => out() });
+        s2.el.querySelector("#dlOk").onclick = () => s2.close();
+        let done = false; async function out() { if (done) return; done = true; try { await db.auth.signOut(); } catch (e) {} location.href = "index.html"; }
+    };
 }
 // Delete account is intentionally two taps deep, inside Advanced.
 $("rowAdvanced").onclick = () => {
@@ -194,8 +202,17 @@ let myXP = null;
 $("rowXp").onclick = () => SetuXP.guide(myXP);
 async function loadLive() {
     try { const r = await db.from("study_prefs").select("visible").eq("user_id", me.id).maybeSingle(); if (r.data) setSw($("swLive"), r.data.visible !== false); } catch (e) {}
-    const o = await SetuXP.sync(); if (o) { myXP = o; $("xpSub").textContent = "Level " + o.level + " · " + o.xp + " XP"; }
+    const o = await SetuXP.sync(); if (o) { myXP = o; $("xpSub").textContent = "Level " + o.level + " · " + SetuXP.info(o.xp).toNext + " XP to next level"; }
 }
+
+/* ---- menu <-> sub-pages ---- */
+function route() {
+    const g = document.getElementById("g-" + location.hash.slice(1)), on = !!g;
+    document.querySelectorAll(".sg").forEach(x => x.classList.add("hidden")); if (g) g.classList.remove("hidden");
+    ["gMenu", "logoutCard", "meCard"].forEach(id => $(id).classList.toggle("hidden", on)); window.scrollTo(0, 0);
+}
+window.addEventListener("hashchange", route); route();
+document.querySelectorAll("[data-back]").forEach(b => b.onclick = () => { history.pushState(null, "", location.pathname); route(); });
 init().then(loadLive);
 </script>
 <script src="appnav.js"></script>

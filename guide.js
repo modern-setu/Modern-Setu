@@ -9,7 +9,7 @@
             ["🎯", "Goals", "Pick a tab (Today, Daily, Weekly...), type a goal and press Add. Tick the box when it is done."],
             ["⚡", "Quick tools", "The round buttons at the top open Ask AI, Study Hub, Notes, Tests and more."],
             ["➕", "Create button", "The big + in the bottom bar lets you quickly ask a doubt, write a note or start a timer."],
-            ["🔍", "Find people", "Search a username to open a profile, follow, or send a message."]]],
+            ["🔍", "Community search", "Scroll to Community, then search people, videos and channels."]]],
         "features.html": ["Feature Library", "Every tool lives here. Tap + Add to Home to keep your favourites on the Home screen.", [
             ["🔎", "Search", "Type what you want, like 'timer' or 'notes'."],
             ["📌", "Add to Home", "Tap + Add to Home on a card. It will show in Quick Access on Home. Tap − Remove any time."]]],
@@ -56,13 +56,19 @@
         "profile.html": ["Profile", "Your public face. Add a photo and bio so people know you.", [
             ["✏️", "Edit", "Tap Edit profile to change your photo, name, bio and links."],
             ["🔒", "Private account", "Turn this on to hide your profile from search."],
+            ["👁️", "What others see", "In Edit profile choose which details people see when your profile is shared."],
             ["🎓", "Stream", "Pin your stream (NEET, JEE...) to get the right notes and tests."],
             ["⭐", "Level", "Your level is shown at the top. Earn XP by studying, finishing goals and taking tests."],
             ["✓", "Verified tick", "Green tick = verified student. Purple tick = verified teacher or creator. Apply from Verification."]]],
+        "models.html": ["3D Lab", "Look at 3D objects from every side. Great for biology, chemistry, geometry and machines.", [
+            ["⬆️", "Upload", "Tap Upload a 3D model and choose a .glb file (up to 15 MB). Only you can see it."],
+            ["👆", "Rotate and zoom", "Drag to rotate. Pinch or scroll to zoom. Tap Reset view if you get lost."],
+            ["🏷️", "Add labels", "Tap Add label, then tap a spot on the object and type what it is. Everyone you share it with sees your labels."],
+            ["📤", "Share", "Tap Share to send it to one friend. They can open it and save a copy."]]],
         "shared.html": ["Shared privately", "Things friends sent only to you. Nobody else can see them.", [
             ["📥", "Received", "Tap an item to open it. Tap Save a copy to keep it in your own Notes, Flashcards or Tests."],
             ["📤", "Sent by me", "See what you shared. Tap an item and choose Unshare to take it back."],
-            ["📎", "How to share", "Open a note, a flashcard deck or one of your tests and tap Share. Choose one person."]]],
+            ["📎", "How to share", "Open a note, a flashcard deck, a test or a 3D model and tap Share. Choose one person."]]],
         "settings.html": ["Settings", "Control your account, privacy, look and help from one place.", [
             ["🎨", "Appearance", "Switch between Day and Dark, or pick a colour theme."],
             ["🔐", "Privacy", "Make your account private and manage blocked people."],
