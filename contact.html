@@ -28,7 +28,7 @@
 <script>
 document.getElementById("fbForm").addEventListener("submit", async function (e) {
     e.preventDefault(); if (document.getElementById("fbWeb").value) return; const n = document.getElementById("fbNote"), b = document.getElementById("fbBtn"); b.disabled = true; n.textContent = "Sending...";
-    const { error } = await db.from("feedback").insert({ name: fbName.value.trim() || null, email: fbEmail.value.trim() || null, message: fbMsg.value.trim() });
+    const { error } = await db.from("feedback").insert({ name: document.getElementById("fbName").value.trim() || null, email: document.getElementById("fbEmail").value.trim() || null, message: document.getElementById("fbMsg").value.trim() });
     b.disabled = false; n.style.color = error ? "#dc2626" : "#16a34a";
     n.textContent = error ? "Could not send: " + error.message : "Thank you! Your message was sent.";
     if (!error) e.target.reset();

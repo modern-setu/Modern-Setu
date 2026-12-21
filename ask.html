@@ -23,7 +23,7 @@
 <script>
 const $ = id => document.getElementById(id);
 const GREETING = "Hi, I am ᏴᴀᴄκᏴᴇɴᴄʜᴇʀ✓, your study buddy. Ask me any doubt from your studies: maths, science, coding, NEET, JEE, exams, anything. You can write in English, Hindi or Hinglish.";
-let me = null, msgs = [], busy = false;
+let me = null, msgs = [], waiting = false;
 const KEY = () => "setu-ai-chat:" + me;
 
 function fill(el, text) {          // safe renderer: builds DOM nodes, never innerHTML
@@ -59,8 +59,8 @@ function load() {
 function grow() { const q = $("q"); q.style.height = "auto"; q.style.height = Math.min(q.scrollHeight, 128) + "px"; }
 
 async function send() {
-    const text = $("q").value.trim(); if (!text || busy) return;
-    busy = true; $("send").disabled = true; $("note").textContent = ""; $("q").value = ""; grow();
+    const text = $("q").value.trim(); if (!text || waiting) return;
+    waiting = true; $("send").disabled = true; $("note").textContent = ""; $("q").value = ""; grow();
     msgs.push({ role: "user", content: text });
     $("starters").innerHTML = ""; const ub = add("user", text), wait = add("assistant", "Thinking…");
     try {
@@ -78,14 +78,14 @@ async function send() {
         if (st === 429) m = "You have used today's AI questions. Please come back tomorrow.";
         else if (st === 401) m = "Please log in again.";
         else if (err && err.offline) m = "You are offline. Please check your internet.";
-        else if (st === 502) m = "The AI is busy right now. Your question was not counted. Please try again.";
+        else if (st === 502) m = "The AI is waiting right now. Your question was not counted. Please try again.";
         msgs.pop(); ub.remove(); wait.remove(); $("note").textContent = m; $("q").value = text; grow();
-    } finally { busy = false; $("send").disabled = false; $("q").focus(); }
+    } finally { waiting = false; $("send").disabled = false; $("q").focus(); }
 }
 $("form").addEventListener("submit", e => { e.preventDefault(); send(); });
 $("q").addEventListener("input", grow);
 $("q").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey && window.matchMedia("(pointer:fine)").matches) { e.preventDefault(); send(); } });
-$("newChat").addEventListener("click", async () => { if (busy || !(await SetuUI.confirm("Start a new chat?", "The old chat will be cleared from this device.", { ok: "Start new" }))) return; msgs = []; save(); draw(); $("note").textContent = ""; });
+$("newChat").addEventListener("click", async () => { if (waiting || !(await SetuUI.confirm("Start a new chat?", "The old chat will be cleared from this device.", { ok: "Start new" }))) return; msgs = []; save(); draw(); $("note").textContent = ""; });
 db.auth.getSession().then(r => { if (!r.data.session) { location.href = "login.html"; return; } me = r.data.session.user.id; load(); draw(); });
 </script>
 <script src="appnav.js"></script>

@@ -13,5 +13,11 @@ Disallow: /verify.html
 Disallow: /admin.html
 Disallow: /features.html
 Disallow: /teachers.html
+Disallow: /settings.html
+Disallow: /study.html
+Disallow: /flashcards.html
+Disallow: /models.html
+Disallow: /shared.html
+Disallow: /help.html
 
 Sitemap: https://modern-setu.github.io/Modern-Setu/sitemap.xml

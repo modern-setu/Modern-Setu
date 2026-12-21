@@ -273,7 +273,7 @@ $("goalList").addEventListener("click", async e => {
 });
 $("goalList").addEventListener("change", async e => {
     const id = e.target.dataset.id; if (!id) return; e.target.disabled = true;
-    const g = goals.find(x => x.id === id); if (!g) return; const key = curKey(g);
+    const g = goals.find(x => x.id === id); if (!g) { e.target.disabled = false; return; } const key = curKey(g);
     let res;
     if (e.target.checked) {
         let when = todayK;

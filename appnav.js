@@ -32,7 +32,8 @@
     function need(src, test, cb) {
         if (test()) return cb && cb();
         let s = document.querySelector('script[data-need="' + src + '"]');
-        if (!s) { s = document.createElement("script"); s.src = src; s.dataset.need = src; document.head.appendChild(s); }
+        if (!s) { s = document.createElement("script"); s.src = src; s.dataset.need = src; s.addEventListener("load", () => { s.dataset.done = "1"; }); document.head.appendChild(s); }
+        if (s.dataset.done === "1") { if (test()) return cb && cb(); }
         s.addEventListener("load", () => cb && cb());
     }
 
@@ -145,6 +146,8 @@
             });
         });
     })();
+    // offline support: register the service worker from app pages too (the public home page redirects logged-in people before it can)
+    if ("serviceWorker" in navigator) window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
     // tips + welcome tour
     need("ui.js", () => !!window.SetuUI, () => need("guide.js", () => !!window.SetuGuide, () => {}));
 })();

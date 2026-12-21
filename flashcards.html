@@ -42,7 +42,11 @@ const dk = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"
 const today = () => dk(new Date()), addDays = n => { const d = new Date(); d.setDate(d.getDate() + n); return dk(d); };
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2));
 let data = { decks: [] }, cur = null, q = [], idx = 0, stat = { got: 0, again: 0 }, saveT;
-function save() { clearTimeout(saveT); saveT = setTimeout(async () => { const ok = await SetuStore.set("flashcards", data); $("msg").textContent = ok ? "Saved to your account ✓" : "Saved on this device"; }, 400); }
+let dirty = false;
+async function flush() { clearTimeout(saveT); if (!dirty) return; dirty = false; const ok = await SetuStore.set("flashcards", data); $("msg").textContent = ok ? "Saved to your account ✓" : "Saved on this device"; }
+function save() { dirty = true; clearTimeout(saveT); saveT = setTimeout(flush, 400); }
+document.addEventListener("visibilitychange", () => { if (document.hidden) flush(); });
+window.addEventListener("pagehide", flush);
 const due = d => d.cards.filter(c => !c.due || c.due <= today());
 function view(v) { ["Decks", "Deck", "Study", "Done"].forEach(k => $("v" + k).classList.toggle("hidden", k !== v)); window.scrollTo(0, 0); }
 
