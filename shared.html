@@ -13,7 +13,7 @@
   <p class="text-xs text-gray-500 text-center">To share something, open a note, a flashcard deck or one of your tests and tap <b>Share</b>.</p>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="auth.js"></script><script src="store.js"></script>
+<script src="auth.js"></script><script src="presence.js"></script><script src="store.js"></script>
 <script>
 const $ = id => document.getElementById(id), esc = t => String(t == null ? "" : t).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const ICON = {note: "📝", deck: "🃏", test: "🧪", model: "🧊"}, NAME = {note: "Note", deck: "Flashcard deck", test: "Test", model: "3D model"}, TONE = {note: "t-blue", deck: "t-pink", test: "t-green", model: "t-violet"};

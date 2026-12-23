@@ -15,7 +15,7 @@
   </section>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="auth.js"></script>
+<script src="auth.js"></script><script src="presence.js"></script>
 <script>
 const $ = id => document.getElementById(id); let all = [];
 function draw() { const q = $("tq").value.trim().toLowerCase(), l = all.filter(p => (p.username + " " + (p.full_name || "")).toLowerCase().includes(q)); $("tList").innerHTML = l.length ? peopleHtml(l) : '<p class="text-sm text-gray-500">No teachers found yet.</p>'; }

@@ -1,0 +1,133 @@
+<!doctype html><html lang="hi-Latn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>3D Study Lab: Transformer aur apne models</title>
+<style>
+:root{--bg:#e6ecef;--ink:#14232e;--card:#fff;--line:#c3d0d8;--cu:#a85a1c;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#101c25;--ink:#e6eef2;--card:#192a36;--line:#31485a;--cu:#e59a55;color-scheme:dark}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,sans-serif}
+header,.bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px}h1{font-size:19px;margin:0 8px 0 0;color:var(--cu)}
+button,input,textarea,.file{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:6px 10px}button,.file{cursor:pointer}
+button.on{background:var(--cu);border-color:var(--cu);color:var(--card)}:focus-visible{outline:2px solid var(--cu)}
+.app{display:grid;grid-template-columns:1fr 340px;gap:8px;padding:0 8px 8px}@media(max-width:760px){.app{grid-template-columns:1fr}}
+#v{height:66vh;min-height:320px;background:radial-gradient(var(--card),var(--bg));border:1px solid var(--line);border-radius:8px;touch-action:none;overflow:hidden}#v:fullscreen{height:100vh}
+label{display:flex;gap:6px;align-items:center}input[type=range]{padding:0;accent-color:var(--cu);width:110px}
+aside{background:var(--card);border-radius:8px;padding:8px;max-height:calc(66vh + 110px);overflow:auto}
+#info{border-left:3px solid var(--cu);padding:2px 10px;margin:8px 0;white-space:pre-line}b{color:var(--cu)}
+ul{list-style:none;padding:0;margin:6px 0}li{display:flex;gap:4px;margin:3px 0}li button:first-child{flex:1;text-align:left}textarea,#q{width:100%}[hidden]{display:none!important}
+</style></head><body>
+<header><a href="models.html">← 3D Lab</a><h1>3D Study Lab</h1><span id="tabs"></span><label class="file">Model upload karo<input id="up" type="file" multiple accept=".glb,.gltf,.bin,.stl,.obj,.png,.jpg,.jpeg,.webp" hidden></label></header>
+<div class="app"><main>
+<div id="v"></div>
+<div class="bar"><label>Parts alag <input id="ex" type="range" min="0" max="100" value="0"></label><label>Andar kaato <input id="cut" type="range" min="0" max="100" value="0"></label>
+<button data-view="0,0,1">Saamne</button><button data-view="1,0,0">Side</button><button data-view="0,1,.01">Upar</button><button data-view=".5,.35,1">3D</button></div>
+<div class="bar"><button id="rot">Ghumao</button><button id="xray">X-ray</button><button id="wire">Wireframe</button><button id="lab">Labels</button><button id="shot">Photo save</button><button id="full">Full screen</button><button id="reset">Reset</button></div>
+</main><aside>
+<div class="bar"><button data-tab="parts" class="on">Parts</button><button data-tab="flow">Work flow</button><button data-tab="quiz">Quiz</button></div>
+<div id="info" aria-live="polite">Load ho raha hai...</div>
+<div class="bar"><button id="iso">Sirf yahi</button><button id="hide">Chhupao</button><button id="show">Sab dikhao</button><button id="say">Sunao</button></div>
+<section id="parts"><input id="q" type="search" placeholder="Part dhundo"><ul id="list"></ul><textarea id="note" rows="3" placeholder="Part chuno, phir apna note likho" disabled></textarea></section>
+<section id="flow" hidden><div class="bar"><button id="prev">Pichla</button><button id="next">Agla</button><button id="play">Auto chalao</button></div><ul id="steps"></ul></section>
+<section id="quiz" hidden><p>App part ka naam batayega, aap model par use tap karo.</p><button id="ask">Naya sawal</button> <b id="score">0 / 0</b></section>
+</aside></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/DRACOLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/STLLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/OBJLoader.js"></script>
+<script>
+const MODELS=[
+{name:'Power Transformer',file:'1_Shakti_Power_Labeled.glb',flow:[
+['High voltage AC supply HV terminal aur bushing se andar aati hai.',/^HV (Terminal|Bushing)/],
+['Current HV winding me behta hai aur badalta magnetic field banata hai.',/^HV Winding/],
+['Core is magnetic flux ko LV winding tak le jata hai.',/Core Legs|Yoke/],
+['Mutual induction se LV winding me kam voltage paida hota hai.',/^LV Winding/],
+['Kam voltage LV bushing se load tak jata hai.',/^LV Bushing/],
+['Garam oil radiator me thanda hota hai; zyada load par fan chalte hain.',/Tank \(oil|Radiator|Cooling Fan/],
+['Oil ko failne ki jagah aur nami se bachav milta hai.',/Conservator|Breather|Oil Level|Buchholz Pipe/],
+['Fault hone par suraksha wale parts kaam aate hain.',/Buchholz Relay|Explosion|Temperature|Earthing/]]},
+{name:'Pole Transformer',file:'2_Gram_Jyoti_Pole_Labeled.glb',flow:[
+['11 kV line drop-out fuse aur jumper se HV bushing tak aati hai.',/Fuse|Jumper|^HV Bushing/],
+['Bijli girne ka surge arrester se zameen me chala jata hai.',/Arrester|Earthing/],
+['HV coil core me badalta flux banati hai.',/^HV Coil/],['Core flux ko LV coil tak pahunchata hai.',/Core/],
+['LV coil me kam voltage banta hai aur LV bushing se gharon tak jata hai.',/^LV/],['Oil aur fins garmi bahar nikalte hain.',/Tank|Fins|Oil Level/]]},
+{name:'Dry Type',file:'3_Nirjal_Dry_Type_Labeled.glb',flow:[
+['High voltage cable HV terminal par judti hai.',/^HV Terminal/],['Delta bars teeno HV coils ko aapas me jodte hain.',/Delta/],
+['Resin me band HV coil magnetic flux banati hai.',/^HV Cast/],['Core flux ko LV winding tak le jata hai.',/Core|Yoke/],
+['LV foil winding me kam voltage banta hai, jo busbar se bahar jata hai.',/^LV/],['Sensor taapman naapte hain aur garam hone par fan hawa dete hain.',/Sensor|Fan/]]}];
+const $=i=>document.getElementById(i),v=$('v'),V=THREE.Vector3;
+const R=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});R.setPixelRatio(Math.min(devicePixelRatio,2));R.outputEncoding=THREE.sRGBEncoding;v.append(R.domElement);
+const S=new THREE.Scene(),C=new THREE.PerspectiveCamera(40,1,.05,500),O=new THREE.OrbitControls(C,R.domElement),plane=new THREE.Plane(new V(0,0,-1),99);
+R.clippingPlanes=[plane];O.enableDamping=true;S.add(new THREE.HemisphereLight(0xffffff,0x556070,1.1));const L=new THREE.DirectionalLight(0xffffff,1);L.position.set(4,8,6);S.add(L);
+let W,parts=[],sel=[],cur=0,step=-1,timer,token=0,labels=false,xray=false,wire=false,target,score=[0,0],depth=4;
+new ResizeObserver(()=>{if(!v.clientHeight)return;R.setSize(v.clientWidth,v.clientHeight);C.aspect=v.clientWidth/v.clientHeight;C.updateProjectionMatrix()}).observe(v);
+const isTag=o=>{for(;o&&o!==W;o=o.parent)if(o.name.startsWith('Tags'))return true;return false};
+const mats=(o,fn)=>o.traverse(m=>m.material&&[].concat(m.material).forEach(x=>fn(x,m)));
+const name=p=>p.userData.label;
+function box(list){const b=new THREE.Box3();W.updateMatrixWorld(true);list.forEach(p=>p.traverse(o=>{if(o.isMesh&&!isTag(o))b.expandByObject(o)}));return b}
+function view(dir){if(!W)return;const b=box(parts.filter(p=>p.visible));if(b.isEmpty())return;const c=b.getCenter(new V()),d=b.getSize(new V()).length()*1.4*Math.max(1,1/C.aspect);
+O.target.copy(c);C.position.copy(c).add((dir?new V(...dir):C.position.clone().sub(O.target)).normalize().multiplyScalar(d))}
+function paint(){parts.forEach(p=>{const on=!sel.length||sel.includes(p);mats(p,(m,o)=>{if(isTag(o))return;const u=m.userData,see=!on?.07:xray?.25:u.o;
+m.transparent=see<1||u.t;m.opacity=see;m.depthWrite=see===1&&!u.t;m.wireframe=wire;if(m.emissive)m.emissive.setHex(sel.length&&on?0x664400:u.e);m.needsUpdate=true})});
+const e=+$('ex').value/100;parts.forEach(p=>{const u=p.userData;p.position.copy(u.base).addScaledVector(u.off,e);p.children.forEach(c=>{if(c.name.startsWith('Tags'))c.visible=labels||e>.6})});
+[...$('list').children].forEach((l,i)=>{l.firstChild.className=sel.includes(parts[i])?'on':'';l.lastChild.textContent=parts[i].visible?'Chhupao':'Dikhao'})}
+function say(title,text){const b=document.createElement('b');b.textContent=title;$('info').replaceChildren(b,'\n'+text)}
+const key=()=>'note:'+MODELS[cur].name+':'+name(sel[0]);
+function choose(list){sel=list;paint();const n=$('note');n.disabled=list.length!==1;n.value='';if(list.length===1){try{n.value=localStorage.getItem(key())||''}catch(e){}say(name(list[0]),list[0].userData.info)}}
+function stop(){clearInterval(timer);timer=null;$('play').textContent='Auto chalao';$('play').className=''}
+function reset(){stop();step=-1;target=null;$('ex').value=$('cut').value=0;plane.constant=99;xray=wire=labels=O.autoRotate=false;['xray','wire','lab','rot'].forEach(i=>$(i).className='');
+parts.forEach(p=>p.visible=true);choose([]);[...$('steps').children].forEach(l=>l.firstChild.className='');say(MODELS[cur].name,'Kisi part par tap karo.\n'+parts.length+' parts');view([.5,.35,1])}
+function go(i){const f=MODELS[cur].flow;if(!f.length)return;step=(i+f.length)%f.length;const [text,m]=f[step];parts.forEach(p=>p.visible=true);
+choose(parts.filter(p=>m instanceof RegExp?m.test(name(p)):p===m));say('Step '+(step+1)+' / '+f.length,text);[...$('steps').children].forEach((l,n)=>l.firstChild.className=n===step?'on':'')}
+function button(text,fn){const b=document.createElement('button');b.textContent=text;b.onclick=fn;return b}
+function setup(obj,entry){if(W){S.remove(W);W.traverse(o=>{o.geometry&&o.geometry.dispose();o.material&&[].concat(o.material).forEach(m=>m.dispose())})}
+W=new THREE.Group();W.add(obj);S.add(W);
+let root=obj;while(root.children.length===1&&!root.children[0].isMesh&&!root.children[0].userData.label)root=root.children[0];
+parts=root.children.filter(c=>{let has=false;c.traverse(o=>has=has||o.isMesh);return has&&!c.name.startsWith('Tags')});if(!parts.length)parts=[obj];
+let b=box(parts);const s=6/(Math.max(...b.getSize(new V()).toArray())||1);W.scale.setScalar(s);W.position.copy(b.getCenter(new V())).multiplyScalar(-s);
+b=box(parts);const mid=b.getCenter(new V());depth=b.getSize(new V()).z/2+.05;
+parts.forEach((p,i)=>{const u=p.userData;let tri=0;p.traverse(o=>{if(o.isMesh){const g=o.geometry;tri+=(g.index?g.index.count:g.attributes.position.count)/3;o.material=Array.isArray(o.material)?o.material.map(m=>m.clone()):o.material.clone()}});
+mats(p,m=>m.userData={t:m.transparent,o:m.opacity,e:m.emissive?m.emissive.getHex():0});
+u.label=u.label||p.name||'Part '+(i+1);u.info=u.info||'Triangles: '+Math.round(tri).toLocaleString();
+if(u.explode){u.base=new V();u.off=new V().fromArray(u.explode)}else{u.base=p.position.clone();const c=box([p]).getCenter(new V()),to=c.clone().sub(mid).multiplyScalar(1.2).add(c);
+u.off=p.parent.worldToLocal(to).sub(p.parent.worldToLocal(c))}});
+if(!entry.flow||entry.auto){entry.auto=true;entry.flow=parts.map(p=>['Ye part dekho: '+name(p),p])}
+$('list').replaceChildren(...parts.map(p=>{const l=document.createElement('li');l.append(button(name(p),()=>{stop();p.visible=true;choose([p])}),button('Chhupao',()=>{p.visible=!p.visible;paint()}));return l}));
+$('steps').replaceChildren(...entry.flow.map((f,i)=>{const l=document.createElement('li');l.append(button(f[0],()=>{stop();go(i)}));return l}));
+$('q').value='';score=[0,0];$('score').textContent='0 / 0';reset()}
+function load(n){const t=++token,m=MODELS[n];stop();say(m.name,'Load ho raha hai...');
+const ok=o=>{if(t!==token)return;cur=n;[...$('tabs').children].forEach((b,i)=>b.className=i===n?'on':'');setup(o,m)},
+bad=()=>{if(t===token)say('Model nahi khula',m.files?'File kharab ya adhuri hai. .gltf ke saath uski .bin aur textures bhi chuno.':m.file+' nahi mili. "Model upload karo" se file chuno.')};
+const man=new THREE.LoadingManager();man.setURLModifier(u=>m.files&&m.files[decodeURIComponent(u).split('/').pop()]||u);
+const url=m.files?m.files[m.file]:m.file,ext=m.file.split('.').pop().toLowerCase(),mesh=g=>new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:0x9aa9b4}));
+if(ext==='stl')new THREE.STLLoader().load(url,g=>{const o=new THREE.Group(),x=mesh(g);x.name=m.name;x.rotation.x=-Math.PI/2;o.add(x);ok(o)},undefined,bad);
+else if(ext==='obj')new THREE.OBJLoader().load(url,ok,undefined,bad);
+else{const d=new THREE.DRACOLoader();d.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/libs/draco/');new THREE.GLTFLoader(man).setDRACOLoader(d).load(url,g=>ok(g.scene),undefined,bad)}}
+function tabs(){$('tabs').replaceChildren(...MODELS.map((m,i)=>{const b=button(m.name,()=>load(i));b.className=i===cur?'on':'';return b}))}
+function upload(list){const files={};[...list].forEach(f=>files[f.name]=URL.createObjectURL(f));const main=Object.keys(files).filter(n=>/\.(glb|gltf|stl|obj)$/i.test(n));
+if(!main.length)return say('Ye file nahi chalegi','.glb, .gltf, .stl ya .obj file chuno.');const first=MODELS.length;main.forEach(n=>MODELS.push({name:n.replace(/\.\w+$/,''),file:n,files}));tabs();load(first)}
+$('up').onchange=e=>{upload(e.target.files);e.target.value=''};
+addEventListener('dragover',e=>e.preventDefault());addEventListener('drop',e=>{e.preventDefault();if(e.dataTransfer.files.length)upload(e.dataTransfer.files)});
+$('ex').oninput=()=>{paint();view()};$('cut').oninput=e=>plane.constant=+e.target.value?depth-e.target.value/100*depth*2:99;
+document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>view(b.dataset.view.split(',').map(Number)));
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{stop();target=null;document.querySelectorAll('[data-tab]').forEach(x=>{x.className=x===b?'on':'';$(x.dataset.tab).hidden=x!==b})});
+const flip=(id,fn)=>$(id).onclick=()=>{$(id).className=fn()?'on':'';paint()};
+flip('rot',()=>O.autoRotate=!O.autoRotate);flip('xray',()=>xray=!xray);flip('wire',()=>wire=!wire);flip('lab',()=>labels=!labels);
+$('shot').onclick=()=>{const a=document.createElement('a');a.download='model.png';a.href=R.domElement.toDataURL();a.click()};
+$('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():v.requestFullscreen&&v.requestFullscreen();v.ondblclick=()=>document.fullscreenElement&&document.exitFullscreen();
+$('reset').onclick=reset;$('show').onclick=()=>{stop();parts.forEach(p=>p.visible=true);choose([])};
+$('hide').onclick=()=>{stop();sel.forEach(p=>p.visible=false);choose([])};$('iso').onclick=()=>{if(!sel.length)return;stop();parts.forEach(p=>p.visible=sel.includes(p));paint();view()};
+$('say').onclick=()=>{if(!window.speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance($('info').textContent);u.lang='en-IN';speechSynthesis.speak(u)};
+$('q').oninput=e=>{const q=e.target.value.toLowerCase();[...$('list').children].forEach((l,i)=>l.hidden=!name(parts[i]).toLowerCase().includes(q))};
+$('note').oninput=e=>{try{localStorage.setItem(key(),e.target.value)}catch(x){}};
+$('next').onclick=()=>{stop();go(step+1)};$('prev').onclick=()=>{stop();go(step<0?-1:step-1)};
+$('play').onclick=()=>{if(timer)return stop();go(step+1);timer=setInterval(()=>go(step+1),3500);$('play').textContent='Roko';$('play').className='on'};
+$('ask').onclick=()=>{if(!parts.length)return;parts.forEach(p=>p.visible=true);choose([]);target=parts[Math.random()*parts.length|0];say('Sawal','Tap karo: '+name(target))};
+let down;R.domElement.onpointerdown=e=>down=[e.clientX,e.clientY];
+R.domElement.onpointerup=e=>{if(!W||!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>8)return;const r=R.domElement.getBoundingClientRect(),ray=new THREE.Raycaster();
+ray.setFromCamera(new THREE.Vector2((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2),C);
+const hits=ray.intersectObjects(parts.filter(p=>p.visible),true).filter(h=>!isTag(h.object)&&plane.distanceToPoint(h.point)>=0);
+const h=hits.find(h=>[].concat(h.object.material)[0].opacity>.5)||hits[0];if(!h)return;let o=h.object;while(o&&!parts.includes(o))o=o.parent;if(!o)return;stop();
+if(target){const good=name(o)===name(target);score[1]++;if(good)score[0]++;$('score').textContent=score.join(' / ');choose([target]);say(good?'Sahi jawab':'Galat, aapne chuna: '+name(o),'Sahi part chamak raha hai: '+name(target));target=null}else choose([o])};
+(function loop(){requestAnimationFrame(loop);O.update();R.render(S,C)})();const Q=new URLSearchParams(location.search),src=Q.get('src')||'';
+if(src&&(/^models\//.test(src)||/^https:\/\/[^/]+\.supabase\.co\//.test(src))){const n=(Q.get('title')||'Model').slice(0,80);MODELS.splice(0,MODELS.length,{name:n,file:'m.glb',files:{'m.glb':src}})}
+tabs();load(0);
+</script></body></html>

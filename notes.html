@@ -15,7 +15,7 @@
   </section>
   <section id="edSec" class="hidden bg-white rounded-3xl shadow-xl p-5 space-y-3">
     <input id="nTitle" maxlength="120" class="w-full p-3 border rounded-xl font-semibold" placeholder="Title">
-    <input id="nSub" list="subjects" maxlength="40" class="w-full p-3 border rounded-xl" placeholder="Subject (pick or type, e.g. Physics)"><datalist id="subjects"></datalist>
+    <input id="nSub" list="subjects" maxlength="40" class="w-full p-3 border rounded-xl" placeholder="Select or enter a subject"><datalist id="subjects"></datalist>
     <div class="flex items-center gap-2 flex-wrap"><span class="text-sm text-gray-600">Colour:</span><div id="sw" class="flex gap-2"></div>
       <label class="ml-auto flex items-center gap-2 text-sm"><input id="nPin" type="checkbox" class="w-5 h-5 accent-violet-600"> 📌 Pin to top</label></div>
     <textarea id="nBody" rows="12" maxlength="100000" class="w-full p-3 border rounded-xl" placeholder="Write your notes here..."></textarea>
@@ -25,7 +25,7 @@
   <p id="msg" class="text-center text-sm" aria-live="polite"></p>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="auth.js"></script>
+<script src="auth.js"></script><script src="presence.js"></script>
 <script src="share.js"></script>
 <script>
 const $ = id => document.getElementById(id), esc = t => String(t).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));

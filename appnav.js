@@ -114,7 +114,7 @@
     const h = document.querySelector("header");
     if (h) {
         const box = document.createElement("div"); box.className = "hdr-box";
-        box.innerHTML = '<button type="button" id="hpBtn" class="hdr-btn" aria-label="Help for this page" title="Help">' + ic("help", 20) + "</button>" +
+        box.innerHTML = '<a href="notifications.html" class="hdr-btn" aria-label="Notifications" title="Notifications" style="font-size:18px;text-decoration:none">🔔</a>' +
             '<button type="button" id="dmBtn" class="hdr-btn" aria-label="Switch Day / Dark mode" title="Day / Dark">' + ic("moon", 20) + "</button>" +
             '<a href="settings.html" id="stBtn" class="hdr-btn" aria-label="Settings" title="Settings">' + ic("gear", 20) + "</a>";
         h.appendChild(box);
@@ -123,7 +123,6 @@
         const label = () => { g("dmBtn").innerHTML = ic(isDark() ? "sun" : "moon", 20); };
         document.addEventListener("setu-theme", label); label();
         g("dmBtn").onclick = () => { if (window.setuTheme) window.setuTheme.toggle(); };
-        g("hpBtn").onclick = () => need("guide.js", () => !!window.SetuGuide, () => need("ui.js", () => !!window.SetuUI, () => SetuGuide.open()));
         if (page === "settings.html") g("stBtn").setAttribute("aria-current", "page");
     }
 

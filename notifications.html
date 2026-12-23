@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Notifications | Modern Setu</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#29235c">
+    <link rel="icon" type="image/png" href="logo.png">
+    <link rel="stylesheet" href="app.css">
+    
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://awfgunaujjkmufawnoxo.supabase.co" crossorigin>
+<script src="darkmode.js"></script><script src="ui.js"></script>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-violet-100 via-white to-indigo-100 text-gray-800">
+<main class="max-w-3xl mx-auto p-4 space-y-3"><a href="dashboard.html" class="font-semibold text-violet-700">← Home</a><h1 class="text-2xl font-bold">🔔 Notifications</h1><div id="box" class="bg-white rounded-3xl shadow-xl p-4">Loading…</div></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="auth.js"></script><script src="presence.js"></script>
+<script>
+(async () => {
+  const box = document.getElementById("box"), { data } = await db.auth.getSession();
+  if (!data.session) { location.href = "login.html"; return; }
+  const me = data.session.user.id;
+  const [a, b] = await Promise.all([db.from("follows").select("follower").eq("following", me).limit(100), db.from("follows").select("following").eq("follower", me).limit(500)]);
+  if (a.error || b.error) { box.textContent = "Notifications could not be loaded."; return; }
+  const ids = a.data.map(r => r.follower), mine = new Set(b.data.map(r => r.following));
+  if (!ids.length) { box.textContent = "No notifications yet."; return; }
+  const r = await db.from("profiles").select("id, username, full_name").in("id", ids), people = r.data || [];
+  const det = document.createElement("details"), sum = document.createElement("summary");
+  sum.className = "font-semibold cursor-pointer";
+  sum.textContent = "👤 " + ((people[0] && (people[0].full_name || people[0].username)) || "Someone") + (ids.length > 1 ? " and " + (ids.length - 1) + " more" : "") + " followed you";
+  det.append(sum);
+  people.forEach(p => {
+    const row = document.createElement("div"), name = document.createElement("a"), btn = document.createElement("button");
+    row.className = "flex justify-between items-center gap-2 mt-3";
+    name.textContent = p.full_name || p.username; name.href = "profile.html?u=" + encodeURIComponent(p.username || "");
+    btn.className = "px-4 py-2 rounded-xl bg-violet-600 text-white font-semibold";
+    const done = () => { btn.textContent = "Following ✓"; btn.disabled = true; };
+    btn.textContent = "Follow back"; if (mine.has(p.id)) done();
+    btn.onclick = async () => { btn.disabled = true; const x = await db.from("follows").insert({following: p.id}); if (x.error) btn.disabled = false; else done(); };
+    row.append(name, btn); det.append(row);
+  });
+  box.replaceChildren(det);
+})();
+</script><script src="darkmode.js"></script><script src="appnav.js"></script>
+</body></html>

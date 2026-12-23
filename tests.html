@@ -11,10 +11,11 @@
   <p id="msg" class="text-sm text-red-600" aria-live="polite"></p>
   <section id="s-practice" class="bg-white rounded-3xl shadow-xl p-5"><p class="text-sm text-gray-500 mb-3">Ready-made practice tests. Pick one, choose your settings and start.</p><ul id="practiceList" class="space-y-2"></ul></section>
   <section id="s-mine" class="hidden bg-white rounded-3xl shadow-xl p-5"><ul id="mineList" class="space-y-2"></ul></section>
-  <section id="s-public" class="hidden bg-white rounded-3xl shadow-xl p-5"><ul id="pubList" class="space-y-2"></ul></section>
+  <section id="s-public" class="hidden bg-white rounded-3xl shadow-xl p-5"><div class="flex gap-2 mb-3"><input id="fQ" type="search" class="flex-1 min-w-0 p-3 border rounded-xl" placeholder="Search tests" aria-label="Search tests"><select id="fS" class="p-3 border rounded-xl" aria-label="Filter by stream"><option value="">All streams</option><option>Science (PCM)</option><option>Science (PCB)</option><option>Commerce</option><option>Arts / Humanities</option><option>Engineering</option><option>Medical</option><option>Competitive exams</option><option>School (Class 6-10)</option><option>Other</option></select></div><ul id="pubList" class="space-y-2"></ul></section>
   <section id="s-hist" class="hidden bg-white rounded-3xl shadow-xl p-5"><ul id="histList" class="space-y-2"></ul></section>
   <section id="s-create" class="hidden bg-white rounded-3xl shadow-xl p-5 space-y-3">
-    <input id="cTitle" maxlength="100" class="w-full p-3 border rounded-xl" placeholder="Test title, e.g. Physics Chapter 1">
+    <select id="cStream" class="w-full p-3 border rounded-xl" aria-label="Stream"><option value="">Select stream</option><option>Science (PCM)</option><option>Science (PCB)</option><option>Commerce</option><option>Arts / Humanities</option><option>Engineering</option><option>Medical</option><option>Competitive exams</option><option>School (Class 6-10)</option><option>Other</option></select>
+    <input id="cTitle" maxlength="100" class="w-full p-3 border rounded-xl" placeholder="Test title">
     <input id="cMin" type="number" min="1" max="300" value="10" class="w-full p-3 border rounded-xl" placeholder="Time in minutes">
     <p class="text-sm text-gray-600">One question per line:<br><code class="text-xs bg-gray-100 p-1 rounded">Question | Option 1 | Option 2 | Option 3 | Option 4 | Correct option number</code></p>
     <textarea id="cQs" rows="8" class="w-full p-3 border rounded-xl text-sm" placeholder="What is 2+2? | 3 | 4 | 5 | 6 | 2&#10;Capital of India? | Mumbai | Delhi | Pune | Goa | 2"></textarea>
@@ -41,7 +42,7 @@
   </section>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="auth.js"></script>
+<script src="auth.js"></script><script src="presence.js"></script>
 <script src="share.js"></script>
 <script>
 const $ = id => document.getElementById(id), esc = t => String(t).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -107,7 +108,7 @@ document.querySelector("header span").textContent = "Online Tests" + (STREAM ? "
 const SAMPLES = SAMPLE_DATA.map((s, i) => ({id: "sample-" + i, title: s[0], minutes: s[1], owner_name: "Modern Setu", is_public: false, streams: TAGS[s[0]] || ["*"],
   questions: s[2].split("\n").map(l => { const p = l.split("|").map(x => x.trim()); return {q: p[0], o: p.slice(1, -1), a: parseInt(p[p.length - 1], 10) - 1}; })}));
 const isSample = id => String(id).startsWith("sample-");
-const COLS = "id,owner,owner_name,title,minutes,questions,is_public,created_at";
+const COLS = "id,owner,owner_name,title,minutes,questions,is_public,created_at,stream";
 const say = (t, good) => { $("msg").textContent = t; $("msg").className = "text-sm " + (good ? "text-green-600" : "text-red-600"); };
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 let sending = false;
@@ -120,9 +121,9 @@ const card = (t, own) => `<li class="p-3 border rounded-xl flex items-center gap
 async function load() {
     const [a, b] = await Promise.all([db.from("tests").select(COLS).order("created_at", {ascending: false}), db.from("test_attempts").select("test_title,score,total,taken_at").order("taken_at", {ascending: false}).limit(50)]);
     if (a.error) return say("Could not load tests. Please try again later.");
-    tests = a.data; const mine = tests.filter(t => t.owner === me), pub = tests.filter(t => t.is_public && t.owner !== me);
+    tests = a.data; const mine = tests.filter(t => t.owner === me), q = $("fQ").value.trim().toLowerCase(), st = $("fS").value, pub = tests.filter(t => t.is_public && t.owner !== me && (!st || t.stream === st) && t.title.toLowerCase().includes(q));
     $("mineList").innerHTML = mine.length ? mine.map(t => card(t, 1)).join("") : '<li class="text-sm text-gray-500">No tests yet. Tap + Create to make one.</li>';
-    $("pubList").innerHTML = pub.length ? pub.map(t => card(t, 0)).join("") : '<li class="text-sm text-gray-500">No public tests yet.</li>';
+    $("pubList").innerHTML = pub.length ? pub.map(t => card(t, 0)).join("") : '<li class="text-sm text-gray-500">No matching tests.</li>';
     $("histList").innerHTML = (b.data || []).length ? b.data.map(h => `<li class="p-3 border rounded-xl flex justify-between"><span>${esc(h.test_title || "Test")}<br><small class="text-gray-500">${esc(new Date(h.taken_at).toLocaleString())}</small></span><b class="text-violet-700">${+h.score}/${+h.total}</b></li>`).join("") : '<li class="text-sm text-gray-500">No attempts yet.</li>';
 }
 function setup(t) {
@@ -211,7 +212,7 @@ $("cSave").onclick = async () => {
         qs.push({q: p[0], o}); key.push(a - 1);
     }
     $("cSave").disabled = true;
-    const { error } = await db.from("tests").insert({title, minutes: Math.min(300, Math.max(1, +$("cMin").value || 10)), questions: qs, answer_key: key, is_public: $("cPub").checked});
+    const { error } = await db.from("tests").insert({title, stream: $("cStream").value || null, minutes: Math.min(300, Math.max(1, +$("cMin").value || 10)), questions: qs, answer_key: key, is_public: $("cPub").checked});
     $("cSave").disabled = false;
     if (error) return say(error.code === "42501" ? "Only verified teachers can make a test public." : error.message);
     say(""); $("cTitle").value = $("cQs").value = ""; $("cPub").checked = false; await load(); show("mine"); SetuUI.toast("Test saved", "ok");
@@ -225,4 +226,5 @@ $("cSave").onclick = async () => {
 })();
 </script>
 <script src="appnav.js"></script>
+<script>$("fQ").oninput = $("fS").onchange = () => load();</script>
 </body></html>

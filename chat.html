@@ -40,6 +40,7 @@ body.chat-thread-mode #threadView{height:100%;min-height:0;max-height:none;borde
 body.chat-thread-mode #appnav,body.chat-thread-mode .s-fab{display:none}
 body.chat-thread-mode .thread-head{padding-top:max(10px,env(safe-area-inset-top,0px))}
 @media(max-width:640px){.chat-header{padding:8px 12px;min-height:58px}}
+.q{display:block;border-left:3px solid currentColor;padding-left:6px;opacity:.75;font-size:12px}.rp{background:none;border:0;color:inherit;cursor:pointer;margin-right:6px}#typing,#replyBar{padding:4px 14px;font-size:13px;color:var(--c-mut)}
 </style>
 </head>
 <body class="chat-page min-h-screen bg-gradient-to-br from-violet-100 via-white to-indigo-100 text-gray-800">
@@ -62,13 +63,14 @@ body.chat-thread-mode .thread-head{padding-top:max(10px,env(safe-area-inset-top,
     <div id="msgs" role="log" aria-live="polite" aria-relevant="additions"></div>
     <button id="jump" type="button" aria-label="Jump to latest message">↓</button>
     <div id="emojiPanel" aria-label="Emoji"></div>
+    <div id="typing" aria-live="polite" hidden>typing…</div><div id="replyBar" hidden><span></span> <button type="button" id="noReply" aria-label="Cancel reply">✕</button></div>
     <form id="sendForm"><button type="button" id="emojiBtn" aria-label="Add emoji">😊</button><textarea id="msgIn" rows="1" maxlength="1000" autocomplete="off" placeholder="Message" aria-label="Write a message"></textarea><button id="sendBtn" type="submit" aria-label="Send">➤</button></form>
   </section>
   <p id="msg" class="text-center text-sm text-red-600 mt-3" aria-live="polite"></p>
 </main>
 <button type="button" id="newChat" class="s-fab" aria-label="Start a new chat">＋</button>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="auth.js"></script>
+<script src="auth.js"></script><script src="presence.js"></script>
 <script>
 const $ = id => document.getElementById(id), esc = t => String(t == null ? "" : t).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const P = new URLSearchParams(location.search), WITH = (P.get("u") || "").trim(), WITHID = (P.get("id") || "").trim();
@@ -79,7 +81,7 @@ function blockedRows() { try { return JSON.parse(localStorage.getItem(blockedKey
 const isBlocked = id => blockedRows().some(x => x.id === id);
 const okAv = u => typeof u === "string" && u.indexOf(supabaseUrl + "/storage/v1/object/public/avatars/") === 0;
 const face = (p, s) => `<span class="s-av" style="${s ? "width:" + s + "px;height:" + s + "px;font-size:" + Math.round(s / 2.4) + "px" : ""}">${okAv(p.avatar_url) ? `<img src="${esc(p.avatar_url)}" alt="">` : esc((p.full_name || p.username || "?").trim().charAt(0).toUpperCase())}</span>`;
-const hm = d => new Date(d).toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"});
+const hm = d => new Date(d).toLocaleTimeString([], {hour: "numeric", minute: "2-digit", hour12: true});
 const dayKey = d => { const x = new Date(d); return x.getFullYear() + "-" + x.getMonth() + "-" + x.getDate(); };
 function dayLabel(d) {
     const x = new Date(d), t = new Date(), y = new Date(); y.setDate(t.getDate() - 1);
@@ -162,10 +164,17 @@ async function openNew() {
 $("newChat").addEventListener("click", openNew);
 
 /* ---------------- conversation ---------------- */
+const parts = b => { const x = /^↩ (.*)\n([\s\S]*)$/.exec(b || ""); return x ? {q: x[1], t: x[2]} : {q: "", t: b || ""}; };
+let replyTo = "", ch = null, sentAt = 0, hideT;
+function setReply(t) { replyTo = t.replace(/\s+/g, " ").slice(0, 80); $("replyBar").hidden = !t; $("replyBar").firstElementChild.textContent = "↩ " + replyTo; if (t) $("msgIn").focus(); }
+function listenTyping() {
+    ch = db.channel("typing:" + [me, other.id].sort().join(":"));
+    ch.on("broadcast", {event: "typing"}, ({payload}) => { if (payload.from !== other.id) return; $("typing").hidden = false; clearTimeout(hideT); hideT = setTimeout(() => $("typing").hidden = true, 3000); }).subscribe();
+}
 function bubble(m) {
     const mine = m.sender === me;
     if (/^📎 Shared a /.test(m.body || "")) return `<div class="bub ${mine ? "me" : ""}"><div><a href="shared.html" class="shr"><b>${esc(m.body)}</b><small>${mine ? "Only they can see it" : "Tap to open it"} →</small></a><small>${m.pending ? "Sending…" : hm(m.created_at)}</small></div></div>`;
-    return `<div class="bub ${mine ? "me" : ""} ${m.failed ? "fail" : ""}"><div><p>${esc(m.body)}</p><small>${m.pending ? (m.failed ? `Not sent · <button class="retry" data-retry="${esc(m.tmp)}">Retry</button>` : "Sending…") : hm(m.created_at) + (mine ? (m.read_at ? " ✓✓" : " ✓") : "")}</small></div></div>`;
+    return `<div data-id="${esc(m.id || "")}" class="bub ${mine ? "me" : ""} ${m.failed ? "fail" : ""}"><div>${parts(m.body).q ? `<span class="q">${esc(parts(m.body).q)}</span>` : ""}<p>${esc(parts(m.body).t)}</p><small>${m.pending ? (m.failed ? `Not sent · <button class="retry" data-retry="${esc(m.tmp)}">Retry</button>` : "Sending…") : hm(m.created_at) + (mine ? (m.read_at ? " ✓✓" : " ✓") : "")}</small></div></div>`;
 }
 function drawMsgs(first) {
     const box = $("msgs"), near = first || box.scrollHeight - box.scrollTop - box.clientHeight < 90;
@@ -209,7 +218,7 @@ async function openThread() {
     $("tHead").href = other.username ? "profile.html?u=" + encodeURIComponent(other.username) : "#";
     $("tHead").innerHTML = face(other, 42) + `<span class="min-w-0"><b class="block truncate">${esc(other.full_name || other.username || "User")}</b><small class="text-gray-500">${other.username ? "@" + esc(other.username) : ""}</small></span>`;
     document.title = (other.full_name || other.username || "Chat") + " | Modern Setu";
-    checkStudying();
+    checkStudying(); listenTyping();
     await loadThread(true); startPoll(); $("msgIn").focus();
 }
 async function sendNow(body, tmp) {
@@ -223,10 +232,11 @@ async function sendNow(body, tmp) {
     say(""); if (p && data) p.id = data.id; loadThread(true);
 }
 $("sendForm").addEventListener("submit", e => {
-    e.preventDefault(); const body = $("msgIn").value.trim(); if (!body) return;
+    e.preventDefault(); let body = $("msgIn").value.trim(); if (!body) return;
     if (!other) return say("Open a conversation before sending a message.");
     if (isBlocked(other.id)) return say("This user is blocked. Unblock them in Settings to message again.");
-    $("msgIn").value = ""; $("msgIn").style.height = "auto";
+    if (replyTo) body = ("↩ " + replyTo + "\n" + body).slice(0, 1000);
+    setReply(""); $("msgIn").value = ""; $("msgIn").style.height = "auto";
     const tmp = "t" + Date.now() + Math.random().toString(16).slice(2);
     pending.push({tmp, body, sender: me, created_at: new Date().toISOString(), pending: true}); drawMsgs(true);
     sendNow(body, tmp);
@@ -239,12 +249,25 @@ const EMO = "😀 😂 😍 🥰 😎 🤔 😢 😡 👍 👏 🙏 🔥 ❤️ 
 $("emojiPanel").innerHTML = EMO.map(e => `<button type="button" data-e="${e}" aria-label="Emoji ${e}">${e}</button>`).join("");
 $("emojiBtn").onclick = () => $("emojiPanel").classList.toggle("on");
 $("emojiPanel").onclick = e => { const b = e.target.closest("[data-e]"); if (!b) return; const t = $("msgIn"), p = t.selectionStart || t.value.length; t.value = t.value.slice(0, p) + b.dataset.e + t.value.slice(t.selectionEnd || p); t.focus(); t.selectionStart = t.selectionEnd = p + b.dataset.e.length; t.dispatchEvent(new Event("input")); };
-function copyMenu(text) { const s = SetuUI.sheet('<h3>Message</h3><div class="s-card" style="margin-top:8px"><button type="button" class="s-row" id="cp"><span class="s-ic t-blue">📋</span><span class="s-t"><b>Copy text</b></span></button></div>', {label: "Message options"}); s.el.querySelector("#cp").onclick = async () => { try { await navigator.clipboard.writeText(text); SetuUI.toast("Copied", "ok"); } catch (e) { SetuUI.toast("Could not copy", "bad"); } s.close(); }; }
-let lp; $("msgs").addEventListener("touchstart", e => { const p = e.target.closest(".bub p"); if (!p) return; lp = setTimeout(() => copyMenu(p.textContent), 550); }, {passive: true});
+function copyMenu(p) {
+    const text = p.textContent, bub = p.closest(".bub"), id = bub.dataset.id, own = bub.classList.contains("me") && id;
+    const row = (i, icon, label) => `<button type="button" class="s-row" id="${i}"><span class="s-ic t-blue">${icon}</span><span class="s-t"><b>${label}</b></span></button>`;
+    const s = SetuUI.sheet('<h3>Message</h3><div class="s-card" style="margin-top:8px">' + row("rep", "↩", "Reply") + row("cp", "📋", "Copy text") + (own ? row("del", "🗑", "Delete") : "") + "</div>", {label: "Message options"});
+    s.el.querySelector("#rep").onclick = () => { s.close(); setReply(text); };
+    s.el.querySelector("#cp").onclick = async () => { try { await navigator.clipboard.writeText(text); SetuUI.toast("Copied", "ok"); } catch (e) { SetuUI.toast("Could not copy", "bad"); } s.close(); };
+    if (own) s.el.querySelector("#del").onclick = async () => {
+        s.close(); const r = await db.from("messages").delete().eq("id", id).eq("sender", me).select("id");
+        if (r.error || !r.data.length) return SetuUI.toast("Delete is not allowed by the database yet", "bad");
+        loadThread(false);
+    };
+}
+let lp; $("msgs").addEventListener("touchstart", e => { const p = e.target.closest(".bub p"); if (!p) return; lp = setTimeout(() => copyMenu(p), 550); }, {passive: true});
 ["touchend", "touchmove", "touchcancel"].forEach(ev => $("msgs").addEventListener(ev, () => clearTimeout(lp), {passive: true}));
-$("msgs").addEventListener("contextmenu", e => { const p = e.target.closest(".bub p"); if (p) { e.preventDefault(); copyMenu(p.textContent); } });
+$("msgs").addEventListener("contextmenu", e => { const p = e.target.closest(".bub p"); if (p) { e.preventDefault(); copyMenu(p); } });
 $("msgIn").addEventListener("input", () => { const t = $("msgIn"); t.style.height = "auto"; t.style.height = Math.min(t.scrollHeight, 120) + "px"; });
 $("msgIn").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey && window.matchMedia("(pointer:fine)").matches) { e.preventDefault(); $("sendForm").requestSubmit(); } });
+$("noReply").onclick = () => setReply("");
+$("msgIn").addEventListener("input", () => { if (ch && Date.now() - sentAt > 1500) { sentAt = Date.now(); ch.send({type: "broadcast", event: "typing", payload: {from: me}}); } });
 $("msgs").addEventListener("scroll", () => { const b = $("msgs"); $("jump").style.display = b.scrollHeight - b.scrollTop - b.clientHeight > 220 ? "block" : "none"; });
 $("jump").addEventListener("click", () => { const b = $("msgs"); b.scrollTo({top: b.scrollHeight, behavior: "smooth"}); });
 $("tMenu").addEventListener("click", () => {
@@ -268,4 +291,26 @@ window.addEventListener("pageshow", e => { if (e.persisted && other) { loadThrea
 })();
 </script>
 <script src="appnav.js"></script>
+<script>
+(() => {
+  const box = $("msgs"), EMOJI = ["👍","❤️","😂","😮","🙏"];
+  let held = "";
+  const hold = e => { const b = e.target.closest(".bub"); if (b) held = b.dataset.id; };
+  ["touchstart","mousedown","contextmenu","keydown"].forEach(n => box.addEventListener(n, hold, true));
+  async function paint() {
+    const bubs = [...box.querySelectorAll(".bub[data-id]")].filter(b => b.dataset.id); if (!bubs.length) return;
+    const r = await db.from("message_reactions").select("message_id,emoji").in("message_id", bubs.slice(-100).map(b => b.dataset.id)); if (r.error) return;
+    bubs.forEach(b => { const text = r.data.filter(x => x.message_id === b.dataset.id).map(x => x.emoji).join(" "); let el = b.querySelector(".react");
+      if (!el) { if (!text) return; el = document.createElement("div"); el.className = "react"; b.append(el); } if (el.textContent !== text) el.textContent = text; });
+  }
+  new MutationObserver(() => { const card = document.querySelector("#rep"); if (!card || !held || document.querySelector("#reactRow")) return;
+    const id = held, row = document.createElement("div"); row.id = "reactRow"; row.style.cssText = "display:flex;justify-content:space-around;padding:8px";
+    EMOJI.forEach(e => { const x = document.createElement("button"); x.type = "button"; x.textContent = e; x.style.fontSize = "24px";
+      x.onclick = async () => { const r = await db.from("message_reactions").upsert({message_id: id, user_id: me, emoji: e}); if (r.error) return SetuUI.toast("Could not react", "bad"); row.textContent = "Reaction added " + e; paint(); };
+      row.append(x); });
+    card.parentElement.before(row);
+  }).observe(document.body, {childList: true, subtree: true});
+  setInterval(() => { if (!document.hidden) paint(); }, 4000);
+})();
+</script>
 </body></html>

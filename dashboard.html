@@ -35,7 +35,7 @@
         <div id="tabs" class="s-scroll mb-3"></div>
         <p id="periodNote" class="text-sm text-gray-500 mb-3"></p>
         <div id="addRow" class="flex gap-2 mb-4">
-            <input id="goalTitle" maxlength="120" class="flex-1 min-w-0 p-3 border rounded-xl outline-none focus:ring-2 focus:ring-violet-500" placeholder="Add a goal, e.g. Solve 10 maths questions">
+            <input id="goalTitle" maxlength="120" class="flex-1 min-w-0 p-3 border rounded-xl outline-none focus:ring-2 focus:ring-violet-500" placeholder="Enter your goal">
             <button id="addBtn" class="bg-violet-600 hover:bg-violet-700 text-white px-5 rounded-xl font-semibold">Add</button>
         </div>
         <div id="dateRow" class="hidden mb-4 text-sm"><label for="doneDate" class="text-gray-600">Completion date used when you tick a goal:</label> <input id="doneDate" type="date" class="ml-2 p-2 border rounded-lg"></div>
@@ -61,7 +61,6 @@
     <a href="ask.html" class="flex items-center gap-4 rounded-3xl p-5 text-white bg-gradient-to-br from-indigo-500 to-violet-700 shadow-lg hover:-translate-y-1 transition"><span class="text-4xl">🤖</span><span><b class="block text-lg">Ask AI</b><span class="text-sm opacity-90">Stuck on a doubt? Type it and get a step-by-step answer.</span></span></a>
 
 
-    <section id="addedBox"><h2 class="text-lg font-bold mb-2 px-1">Your tools</h2><div id="addedTools"></div></section>
 
     <section id="communityBox" class="bg-white rounded-3xl shadow-xl p-4 sm:p-5">
         <div class="flex items-center justify-between mb-3"><h2 class="text-lg font-bold">🌐 Community</h2><a href="community.html" class="text-sm font-semibold text-violet-700">Open</a></div>
@@ -72,13 +71,14 @@
         <div class="flex items-center justify-between mt-4"><h3 class="font-semibold">🔔 Subscribed</h3><a href="community.html?tab=subscribed" class="text-sm font-semibold text-violet-700">See their posts →</a></div>
         <div id="subs" class="mt-2"></div>
     </section>
+    <section id="addedBox"><h2 class="text-lg font-bold mb-2 px-1">Your tools</h2><div id="addedTools"></div><a href="features.html" class="block text-center mt-2 p-3 border rounded-xl font-semibold text-violet-700">＋ Add more tools</a></section>
 
 </main>
 
 
 <script src="site.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="auth.js"></script>
+<script src="auth.js"></script><script src="presence.js"></script>
 <script src="store.js"></script>
 <script src="xp.js"></script>
 <script>
@@ -186,8 +186,8 @@ function render() {
     $("history").classList.toggle("hidden", !isH); $("goalList").classList.toggle("hidden", isH);
     $("addRow").classList.toggle("hidden", isH); $("dateRow").classList.toggle("hidden", tab !== "lifetime");
     $("periodNote").textContent = isH ? "Everything you completed (✓) or missed (✗) in past days, weeks, months and years." : NOTE[tab];
-    const cur = goals.filter(g => active(g) && g.kind !== "lifetime"), doneN = cur.filter(isDone).length, pct = cur.length ? Math.round(doneN / cur.length * 100) : 0;
-    $("progressText").textContent = `${doneN} of ${cur.length} current goals done`; $("progressPct").textContent = pct + "%"; $("progressBar").style.width = pct + "%";
+    const cur = goals.filter(g => active(g) && (g.kind === "today" || g.kind === "daily")), doneN = cur.filter(isDone).length, pct = cur.length ? Math.round(doneN / cur.length * 100) : 0;
+    $("progressText").textContent = `${doneN} of ${cur.length} goals done today`; $("progressPct").textContent = pct + "%"; $("progressBar").style.width = pct + "%";
     if (isH) { renderHistory(); return; }
     const list = goals.filter(g => active(g) && g.kind === tab);
     $("goalList").innerHTML = list.length ? list.map(g => {
@@ -354,7 +354,7 @@ async function paintExam() {
 $("dateList").addEventListener("click", async e => { const id = e.target.dataset.xd; if (!id) return; dates = dates.filter(x => x.id !== id); await SetuStore.set("exams", dates); paintExam(); SetuUI.toast("Date removed", "ok"); });
 function addDate() {
     if (dates.length >= 10) return SetuUI.toast("You can keep up to 10 dates.", "bad");
-    const s = SetuUI.sheet('<h3>Add a date</h3><p class="sub">Exams, tests, assignments, events. The nearest one shows on Home.</p><label class="text-sm font-medium">Name</label><input id="exN" maxlength="40" placeholder="e.g. NEET 2027, Maths test" style="margin:4px 0 12px" autofocus><label class="text-sm font-medium">Date</label><input id="exD" type="date" style="margin-top:4px"><div class="acts"><button type="button" id="exX">Cancel</button><button type="button" class="pri" id="exS">Save</button></div>', { mid: true, label: "Add a date" });
+    const s = SetuUI.sheet('<h3>Add a date</h3><p class="sub">Exams, tests, assignments, events. The nearest one shows on Home.</p><label class="text-sm font-medium">Name</label><input id="exN" maxlength="40" placeholder="Exam or event name" style="margin:4px 0 12px" autofocus><label class="text-sm font-medium">Date</label><input id="exD" type="date" style="margin-top:4px"><div class="acts"><button type="button" id="exX">Cancel</button><button type="button" class="pri" id="exS">Save</button></div>', { mid: true, label: "Add a date" });
     s.el.querySelector("#exD").min = todayK; s.el.querySelector("#exX").onclick = () => s.close();
     s.el.querySelector("#exS").onclick = async () => {
         const d = s.el.querySelector("#exD").value; if (!d) return SetuUI.toast("Please choose the date.", "bad");

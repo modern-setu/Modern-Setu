@@ -94,10 +94,11 @@
 
 <script src="site.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="auth.js"></script>
+<script src="auth.js"></script><script src="presence.js"></script>
 <script src="courses.js"></script>
 <script src="store.js"></script><script src="xp.js"></script>
 <script>
+let followsMe = false;
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 let me = null, profile = null, isSelf = false, following = false;
@@ -138,7 +139,7 @@ function render() {
     (vis("links") ? (profile.links || []) : []).forEach(l => { const h = safeUrl(l); if (!h) return; const li = document.createElement("li"), a = document.createElement("a"); a.href = h; a.textContent = socialLabel(h); a.title = h; a.target = "_blank"; a.rel = "noopener noreferrer"; a.className = "text-violet-700 underline break-all"; li.appendChild(a); $("pLinks").appendChild(li); });
     const act = $("actions"); act.textContent = "";
     if (isSelf) act.appendChild(btn("Edit profile", "profile-action bg-white text-violet-800", () => { $("editCard").classList.remove("hidden"); $("editCard").scrollIntoView({ behavior: "smooth" }); }));
-    else if (me) { const blocked=isBlocked(profile.id); if(blocked){act.appendChild(btn("Unblock user", "profile-action bg-white text-violet-800", ()=>toggleBlock(profile)));}else{const isPub = profile.role && profile.role !== "student"; act.appendChild(btn(following ? (isPub ? "Subscribed ✓" : "Following ✓") : (isPub ? "🔔 Subscribe" : "Follow"), "profile-action " + (following ? "bg-white/20 text-white" : "bg-white text-violet-800"), toggleFollow));const c = document.createElement("a"); c.href = "chat.html?u=" + encodeURIComponent(profile.username); c.textContent = "💬 Message"; c.className = "profile-action px-5 py-2 rounded-xl font-semibold border border-white/60 text-white"; act.appendChild(c);act.appendChild(btn("Block user", "profile-action border border-white/60 text-white", ()=>toggleBlock(profile)));} }
+    else if (me) { const blocked=isBlocked(profile.id); if(blocked){act.appendChild(btn("Unblock user", "profile-action bg-white text-violet-800", ()=>toggleBlock(profile)));}else{act.appendChild(btn(following ? "Following ✓" : followsMe ? "Follow back" : "Follow", "profile-action " + (following ? "bg-white/20 text-white" : "bg-white text-violet-800"), toggleFollow));const c = document.createElement("a"); c.href = "chat.html?u=" + encodeURIComponent(profile.username); c.textContent = "💬 Message"; c.className = "profile-action px-5 py-2 rounded-xl font-semibold border border-white/60 text-white"; act.appendChild(c);act.appendChild(btn("Block user", "profile-action border border-white/60 text-white", ()=>toggleBlock(profile)));} }
     else { const a = document.createElement("a"); a.href = "login.html"; a.textContent = "Log in to connect"; a.className = "px-5 py-2 rounded-xl font-semibold bg-violet-600 text-white"; act.appendChild(a); }
     if (isSelf && !(profile.teacher_verified && profile.role !== "student")) { const v = document.createElement("a"); v.href = "verify.html"; v.textContent = profile.role === "student" ? "Become a teacher or creator" : "Verification status"; v.className = "px-5 py-2 rounded-xl border border-violet-300 text-violet-700 font-semibold"; act.appendChild(v); }
     if (profile.is_public || isSelf) act.appendChild(btn("Share profile", "profile-action border border-white/60 text-white", share));
@@ -250,7 +251,7 @@ function streamUI() {
 // searchable picker: the long list only appears inside this sheet
 function openCoursePicker(current, done) {
     const all = window.SETU_COURSES || [];
-    const s = SetuUI.sheet('<h3>What do you study?</h3><p class="sub">Search your course, exam or skill.</p><input id="cpQ" type="search" autocomplete="off" placeholder="🔍 e.g. NEET, B.Tech, UPSC, Class 10, Python" autofocus><div id="cpList" class="s-card" style="margin-top:10px;max-height:52vh;overflow:auto"></div><div class="acts"><button type="button" id="cpClear">Clear</button><button type="button" id="cpX">Cancel</button></div>', { label: "Choose course" });
+    const s = SetuUI.sheet('<h3>What do you study?</h3><p class="sub">Search your course, exam or skill.</p><input id="cpQ" type="search" autocomplete="off" placeholder="🔍 Search courses, exams or skills" autofocus><div id="cpList" class="s-card" style="margin-top:10px;max-height:52vh;overflow:auto"></div><div class="acts"><button type="button" id="cpClear">Clear</button><button type="button" id="cpX">Cancel</button></div>', { label: "Choose course" });
     const list = s.el.querySelector("#cpList"), q = s.el.querySelector("#cpQ");
     const draw = () => {
         const t = q.value.trim().toLowerCase(), rows = all.filter(c => !t || (c[0] + " " + c[1]).toLowerCase().includes(t)).slice(0, t ? 60 : 400);
@@ -300,7 +301,7 @@ async function init() {
     const { data: p, error } = await q.maybeSingle();
     if (error || !p) { $("status").textContent = error ? error.message : "This profile is private or does not exist."; return; }
     profile = p; isSelf = !!me && me.id === p.id;
-    if (me && !isSelf) { const f = await db.from("follows").select("follower").eq("follower", me.id).eq("following", p.id).maybeSingle(); following = !!f.data; }
+    if (me && !isSelf) { const f = await db.from("follows").select("follower").eq("follower", me.id).eq("following", p.id).maybeSingle(); following = !!f.data; const b = await db.from("follows").select("follower").eq("follower", p.id).eq("following", me.id).maybeSingle(); followsMe = !!b.data; }
     render(); counts(); if (isSelf) fillForm();
 }
 init();
