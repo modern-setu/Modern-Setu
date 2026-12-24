@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz Link | Modern Setu</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#29235c">
+    <link rel="icon" type="image/png" href="logo.png">
+    <link rel="stylesheet" href="app.css">
+    
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://awfgunaujjkmufawnoxo.supabase.co" crossorigin>
+<script src="darkmode.js"></script><script src="ui.js"></script>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-violet-100 via-white to-indigo-100 text-gray-800">
+<main class="max-w-xl mx-auto p-4 space-y-3"><a href="dashboard.html" class="font-semibold text-violet-700">← Home</a><h1 class="text-2xl font-bold">🔗 Quiz Link</h1><p id="msg" role="status" class="font-semibold"></p><div id="app" class="space-y-3"></div></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="auth.js"></script><script src="presence.js"></script>
+<script>
+const $ = i => document.getElementById(i), app = $("app"), say = t => $("msg").textContent = t;
+function el(tag, props, ...kids) { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; }
+const box = (...k) => el("section", {className: "bg-white rounded-3xl shadow p-4 space-y-2"}, ...k);
+const field = ph => el("input", {className: "w-full p-3 border rounded-xl", placeholder: ph, maxLength: 200});
+const btn = (t, fn) => el("button", {type: "button", className: "w-full bg-violet-600 text-white rounded-xl p-3 font-semibold", textContent: t, onclick: fn});
+const linkOf = id => location.origin + location.pathname + "?id=" + id;
+async function share(id) { try { await navigator.clipboard.writeText(linkOf(id)); say("Link copied. Send it to anyone."); } catch (e) { say(linkOf(id)); } }
+async function take(id) {
+  const r = await db.rpc("get_quiz", {qid: id}); if (r.error || !r.data) return say("This quiz was not found.");
+  const z = r.data, picks = z.questions.map(() => -1);
+  app.append(box(el("h2", {className: "font-bold text-lg", textContent: z.title})));
+  if (/^https:\/\//.test(z.video || "")) app.append(el("a", {href: z.video, target: "_blank", rel: "noopener noreferrer", className: "block text-violet-700 font-semibold", textContent: "▶ Watch the video first"}));
+  z.questions.forEach((q, i) => app.append(box(el("p", {className: "font-semibold", textContent: (i + 1) + ". " + q.q}), ...q.o.map((o, n) => el("label", {className: "flex gap-2"}, el("input", {type: "radio", name: "q" + i, onchange: () => picks[i] = n}), o)))));
+  const go = btn("Submit answers", async () => {
+    if (picks.includes(-1)) return say("Please answer every question.");
+    go.disabled = true; const s = await db.rpc("submit_quiz", {qid: id, picks});
+    if (s.error) { go.disabled = false; return say("Could not submit. Please try again."); }
+    app.replaceChildren(box(el("p", {className: "text-2xl font-bold", textContent: "Your score: " + s.data + " / " + picks.length}), el("a", {href: "quiz.html", className: "text-violet-700 font-semibold", textContent: "Make your own quiz link"}))); say("Only your first attempt is counted on the report.");
+  });
+  app.append(go);
+}
+async function report(z, host) {
+  const r = await db.from("quiz_results").select("name,score,wrong").eq("quiz_id", z.id).order("score", {ascending: false}); if (r.error) return say("Could not load results.");
+  const miss = z.questions.map((q, i) => r.data.filter(x => x.wrong.includes(i)).length), worst = Math.max(0, ...miss);
+  host.replaceChildren(el("p", {textContent: r.data.length + " people took this quiz"}), ...(worst ? [el("p", {textContent: "Most missed: " + z.questions[miss.indexOf(worst)].q + " (" + worst + ")"})] : []), ...r.data.map(x => el("p", {textContent: x.name + " — " + x.score + " / " + z.questions.length})));
+}
+async function home(me) {
+  const title = field("Quiz title"), video = field("Video link (optional, https://…)"), qs = el("div", {className: "space-y-3"}), made = [];
+  function addQ() { const q = field("Question " + (made.length + 1)), o = [field("Correct answer"), field("Wrong answer 1"), field("Wrong answer 2"), field("Wrong answer 3")]; made.push({q, o}); qs.append(box(q, ...o)); }
+  addQ();
+  app.append(box(el("h2", {className: "font-bold", textContent: "Make a quiz"}), title, video), qs, btn("＋ Add question", () => made.length < 30 && addQ()), btn("Create link", async () => {
+    const questions = [];
+    for (const m of made) { const q = m.q.value.trim(), o = m.o.map(x => x.value.trim()).filter(Boolean); if (!q && !o.length) continue; if (!q || !m.o[0].value.trim() || o.length < 2) return say("Each question needs the correct answer and at least one wrong answer.");
+      const a = Math.floor(Math.random() * o.length), right = o.shift(); o.splice(a, 0, right); questions.push({q, o, a}); }
+    if (!title.value.trim() || !questions.length) return say("Add a title and at least one question.");
+    const r = await db.from("quiz_links").insert({title: title.value.trim(), video: video.value.trim() || null, questions}).select("id").single();
+    if (r.error) return say("Could not create the quiz.");
+    app.replaceChildren(box(el("p", {textContent: linkOf(r.data.id), className: "break-all"}), btn("Copy link", () => share(r.data.id)), el("a", {href: "quiz.html", textContent: "My quizzes", className: "text-violet-700"}))); say("Your quiz link is ready.");
+  }));
+  const r = await db.from("quiz_links").select("id,title,questions").eq("owner", me).order("created_at", {ascending: false}).limit(30);
+  (r.data || []).forEach(z => { const out = el("div", {}); app.append(box(el("h3", {className: "font-bold", textContent: z.title}), btn("Copy link", () => share(z.id)), btn("See results", () => report(z, out)), out)); });
+}
+(async () => {
+  const s = await db.auth.getSession();
+  if (!s.data.session) return app.append(el("a", {href: "login.html", className: "text-violet-700 font-semibold", textContent: "Please log in, then open this link again."}));
+  const id = new URLSearchParams(location.search).get("id"); id ? take(id) : home(s.data.session.user.id);
+})();
+</script><script src="darkmode.js"></script><script src="appnav.js"></script>
+</body></html>

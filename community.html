@@ -225,4 +225,17 @@ $("newBtn").addEventListener("click", () => openComposer(null));
 })();
 </script>
 <script src="appnav.js"></script>
+<script>
+(() => {
+  const wrap = document.createElement("section"), q = document.createElement("input"), out = document.createElement("div"), at = document.querySelector("main");
+  wrap.className = "bg-white rounded-3xl shadow p-4 mb-3"; q.type = "search"; q.placeholder = "Search channels and videos"; q.setAttribute("aria-label", q.placeholder); q.className = "w-full p-3 border rounded-xl";
+  wrap.append(q, out); at.prepend(wrap); let t;
+  q.oninput = () => { clearTimeout(t); t = setTimeout(async () => {
+    const v = q.value.trim(); if (v.length < 2) return out.replaceChildren();
+    const r = await db.from("channels").select("id,name").ilike("name", "%" + v + "%").limit(8); const p = await db.from("posts").select("id,title").eq("kind", "video").ilike("title", "%" + v + "%").limit(8); if (v !== q.value.trim()) return;
+    out.replaceChildren(...(r.data || []).map(c => { const a = document.createElement("a"); a.href = "channels.html?c=" + encodeURIComponent(c.id); a.textContent = "📺 " + c.name + " · View and subscribe"; a.className = "block p-2"; return a; }), ...(p.data || []).map(x => { const a = document.createElement("a"); a.href = "community.html?p=" + encodeURIComponent(x.id); a.textContent = "▶ " + x.title; a.className = "block p-2"; return a; }));
+    if (!out.children.length) out.textContent = "No channels or videos found.";
+  }, 300); };
+})();
+</script>
 </body></html>

@@ -394,3 +394,6 @@ html.dark:not([data-ct]){--c-card:#1c1940;--c-ink:#f1eefc;--c-mut:#b4aed6;--c-li
 @media (prefers-reduced-motion:reduce){.setu-toast,.setu-sheet,.setu-ov{animation:none}}
 
 .h-2{height:.5rem}.pb-10{padding-bottom:2.5rem}
+
+/* narrow phones: keep all header buttons on screen */
+@media (max-width:430px){.hdr-box{gap:4px!important;flex-wrap:wrap;justify-content:flex-end;min-width:0;max-width:100%}.hdr-box .hdr-btn{width:34px!important;height:34px!important;min-width:0!important;padding:0!important}}

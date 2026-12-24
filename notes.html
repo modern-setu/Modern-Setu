@@ -19,6 +19,9 @@
     <div class="flex items-center gap-2 flex-wrap"><span class="text-sm text-gray-600">Colour:</span><div id="sw" class="flex gap-2"></div>
       <label class="ml-auto flex items-center gap-2 text-sm"><input id="nPin" type="checkbox" class="w-5 h-5 accent-violet-600"> 📌 Pin to top</label></div>
     <textarea id="nBody" rows="12" maxlength="100000" class="w-full p-3 border rounded-xl" placeholder="Write your notes here..."></textarea>
+    <div class="flex gap-2"><label class="border rounded-xl px-4 py-2 cursor-pointer">🖼 Add image<input id="imgIn" type="file" accept="image/*" hidden></label><button type="button" id="skBtn" class="border rounded-xl px-4 py-2">✏️ Sketch</button></div>
+    <div id="skBox" hidden><canvas id="sk" width="800" height="500" class="w-full border rounded-xl bg-white" style="touch-action:none"></canvas><button type="button" id="skAdd" class="border rounded-xl px-4 py-2">Add sketch to note</button></div>
+    <div id="pics" class="grid grid-cols-3 gap-2"></div>
     <p id="count" class="text-xs text-gray-400"></p>
     <div class="flex gap-2"><button id="saveBtn" class="flex-1 bg-violet-600 text-white p-3 rounded-xl font-semibold">Save</button><button id="shareBtn" type="button" class="px-5 border rounded-xl text-violet-700 font-semibold">Share</button><button id="delBtn" class="px-5 border rounded-xl text-red-600">Delete</button><button id="closeBtn" class="px-5 border rounded-xl">Close</button></div>
   </section>
@@ -53,7 +56,7 @@ $("sw").onclick = e => { if (e.target.dataset.c !== undefined) { color = e.targe
 $("list").onclick = e => { const b = e.target.closest("button"); if (b) openNote(notes.find(n => n.id === b.dataset.id)); };
 $("saveBtn").onclick = async () => {
     if ($("saveBtn").disabled) return; $("saveBtn").disabled = true;
-    const row = {title: $("nTitle").value.trim() || "Untitled", subject: $("nSub").value.trim() || null, body: $("nBody").value, pinned: $("nPin").checked, color};
+    const row = {title: $("nTitle").value.trim() || "Untitled", subject: $("nSub").value.trim() || null, body: $("nBody").value, pinned: $("nPin").checked, color, images: noteImgs};
     if (!curId && STREAM) row.stream = STREAM;
     const { error } = curId ? await db.from("notes").update(row).eq("id", curId) : await db.from("notes").insert(row);
     $("saveBtn").disabled = false;
@@ -67,4 +70,18 @@ $("delBtn").onclick = async () => { if (!(await SetuUI.confirm("Delete this note
 db.auth.getSession().then(async r => { if (!r.data.session) { location.href = "login.html"; return; } await load(); if (new URLSearchParams(location.search).get("new")) openNote(null); });
 </script>
 <script src="appnav.js"></script>
+<script>
+var noteImgs = [];
+const drawPics = () => $("pics").replaceChildren(...noteImgs.map((src, i) => { const b = document.createElement("button"), im = document.createElement("img"); b.type = "button"; b.title = "Tap to remove"; im.src = src; im.className = "rounded-xl border"; b.append(im); b.onclick = async () => { if (await SetuUI.confirm("Remove this image?", "Save the note to keep the change.", {ok: "Remove"})) { noteImgs.splice(i, 1); drawPics(); } }; return b; }));
+const openOld = openNote; openNote = function (n) { openOld(n); noteImgs = n && Array.isArray(n.images) ? n.images.slice() : []; $("skBox").hidden = true; drawPics(); };
+const addPic = src => { if (noteImgs.length >= 3) return SetuUI.toast("Up to 3 images per note.", "bad"); noteImgs.push(src); drawPics(); };
+$("imgIn").onchange = async e => { const f = e.target.files[0]; e.target.value = ""; if (!f) return; try { const bm = await createImageBitmap(f), k = Math.min(1, 1000 / Math.max(bm.width, bm.height)), c = document.createElement("canvas"); c.width = bm.width * k; c.height = bm.height * k; const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(bm, 0, 0, c.width, c.height); addPic(c.toDataURL("image/jpeg", .7)); } catch (err) { SetuUI.toast("This image could not be read.", "bad"); } };
+const sk = $("sk"), sx = sk.getContext("2d"); let pen = false;
+const clearSk = () => { sx.fillStyle = "#fff"; sx.fillRect(0, 0, 800, 500); sx.lineWidth = 3; sx.lineCap = "round"; sx.strokeStyle = "#111"; };
+const at = e => { const r = sk.getBoundingClientRect(); return [(e.clientX - r.left) * 800 / r.width, (e.clientY - r.top) * 500 / r.height]; };
+sk.onpointerdown = e => { pen = true; sk.setPointerCapture(e.pointerId); sx.beginPath(); sx.moveTo(...at(e)); };
+sk.onpointermove = e => { if (pen) { sx.lineTo(...at(e)); sx.stroke(); } }; sk.onpointerup = sk.onpointercancel = () => pen = false;
+$("skBtn").onclick = () => { $("skBox").hidden = !$("skBox").hidden; clearSk(); };
+$("skAdd").onclick = () => { addPic(sk.toDataURL("image/jpeg", .7)); $("skBox").hidden = true; };
+</script>
 </body></html>

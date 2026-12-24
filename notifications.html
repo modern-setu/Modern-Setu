@@ -13,8 +13,8 @@
 <script src="darkmode.js"></script><script src="ui.js"></script>
 </head>
 <body class="min-h-screen bg-gradient-to-br from-violet-100 via-white to-indigo-100 text-gray-800">
-<main class="max-w-3xl mx-auto p-4 space-y-3"><a href="dashboard.html" class="font-semibold text-violet-700">← Home</a><h1 class="text-2xl font-bold">🔔 Notifications</h1><div id="box" class="bg-white rounded-3xl shadow-xl p-4">Loading…</div></main>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="auth.js"></script><script src="presence.js"></script>
+<main class="max-w-3xl mx-auto p-4 space-y-3"><a href="dashboard.html" class="font-semibold text-violet-700">← Home</a><h1 class="text-2xl font-bold">🔔 Notifications</h1><div id="alerts" class="space-y-2"></div><div id="box" class="bg-white rounded-3xl shadow-xl p-4">Loading…</div></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="auth.js"></script><script src="store.js"></script><script src="presence.js"></script>
 <script>
 (async () => {
   const box = document.getElementById("box"), { data } = await db.auth.getSession();
@@ -42,4 +42,16 @@
   box.replaceChildren(det);
 })();
 </script><script src="darkmode.js"></script><script src="appnav.js"></script>
+<script>
+(async () => {
+  const s = await db.auth.getSession(); if (!s.data.session) return;
+  const add = (text, href) => { const a = document.createElement("a"); a.href = href; a.textContent = text; a.className = "block bg-white rounded-2xl shadow p-4"; document.getElementById("alerts").append(a); };
+  const today = new Date().toLocaleDateString("en-CA"), until = new Date(Date.now() + 7 * 864e5).toLocaleDateString("en-CA");
+  (await SetuStore.get("exams", []) || []).filter(x => x.date >= today && x.date <= until).forEach(x => add("⏰ " + x.name + " is on " + x.date, "dashboard.html"));
+  const due = (await SetuStore.get("mistakes", []) || []).filter(m => m.stage < 5 && m.due <= today).length;
+  if (due) add("📕 " + due + " mistakes to revise today", "mistakes.html");
+  const d = await db.from("shared_decks").select("name").eq("shared_with", s.data.session.user.id).limit(5);
+  (d.data || []).forEach(x => add("🃏 A deck was shared with you: " + x.name, "flashcards.html"));
+})();
+</script>
 </body></html>

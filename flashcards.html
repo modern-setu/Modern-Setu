@@ -15,6 +15,7 @@
   <section id="vDecks">
     <div class="flex items-center justify-between gap-3 mb-3"><div><h1 class="text-xl font-bold">Your decks</h1><p class="text-sm text-gray-500">Make cards. Review them. Remember more.</p></div><button type="button" id="newDeck" class="px-4 py-3 rounded-xl bg-violet-600 text-white font-semibold whitespace-nowrap">+ New deck</button></div>
     <div id="deckList" class="s-card"></div>
+    <div class="flex gap-2 mt-3"><button type="button" id="pubDeck" class="border rounded-xl px-4 py-2">📤 Publish or share a deck</button></div><h2 class="font-bold mt-4">Shared with you and public decks</h2><div id="shared" class="s-card"></div>
   </section>
   <section id="vDeck" class="hidden">
     <button type="button" id="back1" class="text-sm text-violet-700 underline mb-2">← All decks</button>
@@ -129,4 +130,20 @@ $("quit").onclick = () => { save(); drawDeck(); view("Deck"); }; $("doneBtn").on
 })();
 </script>
 <script src="appnav.js"></script>
+<script>
+async function loadShared() {
+  const r = await db.from("shared_decks").select("id,name,cards").order("created_at", {ascending: false}).limit(50);
+  $("shared").replaceChildren(...(r.data || []).map(d => { const b = document.createElement("button"); b.type = "button"; b.className = "s-row"; b.textContent = "🃏 " + d.name + " (" + d.cards.length + " cards) · Add to my decks";
+    b.onclick = () => { if (data.decks.length >= MAXD) return SetuUI.toast("Deck limit reached.", "bad"); data.decks.unshift({id: uid(), name: d.name, cards: d.cards.map(c => ({...c, id: uid()}))}); save(); drawDecks(); SetuUI.toast("Deck added", "ok"); }; return b; }));
+}
+$("pubDeck").onclick = async () => {
+  const name = await SetuUI.prompt("Deck name", {placeholder: "Type the exact deck name", ok: "Next", max: 60, min: 2}); if (!name) return;
+  const d = data.decks.find(x => x.name.toLowerCase() === name.trim().toLowerCase()); if (!d || !d.cards.length) return SetuUI.toast("No deck with cards has that name.", "bad");
+  const who = await SetuUI.prompt("Share with", {text: "Username of one person. Leave empty to publish for everyone (verified teachers).", ok: "Share", max: 40, min: 0}); if (who == null || who === false) return;
+  let to = null; if (who.trim()) { const p = await db.from("profiles").select("id").eq("username", who.trim()).maybeSingle(); if (!p.data) return SetuUI.toast("User not found.", "bad"); to = p.data.id; }
+  const r = await db.from("shared_decks").insert({name: d.name, cards: d.cards, shared_with: to});
+  SetuUI.toast(r.error ? "Not allowed. Students can share with one person only." : "Done", r.error ? "bad" : "ok"); loadShared();
+};
+loadShared();
+</script>
 </body></html>

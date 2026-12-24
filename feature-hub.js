@@ -42,6 +42,7 @@
             '<div class="flex items-center gap-2 mt-4"><a href="' + x.href + '" class="flex-1 text-center rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-semibold text-sm px-3 py-2.5">Open <span aria-hidden="true">→</span></a>' +
             (ESSENTIAL.includes(x.id) ? '<span class="rounded-xl border px-3 py-2.5 text-sm font-semibold text-gray-500" title="Always pinned on top of Home">📌 On top</span>' : '<button type="button" data-pin="' + x.id + '" aria-pressed="' + pinned + '" class="rounded-xl border px-3 py-2.5 text-sm font-semibold ' + (pinned ? 'text-red-600 border-red-200' : 'text-violet-700 border-violet-200') + '">' + (pinned ? '− Remove' : '+ Add to Home') + '</button>') + '</div></article>';
     }
+    const topGet = () => { try { return JSON.parse(localStorage.getItem('setu-top')) || []; } catch (e) { return []; } };
     function renderFeatures() {
         const host = document.getElementById('featureGrid'); if (!host) return;
         const selected = get().filter(id => !ESSENTIAL.includes(id)), q = ((document.getElementById('featureSearch') || {}).value || '').trim().toLowerCase(), group = (document.getElementById('featureFilter') || {}).value || 'All';
@@ -52,12 +53,15 @@
             set(on ? [...a, id] : a.filter(x => x !== id)); renderFeatures();
             if (window.SetuUI) SetuUI.toast(on ? 'Added to Home' : 'Removed from Home', 'ok');
         }));
+        host.querySelectorAll('a[href]').forEach(a => { const x = CATALOG.find(c => c.href === a.getAttribute('href')); if (!x || ESSENTIAL.includes(x.id)) return;
+            const b = document.createElement('button'), on = topGet().includes(x.id); b.type = 'button'; b.className = 'rounded-xl border px-3 py-2.5 text-sm font-semibold'; b.textContent = on ? 'Remove from top' : '＋ Top';
+            b.onclick = () => { try { localStorage.setItem('setu-top', JSON.stringify(on ? topGet().filter(i => i !== x.id) : [...topGet(), x.id])); } catch (e) {} renderFeatures(); }; a.parentElement.append(b); });
         const count = document.getElementById('pinCount'); if (count) count.textContent = selected.length + ' on Home';
     }
     function tile(x) { return '<a role="listitem" href="' + x.href + '" style="display:flex;flex-direction:column;align-items:center;gap:5px;width:66px;flex:none;text-decoration:none;color:inherit"><span class="' + x.tone + '" style="width:52px;height:52px;border-radius:18px;display:grid;place-items:center;font-size:25px;color:#fff;box-shadow:0 6px 14px rgba(79,70,229,.25)">' + x.icon + '</span><span style="font-size:11px;font-weight:600;text-align:center;line-height:1.15">' + esc(x.title.replace(' & Practice', '').replace('Study ', '').replace('Flash', 'Flash')) + '</span></a>'; }
     function renderHome() {
         const bar = document.getElementById('homeShortcuts');
-        if (bar) bar.innerHTML = '<div class="s-scroll" role="list" aria-label="Quick tools">' + ESSENTIAL.map(id => CATALOG.find(x => x.id === id)).filter(Boolean).map(tile).join('') +
+        if (bar) bar.innerHTML = '<div class="s-scroll" role="list" aria-label="Quick tools">' + [...new Set([...ESSENTIAL, ...topGet()])].map(id => CATALOG.find(x => x.id === id)).filter(Boolean).map(tile).join('') +
             '<a role="listitem" href="features.html" style="display:flex;flex-direction:column;align-items:center;gap:5px;width:66px;flex:none;text-decoration:none;color:inherit"><span style="width:52px;height:52px;border-radius:18px;display:grid;place-items:center;font-size:24px;border:2px dashed var(--c-line,#ddd);color:var(--c-p,#6d28d9)">＋</span><span style="font-size:11px;font-weight:600;text-align:center;line-height:1.15">All features</span></a></div>';
         const box = document.getElementById('addedTools'); if (!box) return;
         const items = get().filter(id => !ESSENTIAL.includes(id)).map(id => CATALOG.find(x => x.id === id)).filter(Boolean);
